@@ -107,7 +107,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
             </div>
           )}
           {menu && <div className="chess-profile-stats"><b>♟ Estadísticas de ajedrez</b><span>Victorias: {chessStats.wins} · Derrotas: {chessStats.losses} · Tablas: {chessStats.draws}</span></div>}
-          <button className={`profile${menu ? " expanded" : ""}` onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="Abrir menú de cuenta">
+          <button className={`profile${menu ? " expanded" : ""}`} onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="Abrir menú de cuenta">
             <span className="avatar">{me.avatar_url ? <img src={me.avatar_url} alt="" referrerPolicy="no-referrer" /> : initials}</span>
             <span className="who"><b>{me.display_name ?? 'Mi cuenta'}</b><span>{me.role === 'owner' ? 'Propietario' : me.role === 'admin' ? 'Administrador' : me.email}</span></span>
           </button>
