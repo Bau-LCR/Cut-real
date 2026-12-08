@@ -1341,3 +1341,5 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 :root[data-theme="chess"]{--carbon:#101b14;--graphite:#16251b;--slate:#203729;--raised:#294635;--line:#2c4935;--line-strong:#42634b;--navy:#183b27;--navy-line:#356b46;--blue:#2f8a4c;--blue-bright:#55b96e;--platinum:#c7e6ce;--ok:#72d28a}
 [data-theme="chess"] .brand b,[data-theme="chess"] .topbar .title{color:#a9d9b6}
 .appearance-swatch-chess{background:linear-gradient(135deg,#203d2a 0 50%,#e8dec7 50%);border-color:#6c9b75}
+
+.chess-profile-stats{margin:0 2px 8px;padding:10px;border:1px solid #42634b;border-radius:9px;background:#16291d;display:grid;gap:3px;font-size:12px;color:#a9d9b6}.chess-profile-stats span{color:#c3d4c7}
