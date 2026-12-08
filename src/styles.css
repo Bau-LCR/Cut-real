@@ -1412,3 +1412,33 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-admin-log{max-height:150px;overflow:auto;display:grid;gap:4px;font:11px ui-monospace,monospace;color:#d3e5d6}
 .chess-admin-log span{padding:5px 7px;border-radius:6px;background:#ffffff0a}
 @media(max-width:700px){.chess-board{width:min(88vw,calc(100dvh - 330px))!important}.chess-hero .moises-avatar{width:145px!important;height:180px!important}.chess-head .moises-avatar.small{width:84px!important;height:104px!important}.chess-admin-panel{right:10px;top:auto;bottom:14px}}
+
+/* Fichas de ajedrez con acabado vectorial moderno */
+.chess-square .white-piece,.chess-square .black-piece{
+ font-family:"DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2",serif;
+ font-size:clamp(30px,6vw,62px)!important;
+ font-weight:400;
+ line-height:1;
+ display:inline-block;
+ transform:translateY(-1px);
+ transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease;
+}
+.chess-square .white-piece{
+ color:#f7f2e8!important;
+ -webkit-text-stroke:1px #8a806f;
+ text-shadow:0 2px 0 #c9bda8,0 4px 5px #0005;
+ filter:drop-shadow(0 2px 2px #0004);
+}
+.chess-square .black-piece{
+ color:#222a31!important;
+ -webkit-text-stroke:.65px #0c1116;
+ text-shadow:0 1px 0 #65717a,0 4px 5px #0005;
+ filter:drop-shadow(0 2px 2px #0005);
+}
+.chess-square:hover .white-piece,.chess-square:hover .black-piece{transform:translateY(-3px) scale(1.09)}
+.chess-global-stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px;padding:12px 14px;border:1px solid #ffffff1b;border-radius:13px;background:linear-gradient(145deg,#18221d,#111815);color:#dce8dd}
+.chess-global-stats b{width:100%;font-size:13px;letter-spacing:.03em}
+.chess-global-stats span{flex:1;min-width:80px;padding:8px;border-radius:9px;background:#ffffff0b;text-align:center;font-size:12px;color:#d1dfd4}
+.chess-test-win{border-color:#77b98b!important;color:#a9e7b7!important;background:#183321!important}
+.chess-test-win:hover{background:#23482f!important}
+.chess-admin-panel .chess-test-win{width:100%}
