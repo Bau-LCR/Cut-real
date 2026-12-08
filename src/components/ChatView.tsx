@@ -55,7 +55,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
   async function onSubmit(text: string, attachments: Attachment[], webSearch: boolean, imageSearch: boolean) {
     try {
-      if (/\b(activa|activar|inicia|iniciar|abr[ií]|abrir|empez[aá]|jugar)\b.{0,45}\b(modo de )?(juego|juegos|ajedrez|zona de juegos|zona de ajedrez)\b|\b(zona de juegos|zona de ajedrez|modo de juegos?|jugar al ajedrez)\b/i.test(text)) { const id = await ensureConv(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); setGameMode(true); return true }
+      if (/\b(activa|activar|inicia|iniciar|abre|abr[ií]|abrir|empez[aá]|jugar)\b.{0,45}\b(modo de )?(juego|juegos|ajedrez|zona de juegos|zona de ajedrez)\b|\b(zona de juegos|zona de ajedrez|modo de juegos?|jugar al ajedrez)\b/i.test(text)) { const id = await ensureConv(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); setGameMode(true); return true }
       const id = await ensureConv()
       stick.current = true
       const r = await send(id, text, { attachments, webSearch, imageSearch })
