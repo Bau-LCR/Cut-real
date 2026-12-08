@@ -1,0 +1,2 @@
+alter table public.cr_user_settings drop constraint if exists cr_user_settings_appearance_check;
+alter table public.cr_user_settings add constraint cr_user_settings_appearance_check check (appearance = any (array['original','white','liquid-glass','cybercore','chess']::text[]));
