@@ -38,7 +38,7 @@ export function ChatView({ convId }: { convId?: string }) {
   const threadRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
 
-  useEffect(() => { if (convId) { void open(convId); if (sessionStorage.getItem('cutreal.chess.setup.' + convId) === '1') { sessionStorage.removeItem('cutreal.chess.setup.' + convId); setGameMode(true) } void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).eq('status','active').maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
+  useEffect(() => { if (convId) { setSelectedGame(null); void open(convId); if (sessionStorage.getItem('cutreal.chess.setup.' + convId) === '1') { sessionStorage.removeItem('cutreal.chess.setup.' + convId); setGameMode(true) } void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).eq('status','active').maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
   useEffect(() => { document.title = conv?.title && conv.title !== 'Nueva conversación' ? `${conv.title} · Cut-real` : 'Cut-real' }, [conv?.title])
 
   // Auto-scroll solo si la persona está al final (no la arrastra si está leyendo arriba).
