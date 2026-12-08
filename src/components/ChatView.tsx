@@ -6,6 +6,8 @@ import { Composer } from './Composer'
 import { MessageItem } from './MessageItem'
 import { Menu, X } from './icons'
 import type { Attachment } from '../lib/types'
+import { supabase } from '../lib/supabase'
+import { ChessGame } from './ChessGame'
 
 const STARTERS = [
   { t: 'Explicame un tema', d: 'Con ejemplos y un resumen al final', p: 'Explicame de forma clara y con ejemplos el tema: ' },
@@ -29,10 +31,12 @@ export function ChatView({ convId }: { convId?: string }) {
   const setSidebar = useUi((s) => s.setSidebar)
   const setVoice = useUi((s) => s.setVoice)
   const [seed, setSeed] = useState<{ t: string; n: number }>()
+  const [gameMode, setGameMode] = useState(false)
+  const [hasChessGame, setHasChessGame] = useState(false)
   const threadRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
 
-  useEffect(() => { if (convId) void open(convId) }, [convId, open])
+  useEffect(() => { if (convId) { void open(convId); void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
   useEffect(() => { document.title = conv?.title && conv.title !== 'Nueva conversación' ? `${conv.title} · Cut-real` : 'Cut-real' }, [conv?.title])
 
   // Auto-scroll solo si la persona está al final (no la arrastra si está leyendo arriba).
