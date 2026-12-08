@@ -1,0 +1,2 @@
+alter table public.cr_chess_games add column if not exists is_admin_win boolean not null default false;
+create index if not exists cr_chess_games_admin_wins_idx on public.cr_chess_games(user_id, is_admin_win) where is_admin_win=true;
