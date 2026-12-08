@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { Link, useNavigate } from 'react-router-dom'
 import { groupConversations } from '../lib/format'
 import type { Conversation } from '../lib/types'
@@ -7,7 +8,7 @@ import { useChat } from '../store/chat'
 import { useUi } from '../store/ui'
 import { Edit, FileText, Home, LogOut, More, Pin, Plus, Search, Settings, Shield, Trash } from './icons'
 
-function ConvItem({ c, active, onOpen }: { c: Conversation; active: boolean; onOpen(): void }) {
+function ConvItem({ c, active, onOpen, isChess }: { c: Conversation; active: boolean; onOpen(): void; isChess?: boolean }) {
   const busy = useChat((s) => !!s.gens[c.id])
   const { rename, pin, remove } = useChat.getState()
   const [menu, setMenu] = useState(false)
@@ -21,7 +22,7 @@ function ConvItem({ c, active, onOpen }: { c: Conversation; active: boolean; onO
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h)
   }, [menu])
   return (
-    <div className={`conv${active ? ' active' : ''}`} ref={ref}>
+    <div className={`conv${active ? ' active' : ''}${isChess ? ' chess-conv' : ''}`} ref={ref}>
       {renaming ? (
         <input className="field" style={{ minHeight: 34, margin: '4px 0' }} value={title} autoFocus aria-label="Nuevo nombre" maxLength={200}
           onChange={(e) => setTitle(e.target.value)} onBlur={() => { setRenaming(false); void rename(c.id, title) }}
@@ -55,10 +56,13 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const setSettings = useUi((s) => s.setSettings)
   const setFunctioning = useUi((s) => s.setFunctioning)
   const [q, setQ] = useState('')
+  const [chessIds, setChessIds] = useState<string[]>([])
+  const [chessStats, setChessStats] = useState({ wins: 0, losses: 0, draws: 0 })
   const [menu, setMenu] = useState(false)
   const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('cutreal.sidebar.collapsed')==='true')
   const toggleCollapsed=()=>setCollapsed(v=>{const next=!v;localStorage.setItem('cutreal.sidebar.collapsed',String(next));return next})
   useEffect(() => { const t = setTimeout(() => void search(q), 250); return () => clearTimeout(t) }, [q, search])
+  useEffect(() => { let live = true; void supabase.from('cr_chess_games').select('conversation_id,result').eq('user_id', me.userId).then(({ data }) => { if (!live) return; const rows = data ?? []; setChessIds(rows.map((r: any) => r.conversation_id)); setChessStats({ wins: rows.filter((r: any) => r.result === 'white').length, losses: rows.filter((r: any) => r.result === 'black' || r.result === 'resigned').length, draws: rows.filter((r: any) => r.result === 'draw').length }) }); return () => { live = false } }, [me.userId, conversations.length])
   const list = searchResults ?? conversations
   const groups = groupConversations(list)
   const close = () => setSidebar(false)
@@ -85,7 +89,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
           {groups.map((g) => (
             <div key={g.label}>
               <div className="conv-group">{g.label}</div>
-              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close} />)}
+              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close} isChess={chessIds.includes(c.id)} />)}
             </div>
           ))}
           {convLoaded && list.length === 0 && <p className="hint" style={{ padding: '16px 10px', color: 'var(--muted)', fontSize: 14 }}>{searchResults ? 'Sin resultados.' : 'Todavía no tenés conversaciones.'}</p>}
@@ -102,7 +106,8 @@ export function Sidebar({ activeId }: { activeId?: string }) {
               <button role="menuitem" onClick={() => { setMenu(false); void signOut() }}><LogOut className="sm" />Cerrar sesión</button>
             </div>
           )}
-          <button className={`profile${menu ? " expanded" : ""}`} onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="Abrir menú de cuenta">
+          {menu && <div className="chess-profile-stats"><b>♟ Estadísticas de ajedrez</b><span>Victorias: {chessStats.wins} · Derrotas: {chessStats.losses} · Tablas: {chessStats.draws}</span></div>}
+          <button className={`profile${menu ? " expanded" : ""}` onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="Abrir menú de cuenta">
             <span className="avatar">{me.avatar_url ? <img src={me.avatar_url} alt="" referrerPolicy="no-referrer" /> : initials}</span>
             <span className="who"><b>{me.display_name ?? 'Mi cuenta'}</b><span>{me.role === 'owner' ? 'Propietario' : me.role === 'admin' ? 'Administrador' : me.email}</span></span>
           </button>
