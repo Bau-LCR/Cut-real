@@ -62,7 +62,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('cutreal.sidebar.collapsed')==='true')
   const toggleCollapsed=()=>setCollapsed(v=>{const next=!v;localStorage.setItem('cutreal.sidebar.collapsed',String(next));return next})
   useEffect(() => { const t = setTimeout(() => void search(q), 250); return () => clearTimeout(t) }, [q, search])
-  useEffect(() => { let live = true; void supabase.from('cr_chess_games').select('conversation_id,result').eq('user_id', me.userId).then(({ data }) => { if (!live) return; const rows = data ?? []; setChessIds(rows.map((r: any) => r.conversation_id)); setChessStats({ wins: rows.filter((r: any) => r.result === 'white').length, losses: rows.filter((r: any) => r.result === 'black' || r.result === 'resigned').length, draws: rows.filter((r: any) => r.result === 'draw').length }) }); return () => { live = false } }, [me.userId, conversations.length])
+  useEffect(() => { let live = true; void supabase.from('cr_chess_games').select('conversation_id,result').eq('user_id', me.userId).eq('status','active').then(({ data }) => { if (!live) return; const rows = data ?? []; setChessIds(rows.map((r: any) => r.conversation_id)); setChessStats({ wins: rows.filter((r: any) => r.result === 'white').length, losses: rows.filter((r: any) => r.result === 'black' || r.result === 'resigned').length, draws: rows.filter((r: any) => r.result === 'draw').length }) }); return () => { live = false } }, [me.userId, conversations.length])
   const list = searchResults ?? conversations
   const groups = groupConversations(list)
   const close = () => setSidebar(false)
