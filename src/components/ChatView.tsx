@@ -8,6 +8,7 @@ import { Menu, X } from './icons'
 import type { Attachment } from '../lib/types'
 import { supabase } from '../lib/supabase'
 import { ChessGame } from './ChessGame'
+import { MinesweeperGame } from './MinesweeperGame'
 
 const STARTERS = [
   { t: 'Explicame un tema', d: 'Con ejemplos y un resumen al final', p: 'Explicame de forma clara y con ejemplos el tema: ' },
@@ -32,6 +33,7 @@ export function ChatView({ convId }: { convId?: string }) {
   const setVoice = useUi((s) => s.setVoice)
   const [seed, setSeed] = useState<{ t: string; n: number }>()
   const [gameMode, setGameMode] = useState(false)
+  const [selectedGame, setSelectedGame] = useState<'chess'|'minesweeper'|null>(null)
   const [hasChessGame, setHasChessGame] = useState(false)
   const threadRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
@@ -64,7 +66,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
 
   const empty = !msgs?.length && !loading
-  if ((gameMode || hasChessGame) && convId) return <div className="main"><div className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menú"><Menu /></button><div className="title">♟ Zona de juegos · Ajedrez</div></div><ChessGame conversationId={convId} onExit={() => { setGameMode(false); setHasChessGame(false) }} /></div>
+  if ((gameMode || hasChessGame) && convId) return <div className="main"><div className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menú"><Menu /></button><div className="title">🎮 Zona de juegos</div></div>{hasChessGame||selectedGame==='chess'?<ChessGame conversationId={convId} onExit={() => { setSelectedGame(null); setGameMode(false); setHasChessGame(false) }} />:selectedGame==='minesweeper'?<MinesweeperGame onExit={() => { setSelectedGame(null); setGameMode(false) }} />:<div className="games-hub"><div className="games-hub-heading"><span className="chess-kicker">CUT-REAL ARCADE</span><h1>Elegí un juego</h1><p>La zona de juegos está lista. ¿A qué querés jugar?</p></div><button className="game-choice" onClick={()=>setSelectedGame('chess')}><span className="game-choice-art chess-art">♟</span><span><b>Ajedrez</b><small>Jugá contra Moisés</small></span><i>→</i></button><button className="game-choice" onClick={()=>setSelectedGame('minesweeper')}><span className="game-choice-art mines-art">▦</span><span><b>Buscaminas</b><small>Tablero de 25 × 25</small></span><i>→</i></button><p className="games-hub-foot">Próximamente, más juegos.</p></div>}</div>
   return (
     <div className="main">
       <div className="topbar">
