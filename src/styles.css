@@ -1383,3 +1383,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-square .white-piece,.chess-square .black-piece{animation:chess-piece-enter .18s ease-out}
 @media(max-width:700px){.moises-avatar{width:104px;height:104px}.moises-avatar.small{width:64px;height:64px}.chess-board{width:min(96vw,calc(100dvh - 270px));border-width:5px;border-radius:10px}}
 @media(prefers-reduced-motion:reduce){.chess-square,.chess-square .white-piece,.chess-square .black-piece,.chess-result,.moises-avatar{animation:none!important;transition:none!important}}
+
+.chess-clock b{animation:chess-clock-glow 2.4s ease-in-out infinite}
+@keyframes chess-clock-glow{0%,100%{box-shadow:0 0 0 #74c98a00}50%{box-shadow:0 0 13px #74c98a30}}
+@media(prefers-reduced-motion:reduce){.chess-clock b{animation:none}}
