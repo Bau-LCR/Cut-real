@@ -25,10 +25,11 @@ export function Settings() {
   const [tokenUsage, setTokenUsage] = useState<{ used: number; limit: number | null; unlimited: boolean; resets_at: string } | null>(null)
   const [usageClock, setUsageClock] = useState(Date.now())
   const [appearanceSaving, setAppearanceSaving] = useState(false)
+  const [chessUnlocked, setChessUnlocked] = useState(false)
   const [learnFromChats, setLearnFromChats] = useState(localLearningEnabled())
   const [shareTraining,setShareTraining]=useState(sharedLearningEnabled())
 
-  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore', label: string) => {
+  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess', label: string) => {
     if (appearanceSaving || value === appearance) return
     setAppearanceSaving(true)
     try {
@@ -58,6 +59,7 @@ export function Settings() {
     })
   }
   useEffect(() => { void loadGrants().catch((e) => toast('error', (e as Error).message)) }, [])
+  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('id').eq('user_id', me.userId).eq('result', 'white').limit(1).then(({ data }) => setChessUnlocked(!!data?.length)) }, [me?.userId])
   useEffect(() => {
     let active = true
     const loadUsage = async () => {
@@ -115,6 +117,7 @@ export function Settings() {
             { id: 'white', name: 'White', desc: 'Interfaz clara y luminosa', swatch: 'appearance-swatch-white' },
             { id: 'liquid-glass', name: 'Liquid Glass', desc: 'Cristal azul translúcido y reflejos', swatch: 'appearance-swatch-glass' },
             { id: 'cybercore', name: 'Cybercore', desc: 'Cromo, neón y futurismo Y2K', swatch: 'appearance-swatch-cyber' },
+            ...(chessUnlocked ? [{ id: 'chess' as const, name: 'Ajedrez', desc: 'Desbloqueado al vencer a Moisés', swatch: 'appearance-swatch-chess' }] : []),
           ] as const).map((style) => (
             <button key={style.id} type="button" className={`appearance-option ${appearance === style.id ? 'selected' : ''}`} aria-pressed={appearance === style.id}
               disabled={appearanceSaving} onClick={() => void changeAppearance(style.id, style.name)}>
