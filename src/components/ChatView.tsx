@@ -36,7 +36,7 @@ export function ChatView({ convId }: { convId?: string }) {
   const threadRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
 
-  useEffect(() => { if (convId) { void open(convId); void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
+  useEffect(() => { if (convId) { void open(convId); if (sessionStorage.getItem('cutreal.chess.setup.' + convId) === '1') { sessionStorage.removeItem('cutreal.chess.setup.' + convId); setGameMode(true) } void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).eq('status','active').maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
   useEffect(() => { document.title = conv?.title && conv.title !== 'Nueva conversación' ? `${conv.title} · Cut-real` : 'Cut-real' }, [conv?.title])
 
   // Auto-scroll solo si la persona está al final (no la arrastra si está leyendo arriba).
@@ -55,7 +55,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
   async function onSubmit(text: string, attachments: Attachment[], webSearch: boolean, imageSearch: boolean) {
     try {
-      if (/\b(activa|activar|inicia|iniciar|abr[ií])\b.{0,35}\b(modo de )?(juego|juegos)\b|\bmodo de juegos?\b/i.test(text)) { await ensureConv(); setGameMode(true); return true }
+      if (/\b(activa|activar|inicia|iniciar|abr[ií])\b.{0,35}\b(modo de )?(juego|juegos)\b|\bmodo de juegos?\b/i.test(text)) { const id = await ensureConv(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); setGameMode(true); return true }
       const id = await ensureConv()
       stick.current = true
       const r = await send(id, text, { attachments, webSearch, imageSearch })
@@ -64,7 +64,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
 
   const empty = !msgs?.length && !loading
-  if ((gameMode || hasChessGame) && convId) return <div className="main"><div className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menú"><Menu /></button><div className="title">♟ Zona de juegos · Ajedrez</div></div><ChessGame conversationId={convId} /></div>
+  if ((gameMode || hasChessGame) && convId) return <div className="main"><div className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menú"><Menu /></button><div className="title">♟ Zona de juegos · Ajedrez</div></div><ChessGame conversationId={convId} onExit={() => { setGameMode(false); setHasChessGame(false) }} /></div>
   return (
     <div className="main">
       <div className="topbar">
