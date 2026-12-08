@@ -55,6 +55,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
   async function onSubmit(text: string, attachments: Attachment[], webSearch: boolean, imageSearch: boolean) {
     try {
+      if (/\b(activa|activar|inicia|iniciar|abr[ií])\b.{0,35}\b(modo de )?(juego|juegos)\b|\bmodo de juegos?\b/i.test(text)) { await ensureConv(); setGameMode(true); return true }
       const id = await ensureConv()
       stick.current = true
       const r = await send(id, text, { attachments, webSearch, imageSearch })
@@ -63,6 +64,7 @@ export function ChatView({ convId }: { convId?: string }) {
   }
 
   const empty = !msgs?.length && !loading
+  if ((gameMode || hasChessGame) && convId) return <div className="main"><div className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menú"><Menu /></button><div className="title">♟ Zona de juegos · Ajedrez</div></div><ChessGame conversationId={convId} /></div>
   return (
     <div className="main">
       <div className="topbar">
