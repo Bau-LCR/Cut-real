@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../store/auth'
+import { supabase } from '../lib/supabase'
 
-type Character={id:string;name:string;accent:string;body:string}
+type Character={id:string;name:string;accent:string;body:string;pants:string;shirt:string;hair:string;price:number;description:string}
 const CHARACTERS:Character[]=[
- {id:'scout',name:'NOVA',accent:'#8ce5d0',body:'#315f65'},
- {id:'ember',name:'EMBER',accent:'#ffbd78',body:'#87503c'},
- {id:'echo',name:'ECHO',accent:'#b6a5ff',body:'#4c4779'},
+ {id:'scout',name:'NOVA',accent:'#8ce5d0',body:'#315f65',pants:'#675b43',shirt:'#e4e2d9',hair:'#725b45',price:0,description:'Exploradora original'},
+ {id:'ember',name:'EMBER',accent:'#ffbd78',body:'#87503c',pants:'#80603a',shirt:'#eee1ce',hair:'#4b332b',price:350,description:'Chaqueta de expedición'},
+ {id:'echo',name:'ECHO',accent:'#b6a5ff',body:'#4c4779',pants:'#333b58',shirt:'#e4e2ed',hair:'#342e48',price:500,description:'Viajera nocturna'},
+ {id:'moss',name:'MOSS',accent:'#b8d78c',body:'#526c42',pants:'#4a5140',shirt:'#d8dfc7',hair:'#6a513a',price:650,description:'Equipo de montaña'},
+ {id:'coral',name:'CORAL',accent:'#ff9d9d',body:'#a65360',pants:'#55445c',shirt:'#f2d7d4',hair:'#49333b',price:800,description:'Estilo costero'},
+ {id:'glacier',name:'GLACIER',accent:'#9bd9f5',body:'#477b9c',pants:'#344b60',shirt:'#e0edf3',hair:'#8a9eaa',price:950,description:'Uniforme polar'},
 ]
 type Hud={health:number;shield:number;ammo:number;reserve:number;weapon:string;bots:number;materials:number;message:string}
 const initialHud:Hud={health:100,shield:100,ammo:30,reserve:150,weapon:'RIFLE',bots:8,materials:300,message:'Preparado. ¡Entrá en la zona!'}
@@ -23,6 +27,49 @@ export function LastZoneGame({onExit}:{onExit:()=>void}){
  const [ended,setEnded]=useState<'win'|'loss'|null>(null)
  const [fullscreen,setFullscreen]=useState(false)
  const [help,setHelp]=useState(false)
+ const [shopOpen,setShopOpen]=useState(false)
+ const [coins,setCoins]=useState(500)
+ const [ownedSkins,setOwnedSkins]=useState<string[]>(['scout'])
+ const [economyReady,setEconomyReady]=useState(false)
+ const [economyError,setEconomyError]=useState('')
+ useEffect(()=>{
+  let cancelled=false
+  const load=async()=>{
+   if(!me?.userId){setEconomyReady(true);return}
+   const {data,error}=await supabase.from('cr_lastzone_profiles').select('coins,unlocked_items,equipped_skin').eq('user_id',me.userId).maybeSingle()
+   if(cancelled)return
+   if(error){setEconomyError('No se pudo cargar tu progreso guardado.');setEconomyReady(true);return}
+   if(data){setCoins(data.coins);setOwnedSkins(data.unlocked_items||['scout']);const selected=CHARACTERS.find(x=>x.id===data.equipped_skin);if(selected)setCharacter(selected)}
+   else {
+    const {error:insertError}=await supabase.from('cr_lastzone_profiles').insert({user_id:me.userId,coins:500,unlocked_items:['scout'],equipped_skin:'scout'})
+    if(insertError&&!cancelled)setEconomyError('No se pudo crear tu perfil de la tienda.')
+   }
+   if(!cancelled)setEconomyReady(true)
+  }
+  void load()
+  return()=>{cancelled=true}
+ },[me?.userId])
+ const saveEconomy=async(nextCoins:number,nextOwned:string[],equipped:string)=>{
+  if(!me?.userId)return false
+  const {error}=await supabase.from('cr_lastzone_profiles').update({coins:nextCoins,unlocked_items:nextOwned,equipped_skin:equipped,updated_at:new Date().toISOString()}).eq('user_id',me.userId)
+  if(error){setEconomyError('No se pudo guardar el cambio. Intentá nuevamente.');return false}
+  setEconomyError('');return true
+ }
+ const buyOrEquip=async(item:Character)=>{
+  if(!ownedSkins.includes(item.id)){
+   if(coins<item.price)return
+   const nextCoins=coins-item.price,nextOwned=[...ownedSkins,item.id]
+   if(!await saveEconomy(nextCoins,nextOwned,item.id))return
+   setCoins(nextCoins);setOwnedSkins(nextOwned);setCharacter(item)
+  }else{
+   if(!await saveEconomy(coins,ownedSkins,item.id))return
+   setCharacter(item)
+  }
+ }
+ const addCoins=async(amount:number)=>{
+  const next=coins+amount;setCoins(next)
+  if(me?.userId)await saveEconomy(next,ownedSkins,character.id)
+ }
 
  useEffect(()=>{
   if(!started||!host.current)return
@@ -46,21 +93,31 @@ export function LastZoneGame({onExit}:{onExit:()=>void}){
   function shoot(){const now=performance.now();const delay=weapon==='ESCOPETA'?680:145;if(now-lastShot<delay)return;lastShot=now;if(ammo<=0){update('Sin munición. Recargá con R.');return}ammo--;const origin=camera.position.clone();const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();const ray=new THREE.Raycaster(origin,dir,0,95);const targets=bots.filter(b=>b.hp>0).map(b=>b.hit);const hits=ray.intersectObjects(targets,false);if(hits.length){const bot=bots.find(b=>b.hit===hits[0].object);if(bot){bot.hp-=weapon==='ESCOPETA'?78:34;if(bot.hp<=0){bot.root.visible=false;materials=Math.min(500,materials+20);if(Math.random()>.55)spawnPickup(bot.root.position.clone(), 'shield')}update('Impacto confirmado.')}}const muzzle=camera.position.clone().add(dir.clone().multiplyScalar(1.1));const spark=new THREE.Mesh(new THREE.SphereGeometry(.105,8,8),new THREE.MeshBasicMaterial({color:0xffd38b}));spark.position.copy(muzzle);scene.add(spark);const trailGeo=new THREE.BufferGeometry().setFromPoints([muzzle,origin.clone().add(dir.clone().multiplyScalar(75))]);const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xffe2a2,transparent:true,opacity:.9}));scene.add(trail);bullets.push({mesh:spark,trail,life:.1});update()}
   function spawnPickup(pos:any,type:string){const color=type==='health'?0x50d58a:type==='ammo'?0xf0b84f:0x4e9cff;const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.28,roughness:.3,metalness:.2}));mesh.position.copy(pos);mesh.position.y=.8;scene.add(mesh);pickups.push({mesh,type})}
   const makeHumanoid=(root:any,colors:{jacket:number;pants:number;shirt:number;skin?:number;hair?:number})=>{
-   const material=(color:number)=>new THREE.MeshStandardMaterial({color,roughness:.88,flatShading:true});
-   const part=(w:number,h:number,d:number,color:number)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));m.castShadow=true;m.receiveShadow=true;return m};
+   const material=(color:number)=>new THREE.MeshStandardMaterial({color,roughness:.86,flatShading:true});
+   const part=(geometry:any,color:number)=>{const m=new THREE.Mesh(geometry,material(color));m.castShadow=true;m.receiveShadow=true;return m};
    const rig:any={legs:[],arms:[],root};
    const torso=new THREE.Group();torso.position.y=1.12;root.add(torso);
-   const coat=part(.78,.86,.4,colors.jacket);coat.position.y=.12;torso.add(coat);
-   const shirt=part(.34,.7,.42,colors.shirt);shirt.position.y=.12;torso.add(shirt);
-   const collar=part(.38,.1,.43,0xe1d8c8);collar.position.y=.53;torso.add(collar);
-   const belt=part(.8,.12,.4,0x544632);belt.position.y=-.37;torso.add(belt);
-   const headGroup=new THREE.Group();headGroup.position.y=1.94;root.add(headGroup);
-   const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.29,1),material(colors.skin??0xe2c4a4));head.scale.set(.82,1.08,.82);head.castShadow=true;headGroup.add(head);
-   const hair=new THREE.Mesh(new THREE.IcosahedronGeometry(.3,0),material(colors.hair??0x765c43));hair.scale.set(.9,.48,.9);hair.position.y=.16;headGroup.add(hair);
-   const backpack=part(.48,.62,.24,0x303a3d);backpack.position.set(0,1.15,.31);root.add(backpack);
-   const limb=(x:number,arm:boolean)=>{const pivot=new THREE.Group();pivot.position.set(x,arm?1.48:.86,0);root.add(pivot);const width=arm?.22:.29,upper=arm?.48:.42,lower=arm?.48:.43,color=arm?colors.jacket:colors.pants;const u=part(width,upper,width,color);u.position.y=-upper/2;pivot.add(u);const elbow=new THREE.Group();elbow.position.y=-upper;pivot.add(elbow);const l=part(width*.84,lower,width*.84,arm?(colors.skin??0xe2c4a4):color);l.position.y=-lower/2;elbow.add(l);const end=part(arm?.15:width*1.45,.18,arm?.16:width*1.8,arm?(colors.skin??0xe2c4a4):0x242a2d);end.position.y=-lower-.07;elbow.add(end);rig[arm?'arms':'legs'].push({pivot,elbow,side:x<0?-1:1})};
-   limb(-.51,true);limb(.51,true);limb(-.2,false);limb(.2,false);
-   const stripe=part(.09,.36,.025,0xd6ded5);stripe.position.set(-.28,1.3,-.215);root.add(stripe);
+   const coat=part(new THREE.CylinderGeometry(.29,.43,.83,7,1),colors.jacket);coat.position.y=.1;torso.add(coat);
+   const shirt=part(new THREE.CylinderGeometry(.16,.2,.68,7,1),colors.shirt);shirt.position.set(0,.1,-.018);torso.add(shirt);
+   const collar=part(new THREE.TorusGeometry(.17,.045,5,8),0xe1d8c8);collar.rotation.x=Math.PI/2;collar.position.y=.48;torso.add(collar);
+   const belt=part(new THREE.CylinderGeometry(.405,.405,.1,8),0x544632);belt.position.y=-.34;torso.add(belt);
+   const headGroup=new THREE.Group();headGroup.position.y=1.91;root.add(headGroup);
+   const head=part(new THREE.SphereGeometry(.285,9,7),colors.skin??0xe2c4a4);head.scale.set(.86,1.12,.86);headGroup.add(head);
+   const hair=part(new THREE.SphereGeometry(.292,8,5,0,Math.PI*2,0,Math.PI*.58),colors.hair??0x765c43);hair.scale.set(.94,.7,.95);hair.position.y=.13;headGroup.add(hair);
+   const backpack=part(new THREE.BoxGeometry(.43,.58,.22),0x303a3d);backpack.position.set(0,1.12,.31);root.add(backpack);
+   const limb=(x:number,arm:boolean)=>{
+    const pivot=new THREE.Group();pivot.position.set(x,arm?1.48:.83,0);root.add(pivot);
+    const width=arm?.15:.19,upper=arm?.46:.43,lower=arm?.45:.43,color=arm?colors.jacket:colors.pants;
+    const u=part(new THREE.CylinderGeometry(width*.78,width,upper,7),color);u.position.y=-upper/2;pivot.add(u);
+    const joint=part(new THREE.SphereGeometry(width*.82,7,6),arm?(colors.skin??0xe2c4a4):color);joint.position.y=-upper;pivot.add(joint);
+    const elbow=new THREE.Group();elbow.position.y=-upper;pivot.add(elbow);
+    const l=part(new THREE.CylinderGeometry(width*.68,width*.82,lower,7),arm?(colors.skin??0xe2c4a4):color);l.position.y=-lower/2;elbow.add(l);
+    const end=part(new THREE.SphereGeometry(arm?.105:.13,7,6),arm?(colors.skin??0xe2c4a4):0x242a2d);end.position.y=-lower-.04;elbow.add(end);
+    rig[arm?'arms':'legs'].push({pivot,elbow,side:x<0?-1:1})
+   };
+   limb(-.43,true);limb(.43,true);limb(-.2,false);limb(.2,false);
+   const shoulder=part(new THREE.SphereGeometry(.19,7,6),colors.jacket);shoulder.position.set(-.43,1.45,0);root.add(shoulder);
+   const shoulder2=shoulder.clone();shoulder2.position.x=.43;root.add(shoulder2);
    rig.torso=torso;rig.head=headGroup;return rig;
   };
   function animateRig(rig:any,t:number,moving:boolean,speed=1){const swing=moving?Math.sin(t*9*speed)*.5:Math.sin(t*1.5)*.02;for(const l of rig.legs){l.pivot.rotation.x=swing*l.side;l.elbow.rotation.x=Math.max(0,-swing*l.side)*.8}for(const a of rig.arms){a.pivot.rotation.x=-swing*a.side*.7-.12;a.elbow.rotation.x=-.2}rig.torso.position.y=1.12+(moving?Math.abs(Math.sin(t*18))*.025:0);rig.head.rotation.y=Math.sin(t)*.04}
@@ -85,7 +142,7 @@ export function LastZoneGame({onExit}:{onExit:()=>void}){
    for(let i=0;i<38;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<13)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.6,0),mat([0x777d78,0x8a8c83,0x77766d][i%3]));rock.position.set(x,.4+Math.random()*.4,z);rock.scale.y=.6+Math.random()*.8;rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);solids.push({x,z,r:1.25})}
    const pond=new THREE.Mesh(new THREE.CircleGeometry(10,12),new THREE.MeshStandardMaterial({color:0x4f91a2,roughness:.2,metalness:.12,transparent:true,opacity:.9}));pond.rotation.x=-Math.PI/2;pond.position.set(-54,.04,-42);scene.add(pond);
    for(let i=0;i<22;i++){const a=i*Math.PI*2/22;const reed=new THREE.Mesh(new THREE.ConeGeometry(.12,1.1,4),mat(0x8d9c62));reed.position.set(-54+Math.cos(a)*10,.55,-42+Math.sin(a)*10);scene.add(reed)}
-   player=new THREE.Group();player.position.set(0,0,0);const playerRig=makeHumanoid(player,{jacket:Number(character.body.replace('#','0x')),pants:character.id==='ember'?0x80603a:character.id==='echo'?0x333b58:0x675b43,shirt:0xe4e2d9,skin:0xe6c7a6,hair:0x725b45});const gun=new THREE.Group();const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.82),mat(0x20282d));gunBody.position.z=-.28;gun.add(gunBody);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.28,7),mat(0x59636a));barrel.rotation.x=Math.PI/2;barrel.position.z=-.78;gun.add(barrel);gun.position.set(.47,1.4,-.28);player.add(gun);scene.add(player)
+   player=new THREE.Group();player.position.set(0,0,0);const playerRig=makeHumanoid(player,{jacket:Number(character.body.replace('#','0x')),pants:Number(character.pants.replace('#','0x')),shirt:Number(character.shirt.replace('#','0x')),skin:0xe6c7a6,hair:Number(character.hair.replace('#','0x'))});const gun=new THREE.Group();const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.82),mat(0x20282d));gunBody.position.z=-.28;gun.add(gunBody);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.28,7),mat(0x59636a));barrel.rotation.x=Math.PI/2;barrel.position.z=-.78;gun.add(barrel);gun.position.set(.47,1.4,-.28);player.add(gun);scene.add(player)
    for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.random()*.2,r=30+Math.random()*27;makeBot(Math.cos(a)*r,Math.sin(a)*r,i)}
    for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=7+Math.random()*54;spawnPickup(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r),Math.random()>.66?'health':Math.random()>.5?'shield':'ammo')}
    update('¡Sobreviví y sé la última persona en pie!')
