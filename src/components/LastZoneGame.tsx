@@ -21,7 +21,7 @@ type WeaponId='pulse'|'scatter'|'burst'
 type WeaponSlot={id:WeaponId;ammo:number;reserve:number}
 const WEAPONS:Record<WeaponId,{name:string;color:number;damage:number;delay:number;mag:number;reserve:number;description:string}>={pulse:{name:'BLÁSTER PULSO',color:0x62d9ff,damage:28,delay:220,mag:24,reserve:72,description:'Energía precisa y equilibrada'},scatter:{name:'BLÁSTER DISPERSOR',color:0xffbd72,damage:17,delay:680,mag:6,reserve:24,description:'Descarga amplia a corta distancia'},burst:{name:'BLÁSTER RÁFAGA',color:0xc4a0ff,damage:19,delay:390,mag:18,reserve:54,description:'Ráfagas rápidas de energía'}}
 type Hud={health:number;shield:number;ammo:number;reserve:number;weapon:string;inventory:WeaponSlot[];activeSlot:number;bots:number;materials:number;message:string}
-const initialHud:Hud={health:100,shield:100,ammo:0,reserve:0,weapon:'SIN EQUIPO',inventory:[],activeSlot:-1,bots:8,materials:300,message:'Buscá un cofre para conseguir tu primer bláster.'}
+const initialHud:Hud={health:100,shield:100,ammo:0,reserve:0,weapon:'SIN EQUIPO',inventory:[],activeSlot:-1,bots:99,materials:300,message:'Buscá un cofre para conseguir tu primer bláster.'}
 
 export function LastZoneGame({onExit}:{onExit:()=>void}){
  const host=useRef<HTMLDivElement>(null)
