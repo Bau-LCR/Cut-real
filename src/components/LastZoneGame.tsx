@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../store/auth'
 import { supabase } from '../lib/supabase'
+import { addWorldVisualUpgrade } from './lastzone/WorldVisualUpgrade'
 
 type Character={id:string;name:string;accent:string;body:string;pants:string;shirt:string;hair:string;skin?:string;price:number;description:string}
 const CHARACTERS:Character[]=[
@@ -184,6 +185,7 @@ export function LastZoneGame({onExit}:{onExit:()=>void}){
    for(let i=0;i<2;i++){const x=i?120:-145,z=i?-115:130;const lake=new THREE.Mesh(new THREE.CircleGeometry(36+i*12,28),new THREE.MeshStandardMaterial({color:0x438ca8,roughness:.18,metalness:.2,transparent:true,opacity:.94}));lake.rotation.x=-Math.PI/2;lake.position.set(x,terrainHeight(x,z)+.08,z);scene.add(lake);const shore=new THREE.Mesh(new THREE.TorusGeometry(37+i*12,.9,5,48),mat(0xb8ad87));shore.rotation.x=Math.PI/2;shore.position.set(x,terrainHeight(x,z)+.1,z);scene.add(shore)}
    const pond=new THREE.Mesh(new THREE.CircleGeometry(24,20),new THREE.MeshStandardMaterial({color:0x4f91a2,roughness:.2,metalness:.12,transparent:true,opacity:.9}));pond.rotation.x=-Math.PI/2;pond.position.set(-54,terrainHeight(-54,-42)+.04,-42);scene.add(pond);
    for(let i=0;i<22;i++){const a=i*Math.PI*2/22;const reed=new THREE.Mesh(new THREE.ConeGeometry(.12,1.1,4),mat(0x8d9c62));reed.position.set(-54+Math.cos(a)*24,terrainHeight(-54+Math.cos(a)*24,-42+Math.sin(a)*24)+.55,-42+Math.sin(a)*24);scene.add(reed)}
+   addWorldVisualUpgrade(THREE,scene,terrainHeight)
    player=new THREE.Group();player.position.set(0,terrainHeight(0,0),0);const playerRig=makeHumanoid(player,{jacket:Number(character.body.replace('#','0x')),pants:Number(character.pants.replace('#','0x')),shirt:Number(character.shirt.replace('#','0x')),skin:character.skin?Number(character.skin.replace('#','0x')):0xe6c7a6,hair:Number(character.hair.replace('#','0x'))});playerWeaponMesh=makeBlaster(playerRig.arms[1].pivot,0x62d9ff);playerWeaponMesh.visible=false;playerPickaxeMesh=makePickaxe(playerRig.arms[0].pivot);playerPickaxeMesh.visible=false;scene.add(player)
    for(let i=0;i<99;i++){const a=i*2.399963,r=82+Math.sqrt(i)*25;makeBot(Math.cos(a)*r,Math.sin(a)*r,i)}
    for(let i=0;i<45;i++){const a=Math.random()*Math.PI*2,r=20+Math.random()*390;spawnPickup(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r),Math.random()>.66?'health':Math.random()>.5?'shield':'ammo')}
