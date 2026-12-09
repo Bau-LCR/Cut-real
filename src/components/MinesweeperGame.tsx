@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const SIZE=25
 const MINES=145
-type Cell={mine:boolean;near:number;open:boolean;flag:boolean}
+type Cell={mine:boolean;near:number;open:boolean;flag:boolean;exploded?:boolean}
 function buildBoard(safe:number):Cell[][]{
  const safeR=Math.floor(safe/SIZE),safeC=safe%SIZE
  const cells=Array.from({length:SIZE*SIZE},()=>({mine:false,near:0,open:false,flag:false}))
@@ -32,7 +32,7 @@ export function MinesweeperGame({onExit}:{onExit:()=>void}){
  const [started,setStarted]=useState(false),[result,setResult]=useState<'win'|'loss'|null>(null),[seconds,setSeconds]=useState(0),[flags,setFlags]=useState(0),[first,setFirst]=useState(true)
  const remaining=MINES-flags
  useEffect(()=>{if(!started||result)return;const t=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(t)},[started,result])
- const finish=(next:Cell[][])=>{setBoard(next);if(next.flat().every(cell=>cell.mine||cell.open))setResult('win');else if(next.flat().some(cell=>cell.mine&&cell.open))setResult('loss')}
+ const finish=(next:Cell[][])=>{const lost=next.flat().some(cell=>cell.mine&&cell.open);if(lost){setBoard(next.map(row=>row.map(cell=>cell.mine?{...cell,open:true,exploded:cell.open}:cell)));setResult('loss');return}setBoard(next);if(next.flat().every(cell=>cell.mine||cell.open))setResult('win')}
  const openCell=(r:number,c:number)=>{if(result||board[r][c].open||board[r][c].flag)return;let current=board
   if(first){current=buildBoard(r*SIZE+c);setFirst(false);setStarted(true)}
   const next=reveal(current,r,c);finish(next)
@@ -43,8 +43,8 @@ export function MinesweeperGame({onExit}:{onExit:()=>void}){
  return <div className="mines-wrap">
   <header className="mines-head"><div><span className="chess-kicker">ZONA DE JUEGOS</span><h1>Buscaminas</h1><p>Un tablero de 25 × 25. Cada casilla cuenta.</p></div><div className="mines-stats"><span>💣 {remaining}</span><span>◷ {Math.floor(seconds/60).toString().padStart(2,'0')}:{(seconds%60).toString().padStart(2,'0')}</span></div></header>
   <div className="mines-toolbar"><span>Click izquierdo: revelar</span><span>Click derecho: bandera</span><button className="btn sm" onClick={reset}>↻ Reiniciar</button><button className="btn sm" onClick={onExit}>Volver al chat</button></div>
-  <div className="mines-scroll"><div className="mines-board" role="grid" aria-label="Buscaminas de 25 por 25">{board.map((row,r)=>row.map((cell,c)=><button key={r*SIZE+c} role="gridcell" aria-label={`Fila ${r+1}, columna ${c+1}`} onClick={()=>openCell(r,c)} onContextMenu={e=>toggleFlag(e,r,c)} disabled={!!result} className={`mine-cell ${cell.open?'opened':''} ${cell.mine&&cell.open?'exploded':''}`}>{cell.flag?'⚑':cell.open?(cell.mine?'✹':cell.near||''):''}{cell.open&&!cell.mine&&cell.near>0&&<b style={{color:numberColors[cell.near]}}>{cell.near}</b>}</button>))}</div></div>
+  <div className="mines-scroll"><div className="mines-board" role="grid" aria-label="Buscaminas de 25 por 25">{board.map((row,r)=>row.map((cell,c)=><button key={r*SIZE+c} role="gridcell" aria-label={`Fila ${r+1}, columna ${c+1}`} onClick={()=>openCell(r,c)} onContextMenu={e=>toggleFlag(e,r,c)} disabled={!!result} className={`mine-cell ${cell.open?'opened':''} ${cell.exploded?'exploded':cell.mine&&cell.open?'mine-revealed':''}`}>{cell.flag&&!cell.open?'🚩':cell.open?(cell.mine?'✹':cell.near>0?<b style={{color:numberColors[cell.near]}}>{cell.near}</b>:''):''}</button>))}</div></div>
   {result&&<div className={`mines-result ${result}`} role="status"><b>{result==='win'?'¡GANASTE!':'PERDISTE'}</b><span>{result==='win'?'Limpiaste el campo completo. Excelente trabajo.':'Encontraste una mina. El campo te ganó esta vez.'}</span><button className="btn primary" onClick={reset}>Jugar otra vez</button></div>}
-  <p className="mines-foot">25 × 25 casillas · 145 minas · Sin ajustes de dificultad</p>
+  <p className="mines-foot">25 × 25 casillas · 145 minas · Una cifra por casilla</p>
  </div>
 }
