@@ -1596,3 +1596,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .shop-preview-leg.left{left:calc(50% - 16px);transform:rotate(3deg)}
 .shop-preview-leg.right{right:calc(50% - 16px);transform:rotate(-3deg)}
 @media(max-width:650px){.lastzone-inventory{gap:4px;width:100%}.lastzone-inventory>div{padding:6px 4px;grid-template-columns:16px 1fr}.lastzone-inventory b{font-size:8px}.lastzone-inventory span{font-size:8px}}
+
+.lastzone-inventory{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:4}
+@media(max-width:650px){.lastzone-inventory{bottom:104px}}
