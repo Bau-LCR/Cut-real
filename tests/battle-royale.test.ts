@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSpatialBuckets, fireCooldown, getBotProfile, nearestTarget, nearestUnopened, nearbyAgents } from '../src/game/botAI'
 import { getWorldRegionAt, WORLD_REGIONS } from '../src/game/worldRegions'
 import { getWorldQuality, shouldAnimateBot } from '../src/game/performanceManager'
+import { riverCenterZ, terrainHeightAt } from '../src/game/terrainSystem'
 
 describe('Battle Royale bot AI', () => {
   it('distributes bots into five stable behavior profiles', () => {
@@ -60,5 +61,16 @@ describe('Battle Royale world and performance', () => {
     expect(shouldAnimateBot(20, 7, 3)).toBe(true)
     expect(shouldAnimateBot(150, 7, 3)).toBe(false)
     expect(shouldAnimateBot(150, 9, 3)).toBe(true)
+  })
+})
+
+
+describe('Battle Royale terrain', () => {
+  it('creates a continuous river path and a lower river valley', () => {
+    expect(riverCenterZ(-200)).not.toBe(riverCenterZ(200))
+    const x = 40
+    const center = riverCenterZ(x)
+    expect(terrainHeightAt(x, center)).toBeLessThan(terrainHeightAt(x, center + 24))
+    expect(Number.isFinite(terrainHeightAt(120, -80))).toBe(true)
   })
 })
