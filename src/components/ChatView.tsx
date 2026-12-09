@@ -9,7 +9,7 @@ import type { Attachment } from '../lib/types'
 import { supabase } from '../lib/supabase'
 import { ChessGame } from './ChessGame'
 import { MinesweeperGame } from './MinesweeperGame'
-import { LastZoneGame } from './LastZoneGame'
+import { LastZoneGame } from '../games/last-zone'
 
 const STARTERS = [
   { t: 'Explicame un tema', d: 'Con ejemplos y un resumen al final', p: 'Explicame de forma clara y con ejemplos el tema: ' },
