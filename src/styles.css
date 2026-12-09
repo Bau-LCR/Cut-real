@@ -1558,3 +1558,22 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .lastzone-economy-error{display:block;color:#ffaaa3;font-size:11px;margin:5px auto}
 .lastzone-coins{padding:7px 12px;border:1px solid #e9bf5a66;border-radius:12px;color:#ffdc7a;background:#302710aa;font-weight:900;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.lastzone-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:260px}.lastzone-lobby-actions{width:95%}.lastzone-lobby-actions button{flex:1;padding:10px 6px;font-size:9px}}
+
+.lastzone-inventory{display:flex;gap:7px;align-items:stretch;justify-content:center;grid-column:1/-1;margin:4px auto 0;width:min(460px,94%)}
+.lastzone-inventory>div{flex:1;min-width:0;display:grid;grid-template-columns:18px 1fr;gap:3px 6px;align-items:center;padding:7px 8px;border:1px solid #ffffff2b;border-radius:10px;background:#111a20dc;color:#b8c7cc;transition:transform .18s,border-color .18s,background .18s}
+.lastzone-inventory>div.active{border-color:#83e4ff;background:#16303c;transform:translateY(-3px);box-shadow:0 0 16px #5ddcff35}
+.lastzone-inventory small{grid-row:span 2;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#ffffff17;color:#fff;font-size:10px;font-weight:900}
+.lastzone-inventory b{font-size:9px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastzone-inventory span{font-size:9px;color:#9fb6c0;font-variant-numeric:tabular-nums}
+.lastzone-shop-avatar{position:relative!important;overflow:hidden;display:block!important;width:100%!important;height:112px!important;border-radius:12px!important;box-shadow:inset 0 -20px 30px #0003,0 8px 18px #0004!important}
+.shop-preview-head,.shop-preview-body,.shop-preview-shirt,.shop-preview-arm,.shop-preview-leg{position:absolute;display:block;box-shadow:inset -4px -3px 6px #0002}
+.shop-preview-head{width:27px;height:30px;left:calc(50% - 13px);top:12px;border-radius:44% 44% 40% 40%;border:2px solid #ffffff66}
+.shop-preview-body{width:38px;height:43px;left:calc(50% - 19px);top:39px;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);border-radius:7px}
+.shop-preview-shirt{width:17px;height:32px;left:calc(50% - 8px);top:42px;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);opacity:.9}
+.shop-preview-arm{width:11px;height:39px;top:43px;border-radius:8px;transform-origin:top center}
+.shop-preview-arm.left{left:calc(50% - 24px);transform:rotate(13deg)}
+.shop-preview-arm.right{right:calc(50% - 24px);transform:rotate(-13deg)}
+.shop-preview-leg{width:15px;height:31px;top:78px;border-radius:3px 3px 6px 6px}
+.shop-preview-leg.left{left:calc(50% - 16px);transform:rotate(3deg)}
+.shop-preview-leg.right{right:calc(50% - 16px);transform:rotate(-3deg)}
+@media(max-width:650px){.lastzone-inventory{gap:4px}.lastzone-inventory>div{padding:6px 4px;grid-template-columns:16px 1fr}.lastzone-inventory b{font-size:8px}.lastzone-inventory span{font-size:8px}}
