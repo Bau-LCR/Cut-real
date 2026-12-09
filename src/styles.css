@@ -1532,3 +1532,9 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .lastzone-overlay button+button{background:#1c3028;color:#e4f1e9}
 .lastzone-mobile-controls{padding:8px;text-align:center;color:#82988e;font-size:10px}
 @media(max-width:650px){.lastzone-stage{min-height:480px}.lastzone-bottom-hud{left:8px;right:8px;bottom:8px;gap:6px}.lastzone-vitals{width:42vw;padding:8px;font-size:9px}.lastzone-weapon{min-width:100px;padding:8px}.lastzone-weapon strong{font-size:22px}.lastzone-material{padding:8px;font-size:11px}.lastzone-top-hud{left:8px;right:8px;gap:6px}.lastzone-logo{font-size:9px;padding:8px}.lastzone-top-hud button{font-size:9px;padding:8px}}
+
+
+.lastzone-name-field{display:flex;flex-direction:column;gap:7px;width:min(320px,82vw);margin:10px auto 18px;text-align:left;color:#b8d0c4;font-size:10px;font-weight:850;letter-spacing:.14em}
+.lastzone-name-field input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #91b5a044;border-radius:12px;background:#0b1714;color:#effaf3;font:600 14px inherit;outline:none;transition:border-color .18s,box-shadow .18s}
+.lastzone-name-field input:focus{border-color:#9fe3bd;box-shadow:0 0 0 3px #9fe3bd20}
+.lastzone-start:disabled{opacity:.65;cursor:wait}
