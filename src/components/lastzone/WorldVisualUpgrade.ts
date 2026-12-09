@@ -62,7 +62,6 @@ export function addWorldVisualUpgrade(THREE: any, scene: any, terrainHeight: (x:
     color: 0x8aa66a,
     roughness: 1,
     side: THREE.DoubleSide,
-    vertexColors: true,
   });
   const grassCount = 4200;
   const grass = new THREE.InstancedMesh(grassGeometry, grassMaterial, grassCount);
