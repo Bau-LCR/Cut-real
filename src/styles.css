@@ -1599,3 +1599,14 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 
 .lastzone-inventory{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:4}
 @media(max-width:650px){.lastzone-inventory{bottom:104px}}
+
+.lastzone-shop-grid{max-height:420px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+.lastzone-shop-avatar{height:132px!important;min-height:132px;background-image:radial-gradient(ellipse at 50% 100%,#ffffff24,transparent 65%)}
+.shop-preview-head{width:31px;height:34px;left:calc(50% - 15px);top:9px;border-radius:45% 45% 40% 40%;border:1px solid #ffffff70;z-index:2}
+.shop-preview-head:before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;height:13px;border-radius:60% 60% 25% 25%;background:var(--preview-hair,#5a4638);clip-path:polygon(0 0,100% 0,94% 85%,72% 70%,50% 100%,22% 72%,5% 100%)}
+.shop-preview-head:after{content:"•  •";position:absolute;top:12px;left:5px;color:#34302c;font:900 8px/1 Arial;letter-spacing:3px}
+.shop-preview-body{top:42px;height:49px;width:43px}
+.shop-preview-shirt{top:45px;height:38px;width:19px}
+.shop-preview-arm{top:47px;height:43px;width:12px}
+.shop-preview-leg{top:88px;height:34px;width:16px}
+@media(max-width:650px){.lastzone-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:360px}}
