@@ -4,7 +4,7 @@ import { markdownToSpeech } from '../voice/speechText'
 import { useAuth } from './auth'
 import { useUi } from './ui'
 
-interface SpeechState { activeId: string | null; paused: boolean; speak(id: string, markdown: string): Promise<void>; pause(): void; resume(): void; stop(): void }
+interface SpeechState { activeId: string | null; paused: boolean; level: number; speak(id: string, markdown: string): Promise<void>; pause(): void; resume(): void; stop(): void }
 let engine: SpeechEngine | null = null
 let engineKind = ''
 const get = () => {
@@ -14,24 +14,25 @@ const get = () => {
 }
 
 export const useSpeech = create<SpeechState>((set, getState) => ({
-  activeId: null, paused: false,
+  activeId: null, paused: false, level: 0,
   async speak(id, markdown) {
     const text = markdownToSpeech(markdown)
     if (!text) return
-    set({ activeId: id, paused: false })
-    try { await get().speak(text, useAuth.getState().voice.rate, useAuth.getState().voice.voice_uri) }
+    set({ activeId: id, paused: false, level: 0 })
+    const onActivity = (level: number) => set({ level: Math.max(0, Math.min(1, level)) })
+    try { await get().speak(text, useAuth.getState().voice.rate, useAuth.getState().voice.voice_uri, onActivity) }
     catch (e) {
       try {
-        await new BrowserEngine().speak(text, useAuth.getState().voice.rate)
+        await new BrowserEngine().speak(text, useAuth.getState().voice.rate, undefined, onActivity)
         useUi.getState().toast('info', 'La voz principal no respondió; se utilizó la voz de respaldo del dispositivo (Raúl si está disponible).')
       } catch {
         useUi.getState().toast('error', (e as Error).message || 'No se pudo reproducir la respuesta.')
       }
-    } finally { if (getState().activeId === id) set({ activeId: null, paused: false }) }
+    } finally { if (getState().activeId === id) set({ activeId: null, paused: false, level: 0 }) }
   },
-  pause() { get().pause(); set({ paused: true }) },
+  pause() { get().pause(); set({ paused: true, level: 0 }) },
   resume() { get().resume(); set({ paused: false }) },
-  stop() { get().stop(); set({ activeId: null, paused: false }) },
+  stop() { get().stop(); set({ activeId: null, paused: false, level: 0 }) },
 }))
 
 /** Habla y espera hasta terminar (modo conversación por voz). */
