@@ -4,6 +4,7 @@ import { ChatView } from '../components/ChatView'
 import { PrivacyGate, Settings } from '../components/Settings'
 import { Sidebar } from '../components/Sidebar'
 import { VoiceMode } from '../components/VoiceMode'
+import { SpeakingOrb } from '../components/SpeakingOrb'
 import { FunctioningCenter } from '../components/FunctioningCenter'
 import { useAuth } from '../store/auth'
 import { useChat } from '../store/chat'
@@ -45,6 +46,7 @@ export function ChatPage() {
     <div className="app">
       <Sidebar activeId={id} />
       <ChatView key={id ?? 'new'} convId={id} />
+      <SpeakingOrb />
       {settingsOpen && <Settings />}
       {voiceOpen && <VoiceMode ensureConv={ensureConv} onClose={closeVoice} />}
       {functioningOpen && <FunctioningCenter />}
