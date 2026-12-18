@@ -1549,3 +1549,71 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 @keyframes cr-glow{0%,100%{opacity:.48;transform:translate(0,0) rotate(-28deg)}50%{opacity:.86;transform:translate(8px,6px) rotate(-17deg)}}
 @media(max-width:620px){.speaking-orb-overlay{width:124px;height:124px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.speaking-orb-overlay,.cr-orb *{animation:none!important;transition:none!important}}
+
+
+/* Orbe de voz v2 — canica de energía/aurora: una sola esfera, sin órbitas ni partículas. */
+.speaking-orb-overlay{
+  position:fixed;z-index:90;right:clamp(22px,5vw,68px);bottom:clamp(92px,15vh,150px);
+  width:clamp(210px,24vw,278px);height:clamp(210px,24vw,278px);
+  display:grid;place-items:center;pointer-events:none;
+  opacity:1;transform:translateY(0) scale(1);
+  animation:cr-marble-in .72s cubic-bezier(.16,.82,.24,1) both;
+}
+.speaking-orb-overlay.is-leaving{animation:cr-marble-out .56s cubic-bezier(.4,0,.8,.3) both}
+.cr-orb{
+  --voice-level:0;position:relative;width:100%;height:100%;border-radius:50%;
+  isolation:isolate;will-change:transform;filter:drop-shadow(0 14px 34px rgba(24,92,156,.25));
+  transition:transform 90ms linear;
+}
+.cr-orb span{position:absolute;display:block;border-radius:50%;pointer-events:none}
+.cr-orb-aura{
+  inset:1%;z-index:-2;filter:blur(24px);
+  background:radial-gradient(ellipse at 48% 48%,rgba(54,148,255,.36),rgba(28,91,190,.17) 48%,transparent 72%);
+  animation:cr-marble-aura 6.5s ease-in-out infinite;
+}
+.cr-orb-glass{
+  inset:8%;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 31% 24%,rgba(191,239,255,.96) 0%,rgba(100,190,255,.7) 8%,rgba(35,126,242,.42) 22%,transparent 43%),
+    radial-gradient(ellipse at 70% 74%,rgba(34,103,230,.9) 0%,rgba(25,73,174,.68) 26%,transparent 58%),
+    radial-gradient(ellipse at 47% 49%,rgba(5,19,54,.98) 0%,rgba(7,34,83,.96) 42%,rgba(10,62,133,.88) 65%,rgba(15,101,192,.52) 78%,transparent 86%),
+    linear-gradient(145deg,#4aa8ff,#102b70 54%,#2367cb);
+  box-shadow:inset 8px 7px 22px rgba(193,235,255,.3),inset -14px -17px 28px rgba(0,9,38,.52),0 0 0 1px rgba(115,190,255,.2),0 0 25px rgba(42,132,255,.22);
+  animation:cr-marble-surface 8s ease-in-out infinite;
+}
+.cr-orb-core{
+  z-index:1;inset:17%;filter:blur(19px);opacity:.84;
+  background:radial-gradient(ellipse at 42% 32%,rgba(117,204,255,.64),rgba(31,111,235,.22) 43%,transparent 72%);
+  transform:translate(calc(var(--voice-level)*5px),calc(var(--voice-level)*-4px));
+  transition:transform 90ms linear,opacity 120ms linear;
+}
+.cr-orb-flow{
+  z-index:2;inset:11%;filter:blur(12px);opacity:.75;
+  background:conic-gradient(from 25deg at 48% 50%,transparent 0deg,rgba(112,198,255,.0) 38deg,rgba(99,188,255,.55) 86deg,rgba(28,96,221,.05) 132deg,transparent 190deg,rgba(78,168,255,.44) 250deg,transparent 315deg);
+  mix-blend-mode:screen;animation:cr-marble-flow-a 7s ease-in-out infinite;
+}
+.cr-orb-flow-b{
+  inset:15%;opacity:.5;filter:blur(17px);
+  background:conic-gradient(from 205deg at 54% 45%,transparent,rgba(76,163,255,.56) 75deg,transparent 145deg,rgba(29,92,211,.42) 225deg,transparent 300deg);
+  animation:cr-marble-flow-b 9s ease-in-out infinite;
+}
+.cr-orb-sheen{
+  z-index:3;inset:10%;opacity:.72;filter:blur(2px);
+  background:radial-gradient(ellipse at 34% 21%,rgba(224,249,255,.9) 0%,rgba(154,220,255,.42) 7%,rgba(87,166,255,.14) 19%,transparent 39%);
+  transform:translate(calc(var(--voice-level)*3px),calc(var(--voice-level)*-2px));
+  transition:transform 90ms linear;
+}
+.cr-orb-edge{
+  z-index:4;inset:8%;border:1px solid rgba(116,190,255,.24);
+  box-shadow:inset 0 0 14px rgba(105,184,255,.14),0 0 18px rgba(58,143,255,.12);
+  background:transparent;
+}
+.speaking-orb-overlay.is-paused .cr-orb span{animation-play-state:paused!important}
+@keyframes cr-marble-in{from{opacity:0;transform:translateY(22px) scale(.72);filter:blur(9px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes cr-marble-out{from{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(12px) scale(.78);filter:blur(8px)}}
+@keyframes cr-marble-aura{0%,100%{opacity:.56;transform:scale(.92)}50%{opacity:.96;transform:scale(1.08)}}
+@keyframes cr-marble-surface{0%,100%{border-radius:50% 50% 49% 51% / 49% 51% 50% 50%;background-position:0 0}50%{border-radius:49% 51% 51% 49% / 51% 49% 50% 50%;background-position:8% 5%}}
+@keyframes cr-marble-flow-a{0%,100%{transform:rotate(-18deg) scale(.98);opacity:.48}50%{transform:rotate(24deg) scale(1.04);opacity:.82}}
+@keyframes cr-marble-flow-b{0%,100%{transform:rotate(28deg) scale(1.02);opacity:.35}50%{transform:rotate(-22deg) scale(.96);opacity:.66}}
+@media(max-width:620px){.speaking-orb-overlay{width:164px;height:164px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.speaking-orb-overlay,.cr-orb span{animation:none!important;transition:none!important}}
