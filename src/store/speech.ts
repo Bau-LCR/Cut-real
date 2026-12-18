@@ -51,16 +51,25 @@ export async function speakCallAndWait(markdown: string, onActivity?: (level: nu
   const text = markdownToSpeech(markdown)
   if (!text) return
   const voice = useAuth.getState().voice
-  // En llamadas priorizamos respuesta inmediata y sin una segunda petición de red.
-  // Gemini TTS queda disponible como preferencia explícita en Configuración.
-  if ((voice.call_engine ?? 'browser') === 'browser') {
-    await new BrowserEngine().speak(text, voice.rate, undefined, onActivity)
-    return
+  const activity = (level: number) => {
+    const safeLevel = Math.max(0, Math.min(1, level))
+    useSpeech.setState({ activeId: 'voice-call', paused: false, level: safeLevel })
+    onActivity?.(safeLevel)
   }
-  try { await get().speak(text, voice.rate, voice.voice_uri, onActivity) }
-  catch {
-    await new BrowserEngine().speak(text, voice.rate, undefined, onActivity)
-    useUi.getState().toast('info', 'Gemini no respondió; se utilizó la voz del dispositivo como respaldo.')
+  useSpeech.setState({ activeId: 'voice-call', paused: false, level: 0 })
+  try {
+    // En llamadas priorizamos respuesta inmediata y sin una segunda petición de red.
+    if ((voice.call_engine ?? 'browser') === 'browser') {
+      await new BrowserEngine().speak(text, voice.rate, undefined, activity)
+      return
+    }
+    try { await get().speak(text, voice.rate, voice.voice_uri, activity) }
+    catch {
+      await new BrowserEngine().speak(text, voice.rate, undefined, activity)
+      useUi.getState().toast('info', 'Gemini no respondió; se utilizó la voz del dispositivo como respaldo.')
+    }
+  } finally {
+    useSpeech.setState({ activeId: null, paused: false, level: 0 })
   }
 }
 export const stopSpeaking = () => { engine?.stop() }
