@@ -37,10 +37,18 @@ export class BrowserEngine implements SpeechEngine {
         if (v) { u.voice = v; u.lang = v.lang } else u.lang = 'es-AR'
         u.pitch = voiceURI ? 1 : VOICE_PROFILE.pitch
         u.rate = Math.min(2, Math.max(0.5, rate * VOICE_PROFILE.rateScale))
-        u.onstart = () => onActivity?.(0.42)
-        u.onboundary = (event) => { if (event.name === 'word') onActivity?.(0.55 + ((event.charIndex % 5) * 0.09)) }
-        u.onend = () => { onActivity?.(0.12); next() }
-        u.onerror = () => { onActivity?.(0); resolve() }
+        let boundaryTimer: ReturnType<typeof setTimeout> | undefined
+        u.onstart = () => onActivity?.(0.34)
+        u.onboundary = (event) => {
+          if (event.name !== 'word') return
+          if (boundaryTimer) clearTimeout(boundaryTimer)
+          onActivity?.(0.48 + ((event.charIndex % 4) * 0.1))
+          boundaryTimer = setTimeout(() => onActivity?.(0), 115)
+        }
+        u.onpause = () => { if (boundaryTimer) clearTimeout(boundaryTimer); onActivity?.(0) }
+        u.onresume = () => onActivity?.(0.34)
+        u.onend = () => { if (boundaryTimer) clearTimeout(boundaryTimer); onActivity?.(0); next() }
+        u.onerror = () => { if (boundaryTimer) clearTimeout(boundaryTimer); onActivity?.(0); resolve() }
         speechSynthesis.speak(u)
       }
       next()
@@ -56,6 +64,8 @@ export class RemoteEngine implements SpeechEngine {
   private ctx: AudioContext | null = null
   private src: AudioBufferSourceNode | null = null
   private token = 0
+  private analyser: AnalyserNode | null = null
+  private frame = 0
   async speak(text: string, rate: number, voiceURI?: string, onActivity?: (level: number) => void): Promise<void> {
     this.stop()
     const my = ++this.token
@@ -69,12 +79,27 @@ export class RemoteEngine implements SpeechEngine {
     src.playbackRate.value = Math.min(2, Math.max(0.5, rate * 0.92)); this.src = src
     // Reproducimos el audio original del proveedor sin efectos artificiales.
     const out = ctx.createGain(); out.gain.value = 1
-    src.connect(out).connect(ctx.destination)
-    return new Promise((resolve) => { src.onended = () => { onActivity?.(0); resolve() }; onActivity?.(0.5); src.start() })
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.72
+    this.analyser = analyser
+    src.connect(analyser).connect(out).connect(ctx.destination)
+    const samples = new Uint8Array(analyser.fftSize)
+    const measure = () => {
+      if (my !== this.token || !this.analyser) return
+      analyser.getByteTimeDomainData(samples)
+      let sum = 0
+      for (let i = 0; i < samples.length; i++) { const v = (samples[i] - 128) / 128; sum += v * v }
+      const rms = Math.sqrt(sum / samples.length)
+      onActivity?.(Math.max(0, Math.min(1, rms * 5.2)))
+      this.frame = requestAnimationFrame(measure)
+    }
+    return new Promise((resolve) => {
+      src.onended = () => { cancelAnimationFrame(this.frame); this.analyser = null; onActivity?.(0); resolve() }
+      measure(); src.start()
+    })
   }
   pause() { void this.ctx?.suspend() }
   resume() { void this.ctx?.resume() }
-  stop() { this.token++; try { this.src?.stop() } catch { /* ya detenido */ } this.src = null; if (this.ctx?.state === 'suspended') void this.ctx.resume() }
+  stop() { this.token++; cancelAnimationFrame(this.frame); this.analyser = null; try { this.src?.stop() } catch { /* ya detenido */ } this.src = null; if (this.ctx?.state === 'suspended') void this.ctx.resume() }
 }
 
 export const makeEngine = (kind: 'browser' | 'remote'): SpeechEngine => (kind === 'remote' ? new RemoteEngine() : new BrowserEngine())
