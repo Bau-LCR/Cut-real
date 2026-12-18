@@ -1485,37 +1485,67 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 @media(max-width:700px){.mines-wrap{padding:14px 8px}.mines-head{align-items:flex-start;flex-direction:column}.mines-scroll{max-height:68vh}.mines-board{width:680px;min-width:680px;margin:0}.mine-cell{font-size:12px}.mines-toolbar{gap:7px}.mines-toolbar .btn{margin-left:0}.game-choice{padding:13px}.game-choice-art{width:54px;height:54px}}
 
 
-/* Orbe flotante de Moisés: esfera azul viva inspirada en el agente de Xbox. */
+/* Orbe orgánico de Moisés: volúmenes suaves y translúcidos, inspirado en el agente de Xbox. Sin órbitas, líneas ni partículas. */
 .speaking-orb-overlay{
   position:fixed;z-index:64;right:clamp(18px,4vw,54px);bottom:clamp(86px,13vh,132px);
-  width:clamp(132px,17vw,190px);height:clamp(132px,17vw,190px);
+  width:clamp(150px,18vw,205px);height:clamp(150px,18vw,205px);
   display:grid;place-items:center;pointer-events:none;
-  animation:cr-orb-arrive .55s cubic-bezier(.18,.8,.25,1) both;
+  animation:cr-orb-arrive .65s cubic-bezier(.18,.8,.25,1) both;
 }
-.cr-orb{--cr-pulse:1;position:relative;width:100%;height:100%;display:grid;place-items:center;isolation:isolate;border-radius:50%;filter:drop-shadow(0 12px 28px rgba(0,54,180,.32))}
-.cr-orb-aura{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(64,157,255,.32),rgba(28,93,220,.13) 48%,transparent 72%);filter:blur(12px);animation:cr-aura 3.6s ease-in-out infinite}
-.cr-orb-wave{position:absolute;inset:8%;border:1px solid rgba(112,194,255,.46);border-radius:50%;box-shadow:0 0 18px rgba(42,135,255,.16),inset 0 0 18px rgba(53,144,255,.12);animation:cr-wave 3.2s ease-out infinite}
-.cr-orb-wave-b{animation-delay:1.6s;border-color:rgba(157,220,255,.3)}
-.cr-orb-shell{position:absolute;width:76%;height:76%;border-radius:47% 53% 50% 50%/52% 46% 54% 48%;border:1px solid rgba(166,221,255,.5);background:linear-gradient(135deg,rgba(159,225,255,.22),rgba(34,119,255,.08) 42%,rgba(7,34,119,.2) 75%,rgba(126,203,255,.2));box-shadow:inset 9px 8px 18px rgba(220,247,255,.14),inset -12px -14px 24px rgba(0,20,104,.34),0 0 24px rgba(45,139,255,.2);backdrop-filter:blur(1px)}
-.cr-orb-shell-back{transform:rotate(-24deg) scale(.94);animation:cr-shell-back 8s ease-in-out infinite}
-.cr-orb-shell-front{width:69%;height:82%;transform:rotate(22deg);border-color:rgba(123,194,255,.42);background:linear-gradient(145deg,rgba(221,247,255,.12),rgba(48,126,255,.07) 48%,rgba(0,29,115,.28));animation:cr-shell-front 6.5s ease-in-out infinite}
-.cr-orb-core{position:absolute;width:57%;height:59%;border-radius:49% 51% 48% 52%/51% 46% 54% 49%;background:radial-gradient(circle at 31% 23%,#fff 0%,#e5faff 5%,#a8eaff 13%,#66caff 25%,#398eff 42%,#2365e1 61%,#1642a8 79%,#0a205d 100%);box-shadow:0 0 13px rgba(139,225,255,.92),0 0 32px rgba(42,139,255,.82),0 0 64px rgba(16,84,255,.42),inset -12px -14px 22px rgba(0,17,86,.5),inset 8px 8px 16px rgba(255,255,255,.48);animation:cr-core-breathe 2.2s ease-in-out infinite}
-.cr-orb-gloss{position:absolute;width:24%;height:17%;left:27%;top:23%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.98),rgba(205,244,255,.54) 44%,transparent 78%);filter:blur(4px);transform:rotate(-25deg);animation:cr-gloss 3.4s ease-in-out infinite}
-.cr-orb-ribbon{position:absolute;z-index:3;width:82%;height:31%;border:1.5px solid rgba(128,208,255,.7);border-left-color:rgba(35,113,255,.12);border-right-color:rgba(211,245,255,.9);border-radius:50%;filter:drop-shadow(0 0 7px rgba(58,157,255,.85));pointer-events:none}
-.cr-orb-ribbon-a{transform:rotate(-31deg) scaleY(.7);animation:cr-ribbon-a 4.8s ease-in-out infinite alternate}
-.cr-orb-ribbon-b{width:72%;height:40%;border-width:1px;border-color:rgba(101,178,255,.54);border-top-color:rgba(220,248,255,.92);transform:rotate(48deg) scaleY(.58);animation:cr-ribbon-b 5.5s ease-in-out infinite alternate}
-.cr-orb-spark{position:absolute;z-index:5;width:5px;height:5px;border-radius:50%;background:#e4faff;box-shadow:0 0 8px 3px rgba(91,186,255,.95),0 0 18px rgba(40,116,255,.85);animation:cr-spark 1.5s ease-in-out infinite alternate}
-.cr-orb-spark-a{left:17%;top:33%}.cr-orb-spark-b{right:16%;top:49%;width:4px;height:4px;animation-delay:.45s}.cr-orb-spark-c{left:40%;bottom:13%;width:3px;height:3px;animation-delay:.9s}
+.cr-orb{
+  position:relative;width:100%;height:100%;display:grid;place-items:center;
+  isolation:isolate;filter:drop-shadow(0 12px 28px rgba(10,35,45,.28));
+}
+.cr-orb-aura{
+  position:absolute;inset:9%;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(92,220,185,.22),rgba(45,91,130,.12) 48%,transparent 73%);
+  filter:blur(17px);animation:cr-aura 5.8s ease-in-out infinite;
+}
+.cr-orb-blob{
+  position:absolute;display:block;border-radius:52% 48% 47% 53% / 48% 53% 47% 52%;
+  will-change:transform,border-radius;
+}
+.cr-orb-blob-back{
+  width:82%;height:84%;left:12%;top:10%;
+  transform:rotate(17deg);
+  background:
+    radial-gradient(ellipse at 35% 20%,rgba(112,225,196,.32),transparent 43%),
+    linear-gradient(145deg,rgba(23,82,91,.88),rgba(24,34,57,.96) 57%,rgba(62,51,91,.82));
+  box-shadow:inset 5px 4px 16px rgba(147,239,218,.12),0 0 24px rgba(66,134,143,.13);
+  animation:cr-blob-back 9s ease-in-out infinite;
+}
+.cr-orb-blob-front{
+  width:77%;height:82%;left:8%;top:7%;
+  border:1px solid rgba(132,232,202,.18);
+  background:
+    radial-gradient(ellipse at 30% 17%,rgba(145,255,218,.82) 0%,rgba(105,218,184,.42) 13%,transparent 34%),
+    radial-gradient(ellipse at 76% 68%,rgba(83,201,139,.86) 0%,rgba(43,129,99,.54) 25%,transparent 54%),
+    radial-gradient(ellipse at 43% 53%,rgba(5,17,25,.98) 0%,rgba(8,28,37,.94) 43%,rgba(11,52,57,.72) 67%,transparent 82%),
+    linear-gradient(132deg,rgba(81,197,172,.76),rgba(14,42,54,.95) 47%,rgba(35,119,83,.9));
+  box-shadow:
+    inset 8px 7px 18px rgba(174,255,225,.19),
+    inset -12px -13px 24px rgba(0,13,28,.38),
+    0 0 17px rgba(81,199,161,.16);
+  animation:cr-blob-front 7.4s ease-in-out infinite;
+}
+.cr-orb-glow{
+  position:absolute;z-index:2;width:35%;height:25%;left:16%;top:9%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(180,255,225,.56),rgba(110,221,190,.18) 43%,transparent 76%);
+  filter:blur(13px);transform:rotate(-28deg);
+  animation:cr-glow 5.2s ease-in-out infinite;
+}
 .speaking-orb-overlay.is-paused .cr-orb *{animation-play-state:paused!important}
-@keyframes cr-orb-arrive{from{opacity:0;transform:translateY(14px) scale(.78)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes cr-aura{0%,100%{opacity:.55;transform:scale(.91)}50%{opacity:1;transform:scale(1.09)}}
-@keyframes cr-wave{0%{opacity:.68;transform:scale(.72)}100%{opacity:0;transform:scale(1.32)}}
-@keyframes cr-shell-back{0%,100%{transform:rotate(-24deg) scale(.94)}50%{transform:rotate(-12deg) scale(1.02, .96)}}
-@keyframes cr-shell-front{0%,100%{transform:rotate(22deg) scale(1)}50%{transform:rotate(34deg) scale(.96,1.04)}}
-@keyframes cr-core-breathe{0%,100%{transform:scale(.96);filter:brightness(.96)}50%{transform:scale(1.045);filter:brightness(1.13)}}
-@keyframes cr-gloss{0%,100%{transform:translate(0,0) rotate(-25deg);opacity:.68}50%{transform:translate(9px,5px) rotate(-12deg);opacity:1}}
-@keyframes cr-ribbon-a{from{transform:rotate(-34deg) scaleY(.62);opacity:.48}to{transform:rotate(-19deg) scaleY(.9);opacity:.92}}
-@keyframes cr-ribbon-b{from{transform:rotate(42deg) scaleY(.52);opacity:.45}to{transform:rotate(57deg) scaleY(.76);opacity:.9}}
-@keyframes cr-spark{from{opacity:.38;filter:brightness(.8)}to{opacity:1;filter:brightness(1.7)}}
-@media(max-width:620px){.speaking-orb-overlay{width:112px;height:112px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
+@keyframes cr-orb-arrive{from{opacity:0;transform:translateY(12px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cr-aura{0%,100%{opacity:.58;transform:scale(.92)}50%{opacity:.95;transform:scale(1.08)}}
+@keyframes cr-blob-back{
+  0%,100%{transform:rotate(17deg) translate(0,0) scale(.98);border-radius:52% 48% 47% 53% / 48% 53% 47% 52%}
+  50%{transform:rotate(24deg) translate(3px,-2px) scale(1.02,.98);border-radius:47% 53% 51% 49% / 53% 46% 54% 47%}
+}
+@keyframes cr-blob-front{
+  0%,100%{transform:rotate(-9deg) translate(0,0) scale(1);border-radius:52% 48% 47% 53% / 48% 53% 47% 52%}
+  50%{transform:rotate(-3deg) translate(-2px,3px) scale(1.025,.98);border-radius:48% 52% 53% 47% / 52% 47% 53% 48%}
+}
+@keyframes cr-glow{0%,100%{opacity:.48;transform:translate(0,0) rotate(-28deg)}50%{opacity:.86;transform:translate(8px,6px) rotate(-17deg)}}
+@media(max-width:620px){.speaking-orb-overlay{width:124px;height:124px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.speaking-orb-overlay,.cr-orb *{animation:none!important;transition:none!important}}
