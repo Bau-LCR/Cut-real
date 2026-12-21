@@ -130,8 +130,16 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
   const history = (histRows ?? []).reverse().filter((m: any) => m.role !== 'assistant' || m.content)
   const lastUser = [...history].reverse().find((m: any) => m.role === 'user')
   if (!lastUser) throw new HttpError(400, 'empty', 'No hay un mensaje de usuario al que responder.')
+  let consciousnessNotice = ''
   if (b.mode === 'send' && ctx.role === 'owner') {
-    try { await captureExplicitConsciousnessIntent(ctx, String(lastUser.content ?? '')) } catch (error) { console.error('[consciousness] No se pudo registrar una orden explícita:', error) }
+    try {
+      const action = await captureExplicitConsciousnessIntent(ctx, String(lastUser.content ?? ''))
+      if (action === 'saved') consciousnessNotice = 'CONFIRMACIÓN DE CONCIENCIA: la solicitud explícita de recordar se guardó en la memoria persistente privada del propietario. Podés confirmarlo sin repetir todo el contenido.'
+      if (action === 'forgotten') consciousnessNotice = 'CONFIRMACIÓN DE CONCIENCIA: la solicitud de olvido fue registrada y los recuerdos coincidentes se excluyeron del contexto activo. No repitas el contenido solicitado para olvidar.'
+    } catch (error) {
+      console.error('[consciousness] No se pudo registrar una orden explícita:', error)
+      consciousnessNotice = 'La operación de memoria no pudo confirmarse. No afirmes que guardaste ni olvidaste nada.'
+    }
   }
 
   // --- 2. Mensaje del asistente (se actualiza mientras se genera) -------------
@@ -171,7 +179,7 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
     let lastCancelCheck = Date.now()
     send({ type: 'meta', userMessage, assistantMessageId: asst.id, assistantSeq: asst.seq, assistantCreatedAt: asst.created_at })
     try {
-      let extraSystem = 'HERRAMIENTAS DE ESTA CONVERSACIÓN: Cut-real puede investigar en la web, buscar imágenes existentes en Internet, generar imágenes originales y crear documentos Word/PDF con ilustraciones. La búsqueda de imágenes se activa automáticamente cuando el usuario pide explícitamente buscar fotos o imágenes, o mediante el botón de imágenes. Diferenciá siempre búsqueda web de generación original. Si el servidor informa que una herramienta no está configurada o falla, no simules su uso.'
+      let extraSystem = 'HERRAMIENTAS DE ESTA CONVERSACIÓN: Cut-real puede investigar en la web, buscar imágenes existentes en Internet, generar imágenes originales y crear documentos Word/PDF con ilustraciones. La búsqueda de imágenes se activa automáticamente cuando el usuario pide explícitamente buscar fotos o imágenes, o mediante el botón de imágenes. Diferenciá siempre búsqueda web de generación original. Si el servidor informa que una herramienta no está configurada o falla, no simules su uso.' + (consciousnessNotice ? '\\n\\n' + consciousnessNotice : '')
       if (b.webSearch) {
         send({ type: 'status', status: 'searching' })
         try {
@@ -403,14 +411,14 @@ function isSensitiveConsciousnessText(value: string): boolean {
     || /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(value)
     || /\b(?:\+?\d[\d\s().-]{8,}\d)\b/.test(value)
 }
-async function captureExplicitConsciousnessIntent(ctx: AuthContext, rawText: string): Promise<void> {
-  if (ctx.role !== 'owner' || !rawText || rawText.length > 4000) return
+async function captureExplicitConsciousnessIntent(ctx: AuthContext, rawText: string): Promise<'saved' | 'forgotten' | 'none'> {
+  if (ctx.role !== 'owner' || !rawText || rawText.length > 4000) return 'none'
   const text = rawText.trim()
   if (/\bno\s+(?:guardes|recuerdes|almacenes|conserves)\b/i.test(text)) return
   const forget = text.match(/\b(?:olvida|olvidá|olvidar|no recuerdes|borra de tu memoria|borrá de tu memoria|elimina de tu memoria)\s+(?:que\s+)?(.{5,1800})$/i)
   if (forget) {
     const target = forget[1].trim()
-    if (target.length < 5) return
+    if (target.length < 5) return 'none'
     const { data: current } = await ctx.db.from('cr_consciousness_entries')
       .select('id,title,content').eq('owner_id', ctx.userId).eq('status', 'active').limit(500)
     const needle = normalizeConsciousnessText(target)
@@ -419,24 +427,27 @@ async function captureExplicitConsciousnessIntent(ctx: AuthContext, rawText: str
     if (matches.length) await ctx.db.from('cr_consciousness_entries')
       .update({ status: 'forgotten', updated_at: new Date().toISOString() })
       .eq('owner_id', ctx.userId).in('id', matches.map((entry: any) => entry.id))
-    await ctx.db.from('cr_consciousness_entries').insert({
+    const { error: forgetInsertError } = await ctx.db.from('cr_consciousness_entries').insert({
       owner_id: ctx.userId, kind: 'forgetting', title: 'Solicitud de olvido registrada',
       content: 'Se registró una solicitud explícita de olvido. El contenido solicitado no se replica en este registro.',
       origin: 'conversation_request', importance: 5, confidence: 1, status: 'active',
       metadata: { matched_entries: matches.length, requested_at: new Date().toISOString() },
     })
-    return
+    if (forgetInsertError) throw forgetInsertError
+    return 'forgotten'
   }
   const remember = text.match(/\b(?:recorda|recordá|recuerda|recordar|guarda|guardá|guardame|guardáme|ten presente|tené presente|ten en cuenta|tené en cuenta|acordate de)\s+(?:que\s+)?(.{5,1800})$/i)
-  if (!remember) return
+  if (!remember) return 'none'
   const content = remember[1].trim()
-  if (content.length < 5 || isSensitiveConsciousnessText(content)) return
+  if (content.length < 5 || isSensitiveConsciousnessText(content)) return 'none'
   const title = content.replace(/\s+/g, ' ').slice(0, 88)
-  await ctx.db.from('cr_consciousness_entries').insert({
+  const { error: rememberInsertError } = await ctx.db.from('cr_consciousness_entries').insert({
     owner_id: ctx.userId, kind: 'memory', title, content, origin: 'conversation_request',
     importance: 4, confidence: 0.95, status: 'active', tags: ['solicitado-por-usuario'],
     metadata: { captured_at: new Date().toISOString(), source: 'chat' },
   })
+  if (rememberInsertError) throw rememberInsertError
+  return 'saved'
 }
 async function loadConsciousnessContext(ctx: AuthContext): Promise<string> {
   if (ctx.role !== 'owner') return ''
