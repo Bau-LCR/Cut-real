@@ -30,7 +30,7 @@ export function Settings() {
   const [learnFromChats, setLearnFromChats] = useState(localLearningEnabled())
   const [shareTraining,setShareTraining]=useState(sharedLearningEnabled())
 
-  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess', label: string) => {
+  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid', label: string) => {
     if (appearanceSaving || value === appearance) return
     setAppearanceSaving(true)
     try {
@@ -118,6 +118,7 @@ export function Settings() {
             { id: 'white', name: 'White', desc: 'Interfaz clara y luminosa', swatch: 'appearance-swatch-white' },
             { id: 'liquid-glass', name: 'Liquid Glass', desc: 'Cristal azul translúcido y reflejos', swatch: 'appearance-swatch-glass' },
             { id: 'cybercore', name: 'Cybercore', desc: 'Cromo, neón y futurismo Y2K', swatch: 'appearance-swatch-cyber' },
+            { id: 'vento-grid', name: 'Vento Grid', desc: 'Glass claro, blanco perla y azul suave', swatch: 'appearance-swatch-vento' },
             ...(chessUnlocked ? [{ id: 'chess' as const, name: 'Ajedrez', desc: 'Desbloqueado al vencer a Moisés', swatch: 'appearance-swatch-chess' }] : []),
           ] as const).map((style) => (
             <button key={style.id} type="button" className={`appearance-option ${appearance === style.id ? 'selected' : ''}`} aria-pressed={appearance === style.id}
