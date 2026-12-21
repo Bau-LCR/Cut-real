@@ -179,7 +179,7 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
     let lastCancelCheck = Date.now()
     send({ type: 'meta', userMessage, assistantMessageId: asst.id, assistantSeq: asst.seq, assistantCreatedAt: asst.created_at })
     try {
-      let extraSystem = 'HERRAMIENTAS DE ESTA CONVERSACIÓN: Cut-real puede investigar en la web, buscar imágenes existentes en Internet, generar imágenes originales y crear documentos Word/PDF con ilustraciones. La búsqueda de imágenes se activa automáticamente cuando el usuario pide explícitamente buscar fotos o imágenes, o mediante el botón de imágenes. Diferenciá siempre búsqueda web de generación original. Si el servidor informa que una herramienta no está configurada o falla, no simules su uso.' + (consciousnessNotice ? '\\n\\n' + consciousnessNotice : '')
+      let extraSystem = 'HERRAMIENTAS DE ESTA CONVERSACIÓN: Cut-real puede investigar en la web, buscar imágenes existentes en Internet, generar imágenes originales y crear documentos Word/PDF con ilustraciones. La búsqueda de imágenes se activa automáticamente cuando el usuario pide explícitamente buscar fotos o imágenes, o mediante el botón de imágenes. Diferenciá siempre búsqueda web de generación original. Si el servidor informa que una herramienta no está configurada o falla, no simules su uso.' + (consciousnessNotice ? '\n\n' + consciousnessNotice : '')
       if (b.webSearch) {
         send({ type: 'status', status: 'searching' })
         try {
@@ -414,7 +414,7 @@ function isSensitiveConsciousnessText(value: string): boolean {
 async function captureExplicitConsciousnessIntent(ctx: AuthContext, rawText: string): Promise<'saved' | 'forgotten' | 'none'> {
   if (ctx.role !== 'owner' || !rawText || rawText.length > 4000) return 'none'
   const text = rawText.trim()
-  if (/\bno\s+(?:guardes|recuerdes|almacenes|conserves)\b/i.test(text)) return
+  if (/\bno\s+(?:guardes|recuerdes|almacenes|conserves)\b/i.test(text)) return 'none'
   const forget = text.match(/\b(?:olvida|olvidá|olvidar|no recuerdes|borra de tu memoria|borrá de tu memoria|elimina de tu memoria)\s+(?:que\s+)?(.{5,1800})$/i)
   if (forget) {
     const target = forget[1].trim()
