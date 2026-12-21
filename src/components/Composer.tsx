@@ -51,6 +51,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
     t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'
   }, [text])
   useEffect(() => () => {
+    micRef.current?.stop()
     micRef.current?.mic.close()
     liveSpeechRef.current?.stop()
     for (const url of previewUrls.current) URL.revokeObjectURL(url)
@@ -60,7 +61,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
   const uploading = items.some((i) => i.state === 'uploading')
   const ready = items.filter((i) => i.state === 'ready').map((i) => i.attachment!)
   const canSend = !generating && !uploading && rec === 'idle' && (text.trim().length > 0 || ready.length > 0)
-  const canSendLive = !generating && !uploading && rec === 'recording' && (liveText.trim().length > 0 || text.trim().length > 0 || ready.length > 0)
+  const canSendLive = !generating && !uploading && rec === 'recording'
 
   async function addFiles(list: FileList | null) {
     if (!list) return
@@ -229,7 +230,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
       <div className="composer-box">
         {rec === 'recording' ? (
           <div className="dictation-live" role="status" aria-live="polite" aria-label="Transcripción en vivo">
-            {liveText ? <span className="dictation-words">{liveText.split(/(\\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`${index}-${word}`}>{word}</span> : word)}</span> : <span className="dictation-placeholder">Te escucho…</span>}
+            {liveText ? <span className="dictation-words">{liveText.split(/(\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`${index}-${word}`}>{word}</span> : word)}</span> : <span className="dictation-placeholder">Te escucho…</span>}
             <span className="dictation-caret" aria-hidden="true" />
           </div>
         ) : <textarea
