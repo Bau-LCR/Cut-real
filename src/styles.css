@@ -1960,3 +1960,20 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 @keyframes dictation-mark-pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,139,219,.12)}50%{box-shadow:0 0 0 7px rgba(76,139,219,0)}}
 @media(max-width:620px){.dictation-live{min-height:96px}.dictation-text{font-size:15px}.dictation-visualizer{min-height:34px;gap:2px}}
 @media(prefers-reduced-motion:reduce){.dictation-active-mark,.dictation-word,.dictation-caret{animation:none!important}.dictation-visualizer i{transition:none!important}}
+
+
+/* Refuerza la misma paleta también en los selectores específicos de Vento Grid. */
+:root[data-theme="vento-grid"] .consciousness-auto-card{
+  background:var(--cns-surface-alt);
+  border-color:var(--cns-border);
+  box-shadow:var(--cns-shadow);
+}
+:root[data-theme="vento-grid"] .consciousness-network{
+  background:var(--cns-surface-alt);
+  border-color:var(--cns-border);
+  box-shadow:var(--cns-shadow);
+}
+:root[data-theme="vento-grid"] .consciousness-entry.is-pending{
+  background:var(--cns-pending-bg);
+  border-color:var(--cns-border);
+}

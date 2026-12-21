@@ -248,8 +248,9 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
             </div>
             <div className="dictation-text" aria-live="polite" aria-label="Texto reconocido">
               {liveBaseText && <span className="dictation-base">{liveBaseText}{' '}</span>}
-              {liveFinalText && <span className="dictation-final">{liveFinalText.split(/(\\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`final-${index}-${word}`}>{word}</span> : word)}</span>}
-              {liveInterimText && <span className="dictation-interim">{liveInterimText.split(/(\\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`interim-${index}-${word}`}>{word}</span> : word)}</span>}
+              {liveFinalText && <span className="dictation-final">{liveFinalText.split(/(\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`final-${index}-${word}`}>{word}</span> : word)}</span>}
+              {liveFinalText && liveInterimText && ' '}
+              {liveInterimText && <span className="dictation-interim">{liveInterimText.split(/(\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`interim-${index}-${word}`}>{word}</span> : word)}</span>}
               {!hasLiveTranscript && <span className="dictation-placeholder">La transcripción aparecerá acá</span>}
               <span className="dictation-caret" aria-hidden="true" />
             </div>
