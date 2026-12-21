@@ -434,16 +434,16 @@ async function persistResearchEvidence(ctx: AuthContext, query: string, sources:
     (i + 1) + '. ' + source.title.slice(0, 180) + '\\nURL: ' + source.url + '\\nEvidencia: ' + source.snippet.slice(0, 650)
   ).join('\\n\\n')
   const content = ('Consulta original: ' + query.slice(0, 500) + '\\n\\nSe encontraron resultados de ' + domains.size + ' dominios distintos. Este registro conserva evidencia y referencias para futuras consultas; no es una verdad inmutable ni reemplaza una nueva comprobación cuando el dato pueda cambiar. Compará las fuentes, prestá atención a sus fechas y señalá discrepancias.\\n\\n' + evidence).slice(0, 4200)
-  const metadata = { source: 'web_search', corroborating_domains: [...domains].slice(0, 5), source_urls: valid.slice(0, 5).map((source) => source.url), researched_at: new Date().toISOString(), requires_reverification: true }
+  const metadata = { source: 'web_search', independent_domains: [...domains].slice(0, 5), source_urls: valid.slice(0, 5).map((source) => source.url), researched_at: new Date().toISOString(), requires_reverification: true }
   const { data: existing } = await ctx.db.from('cr_consciousness_entries').select('id')
-    .eq('owner_id', ctx.userId).eq('origin', 'verified_web_research').eq('title', title).eq('status', 'active').limit(1).maybeSingle()
+    .eq('owner_id', ctx.userId).eq('origin', 'web_research_evidence').eq('title', title).eq('status', 'active').limit(1).maybeSingle()
   if (existing?.id) {
     const { error } = await ctx.db.from('cr_consciousness_entries').update({ content, metadata, confidence: 0.7, updated_at: new Date().toISOString(), tags: ['investigacion-web', 'evidencia-externa', 'reverificar'] }).eq('id', existing.id).eq('owner_id', ctx.userId)
     if (error) throw error
     return
   }
   const { error } = await ctx.db.from('cr_consciousness_entries').insert({
-    owner_id: ctx.userId, kind: 'concept', title, content, origin: 'verified_web_research', importance: 3, confidence: 0.7, status: 'active',
+    owner_id: ctx.userId, kind: 'concept', title, content, origin: 'web_research_evidence', importance: 3, confidence: 0.7, status: 'active',
     tags: ['investigacion-web', 'evidencia-externa', 'reverificar'], metadata
   })
   if (error) throw error
@@ -504,8 +504,9 @@ async function loadConsciousnessContext(ctx: AuthContext): Promise<string> {
   let used = 0
   const rows = data.filter((entry: any) => !isSensitiveConsciousnessText(String(entry.title ?? '') + ' ' + String(entry.content ?? '')))
     .map((entry: any) => {
+      const contentLimit = entry.origin === 'web_research_evidence' ? 2100 : 650
       const line = '• [' + entry.kind + '; importancia ' + entry.importance + '/5; confianza ' + entry.confidence + '] '
-        + String(entry.title ?? '').slice(0, 120) + ': ' + String(entry.content ?? '').slice(0, 650)
+        + String(entry.title ?? '').slice(0, 120) + ': ' + String(entry.content ?? '').slice(0, contentLimit)
       if (used + line.length > 6200) return ''
       used += line.length
       return line
