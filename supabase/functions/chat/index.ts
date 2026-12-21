@@ -125,7 +125,7 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
     }
   }
 
-  const { data: histRows } = await db.from('cr_messages').select('id, role, content, status').eq('conversation_id', conv.id)
+  const { data: histRows } = await db.from('cr_messages').select('id, seq, role, content, status').eq('conversation_id', conv.id)
     .in('status', ['done', 'cancelled', 'interrupted']).order('seq', { ascending: false }).limit(120)
   const history = (histRows ?? []).reverse().filter((m: any) => m.role !== 'assistant' || m.content)
   const lastUser = [...history].reverse().find((m: any) => m.role === 'user')
@@ -391,8 +391,12 @@ async function generateOriginalImages(ctx: AuthContext, conversationId: string, 
   return { content: output, generated }
 }
 
-async function buildMessages(ctx: AuthContext, convId: string, history: { id: string; role: 'user' | 'assistant'; content: string }[], model: ModelRow, extraSystem: string): Promise<ChatMessage[]> {
-  const trimmed = trimHistory(history, model.context_window)
+async function buildMessages(ctx: AuthContext, convId: string, history: { id: string; seq?: number; role: 'user' | 'assistant'; content: string }[], model: ModelRow, extraSystem: string): Promise<ChatMessage[]> {
+  const { data: ownSummary } = await ctx.db.from('cr_conversation_summaries')
+    .select('summarized_through_seq').eq('conversation_id', convId).eq('user_id', ctx.userId).maybeSingle()
+  const summarySeq = Number(ownSummary?.summarized_through_seq ?? 0)
+  const activeHistory = summarySeq > 0 ? history.filter((message) => Number(message.seq ?? 0) > summarySeq) : history
+  const trimmed = trimHistory(activeHistory, model.context_window)
   const ids = trimmed.filter((m) => m.role === 'user').map((m) => m.id)
   const { data: atts } = ids.length
     ? await ctx.db.from('cr_attachments').select('message_id, file_name, mime_type, status, extracted_text, storage_path').in('message_id', ids).eq('user_id', ctx.userId)
