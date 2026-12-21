@@ -108,7 +108,7 @@ export function ConsciousnessPage(){
    let added=0
    for(const item of suggestions){
     if(!['idea','concept','reflection'].includes(item.kind)||typeof item.title!=='string'||typeof item.content!=='string')continue
-    if(/\\b(password|contraseña|clave privada|api key|token secreto|cvv|tarjeta|dni|pasaporte|cbu|alias bancario)\\b/i.test(item.title+' '+item.content)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(item.title+' '+item.content))continue
+    if(/\b(password|contraseña|clave privada|api key|token secreto|cvv|tarjeta|dni|pasaporte|cbu|alias bancario)\b/i.test(item.title+' '+item.content)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(item.title+' '+item.content))continue
     const duplicate=active.some(e=>e.title.toLowerCase()===item.title.trim().toLowerCase()||e.content.toLowerCase()===item.content.trim().toLowerCase())
     if(duplicate)continue
     await saveEntry({kind:item.kind,title:item.title,content:item.content,importance:Math.max(1,Math.min(5,Number(item.importance)||3)),confidence:Math.max(0,Math.min(1,Number(item.confidence)||0.5)),origin:'assistant_candidate',status:'pending',tags:Array.isArray(item.tags)?item.tags.filter((x:any)=>typeof x==='string').slice(0,8):[],metadata:{rationale:String(item.rationale||''),model:selectedModel?.display_name||'Modelo seleccionado'}})
