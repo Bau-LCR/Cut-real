@@ -177,7 +177,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
     const SpeechRecognitionApi = (window as Window & { SpeechRecognition?: LiveSpeechConstructor; webkitSpeechRecognition?: LiveSpeechConstructor }).SpeechRecognition
       ?? (window as Window & { webkitSpeechRecognition?: LiveSpeechConstructor }).webkitSpeechRecognition
     let recognition: LiveSpeechRecognition | null = null
-    const capture = { mic, stop: () => {}, done: Promise.resolve(null) as Promise<Blob | null>, baseText, liveFinal: '', recognition }
+    const capture = { mic, stop: () => {}, done: Promise.resolve(null) as Promise<Blob | null>, baseText, liveFinal: '', recognition: null as LiveSpeechRecognition | null }
     if (SpeechRecognitionApi) {
       try {
         recognition = new SpeechRecognitionApi()
