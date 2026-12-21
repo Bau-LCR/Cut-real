@@ -15,11 +15,32 @@ export interface ProviderAdapter { stream(a: StreamArgs): AsyncGenerator<StreamE
 export class ProviderError extends Error {
   constructor(public code: string, message: string, public status = 502) { super(message) }
 }
-export function classifyProviderStatus(status: number): ProviderError {
-  if (status === 401 || status === 403) return new ProviderError('provider_auth', 'El proveedor rechazó la credencial del servidor. Avisá a un administrador.')
-  if (status === 429) return new ProviderError('provider_rate_limited', 'El proveedor alcanzó su límite de uso. Probá con otro modelo o esperá un momento.', 429)
-  if (status === 400 || status === 404 || status === 422) return new ProviderError('provider_bad_request', 'El proveedor no aceptó la solicitud (modelo no disponible o contenido inválido).')
-  return new ProviderError('provider_unavailable', 'El proveedor no está disponible en este momento.')
+function providerErrorDetail(raw: string): string {
+  try {
+    const payload = JSON.parse(raw)
+    const value = payload?.error?.message ?? payload?.message ?? payload?.error ?? ''
+    return typeof value === 'string' ? value.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240) : ''
+  } catch {
+    return raw.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+  }
+}
+export function classifyProviderStatus(status: number, rawBody = '', retryAfter = ''): ProviderError {
+  const detail = providerErrorDetail(rawBody)
+  const normalized = detail.toLowerCase()
+  const retry = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter) ? ' Reintentá dentro de ' + Math.ceil(Number(retryAfter)) + ' segundos.' : ''
+  if (status === 401 || status === 403) return new ProviderError('provider_auth', 'El proveedor rechazó la credencial del servidor. Revisá la configuración de la clave API.')
+  if (status === 429) {
+    const reason = /tokens? per day|daily token|t[p]d|per-day token/.test(normalized)
+      ? 'El proveedor indica un límite diario de tokens.'
+      : /requests? per minute|rpm|per minute/.test(normalized)
+        ? 'El proveedor indica un límite de solicitudes por minuto.'
+        : /tokens? per minute|tpm|per minute token/.test(normalized)
+          ? 'El proveedor indica un límite de tokens por minuto.'
+          : 'El proveedor rechazó la solicitud por límite de uso (HTTP 429).'
+    return new ProviderError('provider_rate_limited', reason + (detail ? ' Detalle: ' + detail : '') + retry + ' Este límite es independiente del cupo interno de Cut-real.', 429)
+  }
+  if (status === 400 || status === 404 || status === 422) return new ProviderError('provider_bad_request', 'El proveedor no aceptó la solicitud (HTTP ' + status + ').' + (detail ? ' Detalle: ' + detail : ''))
+  return new ProviderError('provider_unavailable', 'El proveedor no está disponible (HTTP ' + (status || 'sin respuesta') + ').' + (detail ? ' Detalle: ' + detail : ''))
 }
 
 async function retryDelay(ms: number, signal: AbortSignal): Promise<void> {
@@ -43,8 +64,8 @@ async function fetchProviderResponse(url: string, init: RequestInit, signal: Abo
       const res = await fetch(url, { ...init, signal })
       if (res.ok && res.body) return res
       const retryable = (res.status >= 500 && res.status <= 599) || (res.ok && !res.body)
-      await res.body?.cancel().catch(() => {})
-      if (!retryable || attempt === 2) throw classifyProviderStatus(res.status)
+      const rawBody = await res.text().catch(() => '')
+      if (!retryable || attempt === 2) throw classifyProviderStatus(res.status, rawBody, res.headers.get('retry-after') ?? '')
     } catch (error) {
       if (signal.aborted || error instanceof ProviderError || (error as Error)?.name === 'AbortError') throw error
       if (attempt === 2) {
