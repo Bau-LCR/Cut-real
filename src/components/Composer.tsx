@@ -36,7 +36,9 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
   const [images, setImages] = useState(false)
   const [rec, setRec] = useState<'idle' | 'recording' | 'transcribing'>('idle')
   const [micLevel, setMicLevel] = useState(0)
-  const [liveText, setLiveText] = useState('')
+  const [liveFinalText, setLiveFinalText] = useState('')
+  const [liveInterimText, setLiveInterimText] = useState('')
+  const [spectrum, setSpectrum] = useState<number[]>(() => Array.from({ length: 36 }, () => 0))
   const taRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const micRef = useRef<{ mic: MicSession; stop: () => void; done: Promise<Blob | null>; baseText: string; liveFinal: string; recognition: LiveSpeechRecognition | null } | null>(null)
@@ -131,6 +133,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
       capture.mic.close()
       micRef.current = null
       setMicLevel(0)
+      setSpectrum(Array.from({ length: 36 }, () => 0))
       let finalTranscript = capture.liveFinal.trim()
       if (blob && blob.size >= 1200) {
         try { finalTranscript = (await transcribe(blob)).trim() || finalTranscript }
@@ -140,7 +143,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
         }
       }
       const combined = [capture.baseText.trimEnd(), finalTranscript].filter(Boolean).join(capture.baseText.trim() ? ' ' : '')
-      setLiveText('')
+      setLiveFinalText(''); setLiveInterimText('')
       setText(combined)
       setRec('idle')
       finishingDictation.current = false
@@ -151,7 +154,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
       capture.mic.close()
       micRef.current = null
       liveSpeechRef.current = null
-      setMicLevel(0); setLiveText(''); setRec('idle')
+      setMicLevel(0); setSpectrum(Array.from({ length: 36 }, () => 0)); setLiveFinalText(''); setLiveInterimText(''); setRec('idle')
       finishingDictation.current = false
       toast('error', (e as Error).message || 'No se pudo completar la transcripción.')
     }
@@ -165,7 +168,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
     capture.stop()
     void capture.done.finally(() => capture.mic.close())
     micRef.current = null
-    setMicLevel(0); setLiveText(''); setRec('idle')
+    setMicLevel(0); setSpectrum(Array.from({ length: 36 }, () => 0)); setLiveFinalText(''); setLiveInterimText(''); setRec('idle')
   }
 
   async function toggleRecording() {
@@ -190,8 +193,8 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
             else interimText += part
           }
           capture.liveFinal = finalText
-          const preview = [finalText, interimText].filter(Boolean).join(' ').trim()
-          setLiveText(preview)
+          setLiveFinalText(finalText.trim())
+          setLiveInterimText(interimText.trim())
         }
         recognition.onerror = () => { /* La transcripción del servidor sigue disponible como respaldo. */ }
         recognition.start()
@@ -199,15 +202,22 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
         liveSpeechRef.current = recognition
       } catch { capture.recognition = null; liveSpeechRef.current = null }
     }
-    const r = mic.record({ vad: false, onLevel: (level) => setMicLevel(Math.min(1, level * 7)) })
+    const r = mic.record({
+      vad: false,
+      onLevel: (level) => setMicLevel(Math.min(1, level * 8)),
+      onSpectrum: (values) => setSpectrum(values),
+    })
     capture.stop = r.stop
     capture.done = r.done
     micRef.current = capture
-    setLiveText('')
+    setLiveFinalText(''); setLiveInterimText('')
+    setSpectrum(Array.from({ length: 36 }, () => 0))
     setRec('recording')
   }
 
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+  const liveBaseText = micRef.current?.baseText.trimEnd() ?? ''
+  const hasLiveTranscript = !!(liveBaseText || liveFinalText || liveInterimText)
   return (
     <div className="composer">
       {items.length > 0 && (
@@ -229,9 +239,20 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
       )}
       <div className="composer-box">
         {rec === 'recording' ? (
-          <div className="dictation-live" role="status" aria-live="polite" aria-label="Transcripción en vivo">
-            {liveText ? <span className="dictation-words">{liveText.split(/(\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`${index}-${word}`}>{word}</span> : word)}</span> : <span className="dictation-placeholder">Te escucho…</span>}
-            <span className="dictation-caret" aria-hidden="true" />
+          <div className="dictation-live" role="group" aria-label="Dictado por voz">
+            <div className="dictation-visualizer" aria-hidden="true">
+              {spectrum.map((value, index) => {
+                const energy = Math.max(0.08, Math.min(1, value * 0.92 + micLevel * 0.22))
+                return <i key={index} style={{ height: `${Math.max(3, Math.round(energy * 34))}px`, opacity: 0.32 + energy * 0.68 }} />
+              })}
+            </div>
+            <div className="dictation-text" aria-live="polite" aria-label="Texto reconocido">
+              {liveBaseText && <span className="dictation-base">{liveBaseText}{' '}</span>}
+              {liveFinalText && <span className="dictation-final">{liveFinalText.split(/(\\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`final-${index}-${word}`}>{word}</span> : word)}</span>}
+              {liveInterimText && <span className="dictation-interim">{liveInterimText.split(/(\\s+)/).map((word, index) => word.trim() ? <span className="dictation-word" key={`interim-${index}-${word}`}>{word}</span> : word)}</span>}
+              {!hasLiveTranscript && <span className="dictation-placeholder">La transcripción aparecerá acá</span>}
+              <span className="dictation-caret" aria-hidden="true" />
+            </div>
           </div>
         ) : <textarea
           ref={taRef} rows={1} value={text} placeholder="Escribí tu mensaje…" aria-label="Mensaje" maxLength={20000}
@@ -258,7 +279,7 @@ export function Composer({ convId, generating, onSubmit, onStop, onVoice, seed }
             <button className={`icon-btn${images ? ' on' : ''}`} title={images ? 'Búsqueda de imágenes activada' : 'Buscar imágenes (también se activa al pedirlas)' } aria-pressed={images} aria-label="Buscar imágenes" onClick={() => setImages((value) => !value)}><ImageSearch /></button>
             <button className="icon-btn" title="Dictar por voz" aria-label="Dictar por voz" onClick={toggleRecording}><Mic /></button>
           </>}
-          {rec === 'recording' && <span className="rec"><span className="waveform reactive" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ height: `${Math.max(3, Math.round((0.12 + micLevel * (0.35 + ((i * 7) % 9) / 9)) * 22))}px` }} />)}</span>Escuchando…</span>}
+          {rec === 'recording' && <span className="dictation-active-mark" aria-hidden="true"><Waves className="sm" /></span>}
           {rec === 'transcribing' && <span className="rec" style={{ color: 'var(--muted)' }}>Preparando mensaje…</span>}
           <span className="grow" />
           {rec === 'recording' ? (
