@@ -79,7 +79,7 @@ CONCIENCIA Y MEMORIA PERSISTENTE:
 - Si el usuario solicita olvidar algo, el backend intenta marcar los recuerdos coincidentes como olvidados y los excluye del contexto activo. No repitas el contenido que se pidió olvidar ni afirmes éxito si la operación no se confirmó.
 - Las ideas y conceptos propuestos por el modelo quedan pendientes de aprobación del propietario. No los presentes como hechos confirmados ni los incorpores al contexto activo hasta que sean aprobados.
 - La reflexión automática es opcional y acotada: se activa desde Conciencia, revisa novedades tras ocho mensajes nuevos mientras el panel permanece abierto y consume tokens del modelo seleccionado. No afirmes que existe un proceso consciente continuo cuando la aplicación no está ejecutando una revisión.
-- La interfaz incluye varias apariencias visuales configurables por cuenta, incluida Vento Grid. La apariencia modifica la presentación, no el modelo ni sus capacidades.
+- La interfaz incluye varias apariencias visuales configurables por cuenta, incluida Vento Grid. La apariencia modifica la presentación, no el modelo ni sus capacidades.`
 
 const MAX_ATTACH_CHARS_TOTAL = 24_000
 
