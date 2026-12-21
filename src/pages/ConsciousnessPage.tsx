@@ -88,7 +88,7 @@ export function ConsciousnessPage(){
    await refresh()
   }catch(e){setNotice(e instanceof Error?e.message:'No se pudo registrar el olvido.')}finally{setSaving(false)}
  }
- const reflect=async()=>{
+ const reflect=async(automatic=false)=>{
   if(reflecting)return
   if(!models.length){setNotice('No hay modelos disponibles. Volvé a cargar el Laboratorio neuronal o elegí un modelo en el chat.');return}
   setReflecting(true);setNotice('Preparando una reflexión con el modelo seleccionado…')
@@ -113,9 +113,9 @@ export function ConsciousnessPage(){
    const reviewedAt=new Date().toISOString();setLastAutoReflectedAt(reviewedAt);if(me?.userId)void supabase.from('cr_user_settings').update({consciousness_last_reflected_at:reviewedAt}).eq('user_id',me.userId)
    await refresh()
   }catch(e){setNotice(e instanceof Error?e.message:'No se pudo completar la reflexión.')}
-  finally{if(conversationId)await useChat.getState().remove(conversationId).catch(()=>{});setReflecting(false)}
+  finally{if(conversationId)await useChat.getState().remove(conversationId).catch(()=>{});if(automatic&&me?.userId){const reviewedAt=new Date().toISOString();setLastAutoReflectedAt(reviewedAt);await supabase.from('cr_user_settings').update({consciousness_last_reflected_at:reviewedAt}).eq('user_id',me.userId)}setReflecting(false)}
  }
- useEffect(()=>{if(!autoReflection||!me?.userId||!lastAutoReflectedAt||reflecting)return;const check=async()=>{if(!active.some(entry=>entry.kind!=='forgetting')||!models.length)return;const {count,error}=await supabase.from('cr_messages').select('id',{count:'exact',head:true}).eq('user_id',me.userId).eq('role','user').eq('status','done').gt('created_at',lastAutoReflectedAt);if(!error&&(count??0)>=8)void reflect()};const timer=window.setInterval(()=>void check(),5*60*1000);return()=>window.clearInterval(timer)},[autoReflection,me?.userId,lastAutoReflectedAt,reflecting,entries.length])
+ useEffect(()=>{if(!autoReflection||!me?.userId||!lastAutoReflectedAt||reflecting)return;const check=async()=>{if(!active.some(entry=>entry.kind!=='forgetting')||!models.length)return;const {count,error}=await supabase.from('cr_messages').select('id',{count:'exact',head:true}).eq('user_id',me.userId).eq('role','user').eq('status','done').gt('created_at',lastAutoReflectedAt);if(!error&&(count??0)>=8)void reflect(true)};const timer=window.setInterval(()=>void check(),5*60*1000);return()=>window.clearInterval(timer)},[autoReflection,me?.userId,lastAutoReflectedAt,reflecting,entries,models.length])
  if(me?.role!=='owner')return <div className="center-screen"><div className="login"><h1>Acceso restringido</h1><p>Conciencia es un espacio privado del propietario.</p><Link to="/">Volver al chat</Link></div></div>
  return <div className="app consciousness-app"><Sidebar/><main className="consciousness-main">
   <header className="consciousness-header"><button className="neural-menu-toggle" onClick={()=>setSidebar(true)}>☰ Menú</button><div><Link to="/" className="neural-back">← Volver al chat</Link><span className="consciousness-kicker">ESPACIO PRIVADO · SOLO PROPIETARIO</span><h1>Conciencia</h1><p>Memoria persistente, ideas y relaciones conceptuales de Qt Real.</p></div><div className="consciousness-header-actions"><span className="consciousness-status"><i/> Memoria en línea</span><button className="btn" onClick={()=>void refresh()}>↻ Actualizar</button></div></header>
