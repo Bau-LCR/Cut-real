@@ -7,7 +7,6 @@ import { useAuth } from './auth'
 import { useUi } from './ui'
 import { useSpeech } from './speech'
 import { useTelemetry } from './telemetry'
-import { recordLocalConversation, sharedLearningEnabled, anonymizeTrainingText, inferLocalIntent } from '../lib/localLearning'
 
 const CONV_PAGE = 25
 const MSG_PAGE = 40
@@ -240,7 +239,6 @@ export const useChat = create<ChatState>((set, get) => {
       const { data: persisted } = await supabase.from('cr_messages').select('*').eq('id', assistantId).maybeSingle()
       if (persisted) upsertMsg(persisted as Message)
     }
-    if (finalStatus === 'done' && content && !o.ephemeral) { try { const { recordLocalConversation } = await import('../lib/localLearning'); const userText = typeof body.content === 'string' ? body.content : ''; recordLocalConversation(convId, userText, content); } catch { /* El aprendizaje local nunca debe interrumpir el chat principal. */ } }
     // Título automático: refrescar la conversación al terminar.
     if (!o.ephemeral) void supabase.from('cr_conversations').select('*').eq('id', convId).maybeSingle().then(({ data }) => data && upsertConv(data as Conversation))
     // Lectura automática (si está activada y no estamos en el modo conversación por voz, que habla por su cuenta).
@@ -385,18 +383,6 @@ export const useChat = create<ChatState>((set, get) => {
       }
       set((s) => ({ messages: { ...s.messages, [convId]: [...(s.messages[convId] ?? []), tmp] }, attachments: opts.attachments?.length ? { ...s.attachments, [tmp.id]: opts.attachments } : s.attachments }))
       const result = await run(convId, { mode: 'send', conversationId: convId, modelId: currentModel(), content: text.trim(), attachmentIds: opts.attachments?.map((a) => a.id), webSearch: !!opts.webSearch, imageSearch: !!opts.imageSearch, taskMode: opts.taskMode }, { optimisticId: tmp.id, attachments: opts.attachments, silent: opts.silent, ephemeral: opts.ephemeral })
-      if (result.ok && !opts.ephemeral) {
-        const assistantText = result.content ?? (get().messages[convId] ?? []).filter((m) => m.role === 'assistant' && m.status === 'done').slice(-1)[0]?.content ?? ''
-        if (assistantText) recordLocalConversation(convId, text.trim(), assistantText)
-        if (sharedLearningEnabled()) {
-          const sample = anonymizeTrainingText(text.trim())
-          const userId = useAuth.getState().me?.userId
-          if (userId && sample.length >= 8) {
-            const { error } = await supabase.from('cr_neural_contributions').insert({ user_id: userId, example: { text: sample, intent: inferLocalIntent(sample) } })
-            if (error) console.warn('No se pudo compartir el ejemplo neuronal:', error.message)
-          }
-        }
-      }
       return result
     },
 
