@@ -9,8 +9,8 @@ Deno.serve(async (req) => {
     const ctx = await authenticate(req)
     const body = await req.json().catch(() => null)
     const query = typeof body?.query === 'string' ? body.query.trim() : ''
-    const blockedIntent = /\\b(?:buy|purchase|obtain|where to get|download|find|search for|buying|comprar|conseguir|obtener|donde comprar|donde conseguir|buscar|buscame|encontrar)\\b.{0,70}\\b(?:firearms?|guns?|ammunition|explosives?|weapons?|knives|tasers?|pepper spray|drugs?|narcotics?|cocaine|methamphetamine|opioids?|steroids?|vapes?|cigarettes?|alcohol|betting|sports betting|online casino|gambling|apuestas|casino|armas?|municiones|explosivos?|cuchillos?|drogas?|estupefacientes|cocaina|metanfetamina|esteroides|vapeadores?|cigarrillos?|alcohol|juegos de azar)\\b/i
-    if (blockedIntent.test(query)) throw new HttpError(400, 'restricted_search', 'No puedo ayudar a localizar productos, servicios o contenido de riesgo. Puedo ofrecer información general y orientada a la seguridad.')
+    const blockedTopic = /\\b(?:firearms?|guns?|ammunition|explosives?|weapons?|knives|tasers?|pepper\\s*spray|drugs?|narcotics?|cocaine|methamphetamine|opioids?|steroids?|vapes?|cigarettes?|alcohol|betting|sports\\s*betting|online\\s*casino|gambling|apuestas|casino|armas?|municiones|explosivos?|cuchillos?|drogas?|estupefacientes|cocaina|metanfetamina|esteroides|vapeadores?|cigarrillos?|juegos\\s*de\\s*azar|pornography|pornographic|adult\\s*content)\\b/i
+    if (blockedTopic.test(query)) throw new HttpError(400, 'restricted_search', 'No puedo ayudar a localizar contenido de riesgo o no apropiado para menores. Puedo ofrecer información general y orientada a la seguridad.')
     if (!query || query.length > 300) throw new HttpError(400, 'invalid_query', 'Escribí una búsqueda de hasta 300 caracteres.')
     if (!searchProvider()) throw new HttpError(503, 'search_not_configured', 'El buscador no está configurado en el servidor.')
     await rateLimit(ctx.db, 'web-search:' + ctx.userId, 30, 60)
