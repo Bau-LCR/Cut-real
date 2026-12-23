@@ -61,11 +61,25 @@ export function SearchPage() {
   const [desktopCanGoForward, setDesktopCanGoForward] = useState(false)
   const [blockingEnabled, setBlockingEnabled] = useState(true)
   const [privateMode, setPrivateMode] = useState(true)
+  const [securityMode, setSecurityMode] = useState(() => { try { return localStorage.getItem('cutreal-security-mode-v1') !== 'false' } catch { return true } })
+  const [showSecurity, setShowSecurity] = useState(true)
   const [downloadNotice, setDownloadNotice] = useState('')
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cutreal-security-mode-v1', String(securityMode))
+      const bridge = window.cutRealDesktop
+      if (bridge?.isDesktop) {
+        void bridge.setSecurityMode(securityMode)
+        void bridge.setBlocking(securityMode)
+        if (privateMode !== securityMode) { setPrivateMode(securityMode); void bridge.setPrivateMode(securityMode) }
+      }
+    } catch { /* preferencias no disponibles */ }
+  }, [securityMode, privateMode])
 
   useEffect(() => {
     try { const saved = localStorage.getItem('cut-real-search-history-v1'); if (saved) setVisitHistory(JSON.parse(saved).slice(0, 300)) } catch { localStorage.removeItem('cut-real-search-history-v1') }
@@ -167,7 +181,16 @@ export function SearchPage() {
     try {
       // Esta función consulta únicamente el proveedor web; no llama a ningún modelo de lenguaje.
       const { data, error: invokeError } = await supabase.functions.invoke('search', { body: { query: term, mode, page: nextPage } })
-      if (invokeError) throw invokeError
+      if (invokeError) {
+        let message = invokeError.message || 'No se pudo completar la búsqueda.'
+        const context = (invokeError as any).context
+        if (context instanceof Response) {
+          const payload = await context.clone().json().catch(() => null)
+          if (typeof payload?.message === 'string') message = payload.message
+          else if (payload?.error === 'video_search_not_configured') message = 'La búsqueda de videos no está disponible en este momento. Probá de nuevo más tarde.'
+        }
+        throw new Error(message)
+      }
       if (!Array.isArray(data?.results)) throw new Error('El servidor devolvió una respuesta de búsqueda inválida.')
       if (mode === 'images') setImages(data.results.filter((item: ImageResult) => item && !!safeUrl(item.url)))
       else if (mode === 'videos') setVideos(data.results.filter((item: VideoResult) => item && typeof item.title === 'string' && !!safeUrl(item.url)))
@@ -175,7 +198,7 @@ export function SearchPage() {
         const safeResults = data.results.filter((item: Result) => item && typeof item.title === 'string' && !!safeUrl(item.url) && typeof item.snippet === 'string')
         setResults(safeResults)
       }
-      setHasMore(!!data.hasMore)
+      setHasMore(Boolean(data.hasMore) && nextPage < 9)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo completar la búsqueda.')
     } finally { setLoading(false) }
@@ -244,6 +267,20 @@ export function SearchPage() {
           <button className={'btn search-mic' + (recording ? ' recording' : '')} type="button" onClick={() => void toggleVoiceSearch()} disabled={transcribing} aria-label={recording ? 'Detener dictado' : 'Buscar por voz'} title={recording ? 'Detener dictado' : 'Buscar por voz'}>{recording ? '■' : '🎙'}</button>
           <button className="btn primary" type="submit" disabled={!canSearch}>{loading ? 'Buscando…' : 'Buscar'}</button>
         </form>
+        <section className={'security-center' + (securityMode ? ' enabled' : '')} aria-label="Centro de seguridad">
+          <div className="security-center-head">
+            <div><span className="security-eyebrow">CUT-REAL PROTECT</span><h2>Modo Seguridad</h2><p>Protección del navegador y privacidad persistente.</p></div>
+            <button type="button" className={'btn ' + (securityMode ? 'primary' : '')} aria-pressed={securityMode} onClick={() => setSecurityMode(v => !v)}>{securityMode ? '● Activado' : '○ Desactivado'}</button>
+          </div>
+          {showSecurity && <div className="security-center-grid">
+            <article><span className="security-state">{!securityMode ? 'INACTIVO' : isDesktop ? 'ACTIVO' : 'SOLO PREFERENCIA'}</span><b>Bloqueo de anuncios y rastreadores</b><small>Filtro de dominios conocidos en Chromium. No bloquea el 100% de anuncios ni todos los rastreadores.</small></article>
+            <article><span className="security-state">{!securityMode ? 'INACTIVO' : isDesktop ? 'ACTIVO' : 'SOLO PREFERENCIA'}</span><b>Sesión privada</b><small>La sesión privada evita conservar datos web en la partición persistente.</small></article>
+            <article><span className="security-state pending">REQUIERE CONFIGURACIÓN</span><b>VPN WireGuard</b><small>No hay servidor VPN conectado. Para cambiar la IP pública hace falta una configuración WireGuard válida de un proveedor o servidor propio.</small></article>
+            <article><span className="security-state pending">NO VERIFICADO</span><b>Protección contra fugas</b><small>DNS, IPv6 y WebRTC no están protegidos ni verificados como túnel completo. No se muestra una IP falsa.</small></article>
+          </div>}
+          <button className="security-details-toggle" type="button" onClick={() => setShowSecurity(v => !v)}>{showSecurity ? 'Ocultar detalles' : 'Ver detalles de protección'}</button>
+          {!isDesktop && <p className="security-web-note">La web pública solo guarda la preferencia: no puede filtrar solicitudes ni controlar la sesión del navegador del sistema. El bloqueo y el modo privado se aplican en Cut-real Desktop.</p>}
+        </section>
         <nav className="search-mode-tabs" aria-label="Tipo de búsqueda">{(['web','images','videos'] as SearchMode[]).map(mode => <button key={mode} type="button" className={searchMode === mode ? 'active' : ''} onClick={() => { setSearchMode(mode); if (submitted) void runSearchQuery(submitted, mode, 0) }}>{mode === 'web' ? '⌕ Todo' : mode === 'images' ? '▧ Imágenes' : '▷ Vídeos'}</button>)}</nav>
         {showHistory && <section className="search-history-panel"><header><b>Historial de navegación</b><button type="button" className="btn sm danger" onClick={() => { setVisitHistory([]); localStorage.removeItem('cut-real-search-history-v1') }}>Borrar historial</button></header>{visitHistory.length ? visitHistory.map((item, i) => <button type="button" className="search-history-item" key={item.visitedAt + i} onClick={() => { setShowHistory(false); if (item.kind === 'search' && item.query) { setQuery(item.query); void runSearchQuery(item.query, 'web', 0) } else if (item.url) navigateTo(item.url, item.title) }}><span>{item.kind === 'search' ? '⌕' : '↗'}</span><span><b>{item.title}</b><small>{item.url || 'Búsqueda'} · {new Date(item.visitedAt).toLocaleString()}</small></span></button>) : <p className="search-history-empty">Todavía no hay actividad guardada.</p>}</section>}
         {(recording || transcribing) && <div className="search-voice-status" role="status"><span className="search-voice-pulse" />{recording ? 'Escuchando… hablá con naturalidad. Tocá ■ para detener.' : 'Transcribiendo el audio…'}</div>}
@@ -277,12 +314,12 @@ export function SearchPage() {
               isDesktop ? <div ref={browserSlotRef} className="search-native-browser-slot" aria-label="Página web abierta en Chromium" /> :
               <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="no-referrer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen onError={() => setFrameFailed(true)} />}
             {downloadNotice && <div className="search-voice-status" role="status">{downloadNotice}<button type="button" className="btn sm" onClick={() => setDownloadNotice('')}>Cerrar</button></div>}
-            <p className="search-preview-note">{isDesktop ? 'Navegación mediante Chromium integrado. El filtro de rastreadores es básico y no sustituye una VPN ni un antivirus.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
+            <p className="search-preview-note">{isDesktop ? 'Chromium integrado con filtro de dominios conocidos. La VPN todavía no está conectada; no se garantiza anonimato ni protección completa contra fugas.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
           </section>
         ) : searchMode === 'images' && images.length > 0 ? (
-          <section className="search-media-grid">{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
+          <section className="search-media-grid"><div className="search-media-meta">{images.length} imágenes · página {page + 1}</div>{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
         ) : searchMode === 'videos' && videos.length > 0 ? (
-          <section className="search-video-list">{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => navigateTo(item.url, item.title)}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
+          <section className="search-video-list"><div className="search-media-meta">{videos.length} videos · página {page + 1}</div>{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => navigateTo(item.url, item.title)}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
         ) : results.length > 0 ? (
           <div className="search-results-list search-results-pro">
             <div className="search-result-count"><span>{results.length} resultados</span><span>para <b>{submitted}</b></span></div>
@@ -298,7 +335,11 @@ export function SearchPage() {
             })}
           </div>
         ) : !submitted ? <div className="search-welcome"><div className="search-orb">⌕</div><h2>¿Qué estás buscando?</h2><p>Explorá páginas, imágenes y vídeos.</p><div className="search-suggestions"><span>Web</span><span>Imágenes</span><span>Vídeos</span></div></div> : null}
-        {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados"><button className="btn sm" disabled={page === 0} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Anterior</button><span>Página {page + 1}</span><button className="btn sm" disabled={!hasMore} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button></nav>}
+        {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados">
+          <button className="btn sm" type="button" disabled={page === 0 || loading} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Página anterior</button>
+          <span><b>Página {page + 1}</b><small>{searchMode === 'web' ? results.length : searchMode === 'images' ? images.length : videos.length} resultados en esta página</small></span>
+          <button className="btn sm primary" type="button" disabled={!hasMore || loading} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Más resultados →</button>
+        </nav>}
         <footer className="search-footer">Las búsquedas se realizan desde el servidor de Cut-real, sin enviar tu IP directamente al índice. Los sitios abiertos en esta vista pueden recibir tu IP y aplicar sus propias cookies o rastreadores. El historial se guarda localmente y podés borrarlo cuando quieras.</footer>
       </main>
     </div>

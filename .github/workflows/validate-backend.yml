@@ -35,4 +35,5 @@ jobs:
             supabase/functions/transcribe/index.ts \
             supabase/functions/tts/index.ts \
             supabase/functions/generate-document/index.ts \
-            supabase/functions/generated-image/index.ts
+            supabase/functions/generated-image/index.ts \
+            supabase/functions/search/index.ts

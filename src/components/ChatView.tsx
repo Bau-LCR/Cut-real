@@ -36,11 +36,22 @@ export function ChatView({ convId }: { convId?: string }) {
   const [gameMode, setGameMode] = useState(false)
   const [selectedGame, setSelectedGame] = useState<'chess'|'minesweeper'|'lastzone'|null>(null)
   const [hasChessGame, setHasChessGame] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const generationStartedAt = useRef<number | null>(null)
   const threadRef = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
 
   useEffect(() => { if (convId) { setSelectedGame(null); void open(convId); if (sessionStorage.getItem('cutreal.chess.setup.' + convId) === '1') { sessionStorage.removeItem('cutreal.chess.setup.' + convId); setGameMode(true) } void supabase.from('cr_chess_games').select('id').eq('conversation_id', convId).eq('status','active').maybeSingle().then(({data}) => setHasChessGame(!!data)) } else { setGameMode(false); setHasChessGame(false) } }, [convId, open])
   useEffect(() => { document.title = conv?.title && conv.title !== 'Nueva conversación' ? `${conv.title} · Cut-real` : 'Cut-real' }, [conv?.title])
+
+  useEffect(() => {
+    if (!generating) { generationStartedAt.current = null; setElapsedSeconds(0); return }
+    if (generationStartedAt.current === null) generationStartedAt.current = Date.now()
+    const tick = () => setElapsedSeconds(Math.floor((Date.now() - (generationStartedAt.current ?? Date.now())) / 1000))
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [generating, convId])
 
   // Auto-scroll solo si la persona está al final (no la arrastra si está leyendo arriba).
   const onScroll = () => { const el = threadRef.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }
@@ -93,6 +104,7 @@ export function ChatView({ convId }: { convId?: string }) {
           <div className="thread-inner">
             {hasOlder && <button className="btn sm older" onClick={() => convId && loadOlder(convId)}>Cargar mensajes anteriores</button>}
             {loading && !msgs?.length && <div className="typing" role="status"><i /><i /><i /></div>}
+            {generating && <div className="search-voice-status" role="status" aria-live="polite">{Math.floor(elapsedSeconds / 60) > 0 ? `${Math.floor(elapsedSeconds / 60)} min ${elapsedSeconds % 60} s` : `${elapsedSeconds} s`} · {elapsedSeconds > 8 ? 'La respuesta sigue en proceso; no cierres esta conversación.' : 'Preparando respuesta…'}</div>}
             {msgs?.map((m) => (
               <MessageItem key={m.id} msg={m} isLast={m.id === lastId} busy={generating} modelName={m.model_id ? modelName[m.model_id] : undefined}
                 onRegenerate={(id) => convId && regenerate(convId, id, false)} onEdit={(id, t) => convId && edit(convId, id, t)} />

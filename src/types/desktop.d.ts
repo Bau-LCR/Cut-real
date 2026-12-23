@@ -13,6 +13,7 @@ declare global {
       reload(): Promise<{ ok: boolean }>
       getPageContent(): Promise<{ url: string; title: string; text: string }>
       setBlocking(enabled: boolean): Promise<{ enabled: boolean }>
+      setSecurityMode(enabled: boolean): Promise<{ enabled: boolean; blockingEnabled: boolean; privateMode: boolean; vpn: string }>
       setPrivateMode(enabled: boolean): Promise<{ enabled: boolean }>
       clearData(): Promise<{ ok: boolean }>
       onNavigation(callback: (data: { url: string; title: string; canGoBack: boolean; canGoForward: boolean }) => void): () => void

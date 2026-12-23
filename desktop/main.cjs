@@ -10,6 +10,10 @@ const TRACKER_HOSTS = [
   'googletagmanager.com', 'connect.facebook.net', 'analytics.tiktok.com',
   'hotjar.com', 'segment.io', 'segment.com', 'clarity.ms',
   'adnxs.com', 'scorecardresearch.com', 'quantserve.com',
+  'criteo.com', 'criteo.net', 'taboola.com', 'outbrain.com', 'revcontent.com',
+  'adsrvr.org', 'bidswitch.net', 'rubiconproject.com', 'pubmatic.com', 'openx.net',
+  'moatads.com', 'appsflyer.com', 'adjust.com', 'mixpanel.com', 'amplitude.com',
+  'fullstory.com', 'mouseflow.com', 'adsafeprotected.com', 'demdex.net', 'omtrdc.net',
 ]
 let mainWindow
 let browserView
@@ -43,7 +47,9 @@ function safeBounds(value) {
 function isTrackerRequest(rawUrl) {
   if (!blockingEnabled) return false
   try {
-    const host = new URL(rawUrl).hostname.toLowerCase()
+    const parsed = new URL(rawUrl)
+    if (!['http:', 'https:'].includes(parsed.protocol)) return false
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
     return TRACKER_HOSTS.some((domain) => host === domain || host.endsWith('.' + domain))
   } catch { return false }
 }
@@ -108,6 +114,8 @@ function createBrowserView(bounds) {
   mainWindow.contentView.addChildView(browserView)
   browserView.setBounds(bounds)
   const contents = browserView.webContents
+  // Hide Electron's product token to improve compatibility with sites that reject embedded Chromium user agents.
+  contents.setUserAgent(contents.getUserAgent().replace(/\sElectron\/[\d.]+/gi, ''))
   contents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) contents.loadURL(url).catch(() => {})
     return { action: 'deny' }
@@ -225,6 +233,13 @@ ipcMain.handle('browser:set-blocking', (event, enabled) => {
   assertTrustedSender(event)
   blockingEnabled = Boolean(enabled)
   return { enabled: blockingEnabled }
+})
+ipcMain.handle('browser:set-security-mode', (event, enabled) => {
+  assertTrustedSender(event)
+  const active = Boolean(enabled)
+  blockingEnabled = active
+  if (active) privateMode = true
+  return { enabled: active, blockingEnabled, privateMode, vpn: 'not-configured' }
 })
 ipcMain.handle('browser:set-private-mode', async (event, enabled) => {
   assertTrustedSender(event)
