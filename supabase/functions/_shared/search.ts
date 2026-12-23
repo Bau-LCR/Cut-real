@@ -84,6 +84,25 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
     } catch { return false }
   }).slice(0, 20)
 
+  const wantsDefinitions = /\\b(que es|qué es|definicion|definición|significado|meaning|definition)\\b/i.test(q)
+  const terms = q.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/[^a-z0-9]+/).filter(term => term.length > 1)
+  const ranked = clean.map((item, index) => {
+    const title = item.title.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const snippet = item.snippet.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const host = new URL(item.url).hostname.toLowerCase().replace(/^www\\./, '')
+    let score = 0
+    if (title.includes(q.toLocaleLowerCase())) score += 12
+    for (const term of terms) {
+      if (title.includes(term)) score += 4
+      if (host.includes(term)) score += 5
+      if (snippet.includes(term)) score += 1
+    }
+    if (!wantsDefinitions && /(^|\\.)((es\\.)?wikipedia\\.org|wiktionary\\.org|dictionary\\.com|thefreedictionary\\.com)$/.test(host)) score -= 5
+    if (!wantsDefinitions && /\\b(definicion|definition|meaning|que es|qué es)\\b/i.test(item.title + ' ' + item.snippet)) score -= 3
+    return { item, score, index }
+  }).sort((a, b) => b.score - a.score || a.index - b.index).map(entry => entry.item)
+  clean.splice(0, clean.length, ...ranked.slice(0, 20))
+
   searchCache.set(cacheKey, { expiresAt: Date.now() + 180_000, results: clean, hasMore })
   if (searchCache.size > 500) {
     const oldest = searchCache.keys().next().value
@@ -98,8 +117,8 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   const params = new URLSearchParams({
     action: 'query', format: 'json', generator: 'search',
     gsrsearch: query.slice(0, 300), gsrnamespace: '6',
-    gsrlimit: '20', gsroffset: String(Math.max(0, Math.min(180, page * 20))),
-    prop: 'imageinfo', iiprop: 'url', iiurlwidth: '640',
+    gsrlimit: '50', gsroffset: String(Math.max(0, Math.min(450, page * 50))),
+    prop: 'imageinfo', iiprop: 'url', iiurlwidth: '800',
     origin: '*',
   })
   const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString(), {
@@ -111,7 +130,7 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   const results = pages.flatMap((item: any) => {
     const info = item?.imageinfo?.[0]
     const url = typeof info?.thumburl === 'string' ? info.thumburl : info?.url
-    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
+    if (typeof url !== 'string' || !/^https?:\\/\\//i.test(url)) return []
     const title = String(item.title ?? 'Imagen de Wikimedia Commons').replace(/^File:/i, '')
     return [{ url, pageUrl: 'https://commons.wikimedia.org/?curid=' + encodeURIComponent(String(item.pageid ?? '')), description: title.slice(0, 240) }]
   })
@@ -123,6 +142,7 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
   const braveKey = Deno.env.get('BRAVE_API_KEY')
   const tavilyKey = Deno.env.get('TAVILY_API_KEY')
   const offset = Math.max(0, Math.min(9, Math.floor(page)))
+  const sources: Array<{ results: SearchImageResult[]; hasMore: boolean }> = []
 
   if (braveKey) {
     try {
@@ -135,18 +155,17 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
       const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
         const url = typeof item?.thumbnail?.src === 'string' ? item.thumbnail.src : item?.properties?.url
         const pageUrl = typeof item?.url === 'string' ? item.url : ''
-        if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
+        if (typeof url !== 'string' || !/^https?:\\/\\//i.test(url)) return []
         const description = [item.title, item.source].filter((value) => typeof value === 'string' && value.trim()).join(' · ') || 'Imagen encontrada en Internet'
         return [{ url, pageUrl, description: description.slice(0, 240) }]
       })
-      if (results.length) return { results: results.slice(0, 20), hasMore: !!payload.query?.more_results_available || results.length >= 20 }
+      if (results.length) sources.push({ results: results.slice(0, 20), hasMore: !!payload.query?.more_results_available || results.length >= 20 })
     } catch (error) {
       if ((error as Error)?.name === 'AbortError') throw error
-      console.warn('Brave image search unavailable; trying fallback.')
+      console.warn('Brave image search unavailable; adding public image index results.')
     }
   }
 
-  // Tavily ofrece imágenes adicionales, aunque su API no expone paginación de imágenes.
   if (tavilyKey && page === 0) {
     try {
       const response = await fetch('https://api.tavily.com/search', {
@@ -158,17 +177,31 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
       const payload = await response.json()
       const results = (Array.isArray(payload.images) ? payload.images : []).flatMap((item: any) => {
         const url = typeof item?.url === 'string' ? item.url : ''
-        if (!/^https?:\/\//i.test(url)) return []
+        if (!/^https?:\\/\\//i.test(url)) return []
         return [{ url, pageUrl: typeof item?.page_url === 'string' ? item.page_url : '', description: String(item.description ?? 'Imagen encontrada en Internet').slice(0, 240) }]
       })
-      if (results.length) return { results: results.slice(0, 20), hasMore: results.length >= 20 }
+      if (results.length) sources.push({ results: results.slice(0, 20), hasMore: results.length >= 20 })
     } catch (error) {
       if ((error as Error)?.name === 'AbortError') throw error
-      console.warn('Tavily image search unavailable; using Wikimedia Commons.')
+      console.warn('Tavily image search unavailable; adding public image index results.')
     }
   }
 
-  return await commonsImageSearch(q, page, signal)
+  try {
+    sources.push(await commonsImageSearch(q, page, signal))
+  } catch (error) {
+    if ((error as Error)?.name === 'AbortError') throw error
+    if (!sources.length) throw error
+  }
+
+  const seen = new Set<string>()
+  const combined = sources.flatMap(source => source.results).filter(item => {
+    const key = item.url.split('#')[0]
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return { results: combined.slice(0, 50), hasMore: sources.some(source => source.hasMore) && page < 9 }
 }
 
 /** Compatibilidad con chat/index.ts, que consume el arreglo simple de imágenes. */
