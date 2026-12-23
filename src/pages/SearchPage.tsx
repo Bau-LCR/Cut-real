@@ -173,7 +173,7 @@ export function SearchPage() {
             <div className="search-browser-toolbar">
               <button className="btn sm" onClick={() => { setSelected(null); setFrameFailed(false); setAddress('') }} type="button">← Resultados</button>
               <button className="btn sm" type="button" disabled={historyIndex <= 0} onClick={() => moveHistory(-1)} aria-label="Volver">←</button>
-              <button className="btn sm" type="button" disabled={historyIndex < 0 || historyIndex >= history.length - 1} onClick={() => moveHistory(1)} aria-label="Avanzar">→</button>
+              <button className="btn sm" type="button" disabled={historyIndex < 0 || historyIndex >= navHistory.length - 1} onClick={() => moveHistory(1)} aria-label="Avanzar">→</button>
               <form className="search-browser-address-form" onSubmit={navigateAddress}>
                 <span aria-hidden="true">⌕</span>
                 <input value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Dirección web" placeholder="Pegá una URL o escribí una dirección…" />
@@ -184,8 +184,8 @@ export function SearchPage() {
             </div>
             <div className="search-browser-title"><b>{selected.title}</b><small>{selectedUrl}</small></div>
             {frameFailed ? <div className="search-frame-fallback"><div className="search-fallback-icon">↗</div><h2>Este sitio limita la visualización integrada</h2><p>La página impide ser mostrada dentro de otra aplicación. Cut-real no puede anular esa política de seguridad. Podés abrir el sitio original desde acá.</p><a className="btn primary" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir sitio ↗</a></div> :
-              <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-read; clipboard-write" allowFullScreen onError={() => setFrameFailed(true)} />}
-            <p className="search-preview-note">La compatibilidad depende de cada sitio. Las páginas que prohíben la inserción requieren un navegador de escritorio integrado con motor propio.</p>
+              <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="no-referrer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen onError={() => setFrameFailed(true)} />}
+            <p className="search-preview-note">La compatibilidad depende de cada sitio. Las páginas que prohíben la inserción requieren un navegador de escritorio integrado. Los sitios abiertos pueden recibir datos de conexión y usar sus propias cookies.</p>
           </section>
         ) : searchMode === 'images' && images.length > 0 ? (
           <section className="search-media-grid">{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
@@ -201,13 +201,13 @@ export function SearchPage() {
                 <div className="search-result-host"><span className="search-favicon"><img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none" }} />{host.slice(0, 1).toUpperCase()}</span><span>{host}</span></div>
                 <button className="search-result-title" type="button" onClick={() => navigateTo(result.url, result.title)}>{result.title}</button>
                 <p>{result.snippet}</p>
-                <div className="search-result-actions"><button className="search-open-inline" type="button" onClick={() => { setSelected(result); setFrameFailed(false) }}>Ver dentro de Cut-real →</button><a href={url} target="_blank" rel="noopener noreferrer">Abrir en otra pestaña ↗</a></div>
+                <div className="search-result-actions"><button className="search-open-inline" type="button" onClick={() => navigateTo(result.url, result.title)}>Ver dentro de Cut-real →</button><a href={url} target="_blank" rel="noopener noreferrer">Abrir en otra pestaña ↗</a></div>
               </article>
             })}
           </div>
         ) : !submitted ? <div className="search-welcome"><div className="search-orb">⌕</div><h2>¿Qué estás buscando?</h2><p>Explorá páginas, imágenes y vídeos.</p><div className="search-suggestions"><span>Web</span><span>Imágenes</span><span>Vídeos</span></div></div> : null}
         {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados"><button className="btn sm" disabled={page === 0} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Anterior</button><span>Página {page + 1}</span><button className="btn sm" disabled={!hasMore} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button></nav>}
-        <footer className="search-footer">Las búsquedas se realizan mediante un índice web externo. El historial se guarda localmente en este navegador y podés borrarlo cuando quieras.</footer>
+        <footer className="search-footer">Las búsquedas se realizan desde el servidor de Cut-real, sin enviar tu IP directamente al índice. Los sitios abiertos en esta vista pueden recibir tu IP y aplicar sus propias cookies o rastreadores. El historial se guarda localmente y podés borrarlo cuando quieras.</footer>
       </main>
     </div>
   )
