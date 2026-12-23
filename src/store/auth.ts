@@ -10,7 +10,7 @@ interface AuthState {
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
   updateProfile(display_name: string): Promise<void>
-  saveSettings(p: Partial<{ voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid'; web_search_default: boolean; default_model_id: string | null; ack: boolean }>): Promise<void>
+  saveSettings(p: Partial<{ voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian'; web_search_default: boolean; default_model_id: string | null; ack: boolean }>): Promise<void>
 }
 
 let started = false
