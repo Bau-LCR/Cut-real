@@ -10,6 +10,9 @@ const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default:
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { LegalPage } from './pages/LegalPage'
 import { useAuth } from './store/auth'
+import { useUi } from './store/ui'
+import { Settings } from './components/Settings'
+import { FunctioningCenter } from './components/FunctioningCenter'
 
 const Admin = lazy(() => import('./pages/Admin'))
 const ConsciousnessPage = lazy(() => import('./pages/ConsciousnessPage').then((m) => ({ default: m.ConsciousnessPage })))
@@ -39,6 +42,7 @@ function Guard({ children, admin = false }: { children: JSX.Element; admin?: boo
 
 export default function App() {
   const { init, session, ready, appearance } = useAuth()
+  const { settingsOpen, functioningOpen } = useUi()
   useEffect(() => { document.documentElement.dataset.theme = appearance }, [appearance])
   useEffect(() => {
     if (isConfigured) init()
@@ -63,6 +67,8 @@ export default function App() {
         <Route path="/" element={!ready ? <Splash /> : session ? <Guard><ChatPage /></Guard> : <LandingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {settingsOpen && <Settings />}
+      {functioningOpen && <FunctioningCenter />}
       <Toasts />
     </HashRouter>
   )
