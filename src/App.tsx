@@ -7,6 +7,7 @@ import { ChatPage } from './pages/ChatPage'
 import { LandingPage } from './pages/LandingPage'
 const StudioPage = lazy(() => import('./pages/StudioPage').then((m) => ({ default: m.StudioPage })))
 const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default: m.CallsPage })))
+const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { LegalPage } from './pages/LegalPage'
 import { useAuth } from './store/auth'
 
@@ -57,6 +58,7 @@ export default function App() {
         <Route path="/legal" element={<LegalPage />} />
         <Route path="/inicio" element={<LandingPage />} />
         <Route path="/calls" element={<Guard><Suspense fallback={<Splash />}><CallsPage /></Suspense></Guard>} />
+        <Route path="/search" element={<Guard><Suspense fallback={<Splash />}><SearchPage /></Suspense></Guard>} />
         <Route path="/c/:id" element={<Guard><ChatPage /></Guard>} />
         <Route path="/" element={!ready ? <Splash /> : session ? <Guard><ChatPage /></Guard> : <LandingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
