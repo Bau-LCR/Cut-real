@@ -27,7 +27,7 @@ export function Settings() {
   const [chessUnlocked, setChessUnlocked] = useState(false)
   const [chessStats, setChessStats] = useState({ wins: 0, losses: 0, draws: 0 })
 
-  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid', label: string) => {
+  const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian', label: string) => {
     if (appearanceSaving || value === appearance) return
     setAppearanceSaving(true)
     try {
@@ -116,6 +116,7 @@ export function Settings() {
             { id: 'liquid-glass', name: 'Liquid Glass', desc: 'Cristal azul translúcido y reflejos', swatch: 'appearance-swatch-glass' },
             { id: 'cybercore', name: 'Cybercore', desc: 'Cromo, neón y futurismo Y2K', swatch: 'appearance-swatch-cyber' },
             { id: 'vento-grid', name: 'Vento Grid', desc: 'Glass claro, blanco perla y azul suave', swatch: 'appearance-swatch-vento' },
+            { id: 'obsidian', name: 'Obsidian', desc: 'Grafito mineral, violeta tenue y paneles profundos', swatch: 'appearance-swatch-obsidian' },
             ...(chessUnlocked ? [{ id: 'chess' as const, name: 'Ajedrez', desc: 'Desbloqueado al vencer a Moisés', swatch: 'appearance-swatch-chess' }] : []),
           ] as const).map((style) => (
             <button key={style.id} type="button" className={`appearance-option ${appearance === style.id ? 'selected' : ''}`} aria-pressed={appearance === style.id}
