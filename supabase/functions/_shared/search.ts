@@ -17,8 +17,14 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
   if (!q) return []
   const isKnownSite = /^(youtube|google|wikipedia|github|reddit|twitch|instagram|facebook|x|twitter|tiktok)(\.com)?$/i.test(q)
   const searchQuery = isKnownSite ? q.replace(/\.com$/i, '') + ' official website' : q
+  const cacheKey = searchQuery.toLocaleLowerCase()
+  const cached = searchCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) return cached.results
+  if (cached) searchCache.delete(cacheKey)
+
   let results: SearchResult[] = []
   if (provider === 'brave') {
+    // No fijamos idioma ni país: el motor devuelve resultados globales según relevancia.
     const params = new URLSearchParams({ q: searchQuery, count: '10', safesearch: 'strict', spellcheck: '1' })
     const response = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
       signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
@@ -31,7 +37,6 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
       snippet: String(item.description ?? '').replace(/<[^>]+>/g, '').slice(0, 600),
     }))
   } else {
-    const languageHint = language === 'es' ? ' Priorizar páginas en español; aceptar inglés si es una fuente oficial o muy relevante.' : ' Prefer English-language pages; accept Spanish only when especially relevant.'
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('TAVILY_API_KEY')}` },
@@ -50,19 +55,25 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
   const clean = results.filter((item) => {
     try {
       const url = new URL(item.url)
-      if (url.protocol !== 'https:' || !item.title.trim() || seen.has(url.hostname + url.pathname)) return false
-      seen.add(url.hostname + url.pathname)
-      // Evita que una búsqueda configurada en español/inglés se llene de resultados CJK por errores del proveedor.
-      if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(item.title + ' ' + item.snippet)) return false
+      const canonical = url.hostname.toLowerCase() + url.pathname.replace(/\/$/, '')
+      if (url.protocol !== 'https:' || !item.title.trim() || seen.has(canonical)) return false
+      seen.add(canonical)
+      // Conserva resultados en cualquier idioma; solo valida URLs y duplicados.
       return true
     } catch { return false }
   }).slice(0, 10)
 
+  let finalResults = clean
   if (/^youtube(\.com)?$/i.test(q)) {
     const official: SearchResult = { title: 'YouTube — videos, canales y música', url: 'https://www.youtube.com/', snippet: 'Sitio oficial de YouTube. Explorá videos, canales y contenido.' }
-    return [official, ...clean.filter((item) => new URL(item.url).hostname.endsWith('youtube.com'))].slice(0, 10)
+    finalResults = [official, ...clean.filter((item) => new URL(item.url).hostname.endsWith('youtube.com'))].slice(0, 10)
   }
-  return clean
+  searchCache.set(cacheKey, { expiresAt: Date.now() + 180_000, results: finalResults })
+  if (searchCache.size > 500) {
+    const oldest = searchCache.keys().next().value
+    if (oldest) searchCache.delete(oldest)
+  }
+  return finalResults
 }
 
 export interface SearchImageResult { url: string; pageUrl: string; description: string }
