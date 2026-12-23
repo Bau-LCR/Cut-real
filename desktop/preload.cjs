@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('cutRealDesktop', {
   reload: () => ipcRenderer.invoke('browser:reload'),
   getPageContent: () => ipcRenderer.invoke('browser:get-page-content'),
   setBlocking: (enabled) => ipcRenderer.invoke('browser:set-blocking', enabled),
+  setSecurityMode: (enabled) => ipcRenderer.invoke('browser:set-security-mode', enabled),
   setPrivateMode: (enabled) => ipcRenderer.invoke('browser:set-private-mode', enabled),
   clearData: () => ipcRenderer.invoke('browser:clear-data'),
   onNavigation: (callback) => {
