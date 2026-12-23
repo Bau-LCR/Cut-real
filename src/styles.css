@@ -2199,3 +2199,49 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .nexo-header-actions .nexo-save-state{margin-right:8px}
 @media(max-width:1150px){.nexo-layout-advanced{grid-template-columns:220px minmax(0,1fr)}.nexo-graph-panel{grid-column:1/-1;max-height:360px}.nexo-graph-large{max-height:250px}}
 @media(max-width:760px){.nexo-workspace{padding:12px}.nexo-toolbar{align-items:flex-start;flex-direction:column}.nexo-toolbar-actions{width:100%}.nexo-layout-advanced{grid-template-columns:minmax(0,1fr)}.nexo-vault{max-height:360px}.nexo-editor-advanced{max-height:none;min-height:560px}.nexo-graph-panel{grid-column:auto}.nexo-properties{grid-template-columns:1fr}.nexo-bases-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nexo-base-row{grid-template-columns:1fr .8fr;min-width:480px}.nexo-full-graph-head{flex-direction:column}.nexo-header-actions{align-items:flex-start}.nexo-header-actions .nexo-save-state{width:100%}}
+
+
+/* Search: una experiencia de buscador y navegador de primera clase. */
+.search-page-pro{min-height:100dvh}
+.search-page-pro .search-header{max-width:1120px}
+.search-page-pro .search-header h1{font-size:clamp(30px,4vw,42px);letter-spacing:-.035em}
+.search-page-pro .search-form-pro{max-width:1120px;min-height:62px;border-radius:999px;border:1px solid var(--line-strong);background:var(--graphite);transition:border-color .18s,box-shadow .18s}
+.search-page-pro .search-form-pro:focus-within{border-color:var(--blue-bright);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue-bright) 13%,transparent),0 12px 36px rgba(0,0,0,.16)}
+.search-page-pro .search-form-pro input{flex:1;min-width:0}
+.search-page-pro .search-results-pro{max-width:920px;margin-top:26px}
+.search-page-pro .search-result-pro{padding:19px 12px}
+.search-page-pro .search-result-pro .search-result-title{display:block;width:100%;padding:0;border:0;background:none;color:var(--blue-bright);text-align:left;font-size:19px;font-weight:600;cursor:pointer}
+.search-page-pro .search-result-pro .search-result-title:hover{text-decoration:underline}
+.search-page-pro .search-open-inline{padding:0;border:0;background:none;color:var(--blue-bright);font-size:12px;cursor:pointer}
+.search-page-pro .search-result-host{font-size:12px}
+.search-browser-pro{display:grid;grid-template-rows:auto auto minmax(360px,1fr) auto;gap:0;max-width:1500px;height:calc(100dvh - 170px);min-height:560px;margin:22px auto 0;overflow:hidden;border:1px solid var(--line-strong);border-radius:15px;background:var(--graphite);box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.search-browser-pro .search-browser-toolbar{display:flex;align-items:center;gap:7px;padding:10px;border-bottom:1px solid var(--line);background:var(--graphite)}
+.search-browser-address-form{display:flex;align-items:center;gap:8px;flex:1;min-width:120px;padding:4px 7px 4px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--carbon)}
+.search-browser-address-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:12px var(--mono)}
+.search-browser-address-form button{flex:0 0 auto}
+.search-browser-pro .search-browser-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.search-browser-pro .search-browser-title small{overflow:hidden;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.search-browser-pro iframe{width:100%;height:100%;min-height:360px;border:0;background:#fff}
+.search-browser-pro .search-preview-note{margin:0;padding:8px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}
+.search-page-pro .search-welcome{max-width:680px;margin:clamp(90px,18vh,180px) auto 0;text-align:center}
+.search-page-pro .search-welcome h2{font-size:26px;letter-spacing:-.02em}
+.search-page-pro .search-welcome p{max-width:560px;margin:10px auto;color:var(--muted);line-height:1.6}
+.search-page-pro .search-suggestions span{background:var(--graphite)}
+.search-page-pro .search-favicon{overflow:hidden}
+.search-page-pro .search-favicon img{width:18px;height:18px;object-fit:contain}
+@media(max-width:760px){.search-browser-pro{height:calc(100dvh - 185px);min-height:460px}.search-browser-pro .search-browser-toolbar{flex-wrap:wrap}.search-browser-address-form{order:3;flex-basis:100%}.search-browser-pro .search-browser-title{align-items:flex-start;flex-direction:column;gap:3px}.search-page-pro .search-welcome{margin-top:75px}}
+
+/* Nexo: editor dividido y lectura tipo bóveda de conocimiento. */
+.nexo-split-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;flex:1;min-height:420px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nexo-split-editor>.nexo-body{min-height:420px;height:100%;border:0;border-right:1px solid var(--line);border-radius:0;resize:vertical}
+.nexo-split-editor>.nexo-markdown{min-width:0;max-height:calc(100dvh - 470px);padding:22px 24px}
+.nexo-editor-advanced .nexo-title{font-size:clamp(27px,3vw,38px);letter-spacing:-.035em}
+.nexo-editor-advanced .nexo-editor-top{position:sticky;top:0;z-index:2;padding:8px 0;background:var(--graphite)}
+.nexo-vault,.nexo-editor-advanced,.nexo-graph-panel{border-color:var(--line-strong);box-shadow:0 8px 28px rgba(0,0,0,.10)}
+.nexo-note-item{transition:background .15s,border-color .15s}
+.nexo-note-item.active{border-left:2px solid var(--blue-bright);background:color-mix(in srgb,var(--blue) 13%,var(--graphite))}
+.nexo-full-graph,.nexo-bases{box-shadow:0 16px 45px rgba(0,0,0,.12)}
+@media(max-width:850px){.nexo-split-editor{grid-template-columns:minmax(0,1fr)}.nexo-split-editor>.nexo-body{border-right:0;border-bottom:1px solid var(--line)}.nexo-split-editor>.nexo-markdown{max-height:none}}
+:root[data-theme="obsidian"] .nexo-toolbar,:root[data-theme="obsidian"] .nexo-vault,:root[data-theme="obsidian"] .nexo-editor-advanced,:root[data-theme="obsidian"] .nexo-graph-panel,:root[data-theme="obsidian"] .nexo-full-graph,:root[data-theme="obsidian"] .nexo-bases{background:linear-gradient(145deg,#1b1822,#14121a);border-color:#3b3347;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 16px 38px rgba(0,0,0,.22)}
+:root[data-theme="obsidian"] .nexo-editor-advanced .nexo-title{color:#f1ebfa}
+:root[data-theme="obsidian"] .nexo-markdown h1,:root[data-theme="obsidian"] .nexo-markdown h2,:root[data-theme="obsidian"] .nexo-markdown h3{color:#e8dcff}

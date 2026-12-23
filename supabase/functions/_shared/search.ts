@@ -1,10 +1,13 @@
-// Búsqueda web real. Se activa SOLO si hay un proveedor configurado en secretos; nunca se simula.
+// Búsqueda web real. Se prioriza un índice web de propósito general; nunca se simulan resultados.
 export interface SearchResult { title: string; url: string; snippet: string }
 
-export function searchProvider(): 'tavily' | 'brave' | null {
-  const p = (Deno.env.get('SEARCH_PROVIDER') ?? '').toLowerCase()
-  if (p === 'tavily' && Deno.env.get('TAVILY_API_KEY')) return 'tavily'
-  if (p === 'brave' && Deno.env.get('BRAVE_API_KEY')) return 'brave'
+export function searchProvider(): 'google' | 'brave' | 'tavily' | null {
+  if (Deno.env.get('GOOGLE_CSE_API_KEY') && Deno.env.get('GOOGLE_CSE_CX')) return 'google'
+  const configured = (Deno.env.get('SEARCH_PROVIDER') ?? '').toLowerCase()
+  if (configured === 'brave' && Deno.env.get('BRAVE_API_KEY')) return 'brave'
+  if (configured === 'tavily' && Deno.env.get('TAVILY_API_KEY')) return 'tavily'
+  if (Deno.env.get('BRAVE_API_KEY')) return 'brave'
+  if (Deno.env.get('TAVILY_API_KEY')) return 'tavily'
   return null
 }
 
@@ -15,21 +18,36 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
   if (!q) return []
-  const isKnownSite = /^(youtube|google|wikipedia|github|reddit|twitch|instagram|facebook|x|twitter|tiktok)(\.com)?$/i.test(q)
-  const searchQuery = isKnownSite ? q.replace(/\.com$/i, '') + ' official website' : q
-  const cacheKey = searchQuery.toLocaleLowerCase()
+  const cacheKey = provider + ':' + q.toLocaleLowerCase()
   const cached = searchCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.results
   if (cached) searchCache.delete(cacheKey)
 
   let results: SearchResult[] = []
-  if (provider === 'brave') {
-    // No fijamos idioma ni país: el motor devuelve resultados globales según relevancia.
-    const params = new URLSearchParams({ q: searchQuery, count: '10', safesearch: 'strict', spellcheck: '1' })
+  if (provider === 'google') {
+    // Programmable Search usa el índice de Google cuando el administrador configura ambas credenciales.
+    const params = new URLSearchParams({
+      key: Deno.env.get('GOOGLE_CSE_API_KEY')!,
+      cx: Deno.env.get('GOOGLE_CSE_CX')!,
+      q,
+      num: '10',
+      safe: 'active',
+    })
+    const response = await fetch('https://www.googleapis.com/customsearch/v1?' + params.toString(), { signal })
+    if (!response.ok) throw new Error('search_http_' + response.status)
+    const payload = await response.json()
+    results = (payload.items ?? []).slice(0, 10).map((item: any) => ({
+      title: String(item.title ?? item.link ?? 'Resultado'),
+      url: String(item.link ?? ''),
+      snippet: String(item.snippet ?? '').slice(0, 600),
+    }))
+  } else if (provider === 'brave') {
+    // Sin país ni idioma forzados: el índice ordena naturalmente según la consulta.
+    const params = new URLSearchParams({ q, count: '10', safesearch: 'strict', spellcheck: '1' })
     const response = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
       signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
     })
-    if (!response.ok) throw new Error(`search_http_${response.status}`)
+    if (!response.ok) throw new Error('search_http_' + response.status)
     const payload = await response.json()
     results = (payload.web?.results ?? []).slice(0, 10).map((item: any) => ({
       title: String(item.title ?? item.url ?? 'Resultado'),
@@ -39,10 +57,10 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
   } else {
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('TAVILY_API_KEY')}` },
-      body: JSON.stringify({ query: searchQuery, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Deno.env.get('TAVILY_API_KEY') },
+      body: JSON.stringify({ query: q, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
     })
-    if (!response.ok) throw new Error(`search_http_${response.status}`)
+    if (!response.ok) throw new Error('search_http_' + response.status)
     const payload = await response.json()
     results = (payload.results ?? []).slice(0, 10).map((item: any) => ({
       title: String(item.title ?? item.url ?? 'Resultado'),
@@ -56,24 +74,18 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
     try {
       const url = new URL(item.url)
       const canonical = url.hostname.toLowerCase() + url.pathname.replace(/\/$/, '')
-      if (url.protocol !== 'https:' || !item.title.trim() || seen.has(canonical)) return false
+      if (!['https:', 'http:'].includes(url.protocol) || !item.title.trim() || seen.has(canonical)) return false
       seen.add(canonical)
-      // Conserva resultados en cualquier idioma; solo valida URLs y duplicados.
       return true
     } catch { return false }
   }).slice(0, 10)
 
-  let finalResults = clean
-  if (/^youtube(\.com)?$/i.test(q)) {
-    const official: SearchResult = { title: 'YouTube — videos, canales y música', url: 'https://www.youtube.com/', snippet: 'Sitio oficial de YouTube. Explorá videos, canales y contenido.' }
-    finalResults = [official, ...clean.filter((item) => new URL(item.url).hostname.endsWith('youtube.com'))].slice(0, 10)
-  }
-  searchCache.set(cacheKey, { expiresAt: Date.now() + 180_000, results: finalResults })
+  searchCache.set(cacheKey, { expiresAt: Date.now() + 180_000, results: clean })
   if (searchCache.size > 500) {
     const oldest = searchCache.keys().next().value
     if (oldest) searchCache.delete(oldest)
   }
-  return finalResults
+  return clean
 }
 
 export interface SearchImageResult { url: string; pageUrl: string; description: string }

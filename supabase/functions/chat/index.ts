@@ -68,12 +68,14 @@ function readBody(raw: any): Body {
   if (!['send', 'regenerate', 'edit', 'cancel'].includes(raw.mode)) throw new HttpError(400, 'bad_request', 'Modo inválido.')
   if (!UUID.test(raw.conversationId ?? '')) throw new HttpError(400, 'bad_request', 'conversationId inválido.')
   for (const k of ['modelId', 'messageId']) if (raw[k] != null && !UUID.test(raw[k])) throw new HttpError(400, 'bad_request', `${k} inválido.`)
-  if (raw.content != null && (typeof raw.content !== 'string' || raw.content.length > MAX_CONTENT))
-    throw new HttpError(400, 'content_too_long', `El mensaje no puede superar ${MAX_CONTENT} caracteres.`)
+  const taskMode = raw.taskMode === 'programming' ? 'programming' : undefined
+  const contentLimit = taskMode === 'programming' ? 120_000 : MAX_CONTENT
+  if (raw.content != null && (typeof raw.content !== 'string' || raw.content.length > contentLimit))
+    throw new HttpError(400, 'content_too_long', `El mensaje no puede superar ${contentLimit.toLocaleString('es-AR')} caracteres en este modo.`)
   const ids = raw.attachmentIds ?? []
   if (!Array.isArray(ids) || ids.length > 10 || !ids.every((i: unknown) => typeof i === 'string' && UUID.test(i)))
     throw new HttpError(400, 'bad_request', 'Adjuntos inválidos (máximo 10).')
-  return { mode: raw.mode, conversationId: raw.conversationId, modelId: raw.modelId, content: raw.content?.trim(), messageId: raw.messageId, attachmentIds: ids, webSearch: !!raw.webSearch || (raw.mode === 'send' && shouldAutoResearch(raw.content)), imageSearch: !!raw.imageSearch || (raw.mode === 'send' && shouldAutoImageSearch(raw.content)), taskMode: raw.taskMode === 'programming' ? 'programming' : undefined }
+  return { mode: raw.mode, conversationId: raw.conversationId, modelId: raw.modelId, content: raw.content?.trim(), messageId: raw.messageId, attachmentIds: ids, webSearch: !!raw.webSearch || (raw.mode === 'send' && shouldAutoResearch(raw.content)), imageSearch: !!raw.imageSearch || (raw.mode === 'send' && shouldAutoImageSearch(raw.content)), taskMode }
 }
 
 Deno.serve(async (req) => {
