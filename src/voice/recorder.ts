@@ -90,10 +90,10 @@ export class MicSession {
   close() { this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close() }
 }
 
-export async function transcribe(blob: Blob): Promise<string> {
+export async function transcribe(blob: Blob, language = 'auto'): Promise<string> {
   const form = new FormData()
   form.append('file', blob, blob.type.includes('mp4') ? 'audio.m4a' : 'audio.webm')
-  form.append('language', 'es')
+  if (language !== 'auto') form.append('language', language)
   const { text } = await callFnForm<{ text: string }>('transcribe', form)
   return text
 }
