@@ -13,7 +13,7 @@ function safeUrl(value: string): string | null {
 function embeddedUrl(value: string): string {
   try {
     const url = new URL(value)
-    if (/(^|\\.)youtube\\.com$/i.test(url.hostname)) {
+    if (/(^|\.)youtube\.com$/i.test(url.hostname)) {
       const video = url.searchParams.get('v')
       if (video) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(video)
     }
