@@ -195,7 +195,8 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
       if (b.webSearch) {
         send({ type: 'status', status: 'searching' })
         try {
-          sources = await webSearch((lastUser as any).content, abort.signal)
+          const searchPage = await webSearch((lastUser as any).content, abort.signal, 0)
+          sources = searchPage.results
           extraSystem = searchContext(sources)
           if (ctx.role === 'owner' && sources.length >= 2) {
             await persistResearchEvidence(ctx, String((lastUser as any).content ?? ''), sources).catch((error) => {
