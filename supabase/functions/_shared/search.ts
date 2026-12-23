@@ -8,7 +8,9 @@ export function searchProvider(): 'tavily' | 'brave' | null {
   return null
 }
 
-const searchCache = new Map<string, { expiresAt: number; results: SearchResult[] }>()\n\nexport async function webSearch(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
+const searchCache = new Map<string, { expiresAt: number; results: SearchResult[] }>()
+
+export async function webSearch(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
   const provider = searchProvider()
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
