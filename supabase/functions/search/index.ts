@@ -16,19 +16,22 @@ Deno.serve(async (req) => {
     if (!query || query.length > 300) throw new HttpError(400, 'invalid_query', 'Escribí una búsqueda de hasta 300 caracteres.')
     if (mode === 'web' && !searchProvider()) throw new HttpError(503, 'search_not_configured', 'El buscador no está configurado en el servidor.')
     if (mode === 'images' && !Deno.env.get('BRAVE_API_KEY') && !Deno.env.get('TAVILY_API_KEY')) throw new HttpError(503, 'image_search_not_configured', 'La búsqueda de imágenes no está configurada.')
-    if (mode === 'videos' && !Deno.env.get('BRAVE_API_KEY')) throw new HttpError(503, 'video_search_not_configured', 'La búsqueda de vídeos requiere una clave de Brave con acceso a Video Search.')
     await rateLimit(ctx.db, 'web-search:' + ctx.userId, 30, 60)
     if (mode === 'images') {
-      const results = await imageSearch(query, undefined, page)
-      return json(req, { query, mode, page, results, count: results.length, hasMore: results.length === 20 && page < 9 })
+      const resultPage = await imageSearch(query, undefined, page)
+      return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
     }
     if (mode === 'videos') {
-      const results = await videoSearch(query, undefined, page)
-      return json(req, { query, mode, page, results, count: results.length, hasMore: results.length === 20 && page < 9 })
+      const resultPage = await videoSearch(query, undefined, page)
+      return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
     }
     const resultPage = await webSearch(query, undefined, page)
     return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
   } catch (error) {
+    if (error instanceof Error && /^(?:video_search|archive_video|image_search|commons_image)_http_/.test(error.message)) {
+      console.error('search_provider_error', error.message)
+      return errorResponse(req, new HttpError(502, 'search_provider_unavailable', 'El proveedor de búsqueda no respondió correctamente. Probá de nuevo o cambiá de categoría.'))
+    }
     return errorResponse(req, error)
   }
 })
