@@ -82,7 +82,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
               <button className="btn" onClick={() => { nav('/search'); close() }}><Search className="sm" />Buscador web</button>
               <button className="btn" onClick={() => { nav('/studio'); close() }}><span className="studio-nav-icon">{'</>'}</span>Programación</button>
               <button className="btn" onClick={() => { nav('/nexo'); close() }}><span className="studio-nav-icon">◈</span>Nexo · conocimiento</button>
-              {me.role === 'owner' && <div className="category-group"><button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button><button className="btn category-child" onClick={() => { setFunctioning(true); close() }}><span className="studio-nav-icon">◉</span>Funcionamiento</button></div>}
+              {me.role === 'owner' && <button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button>}
             </div>
           </details>
           <div className="side-search">
