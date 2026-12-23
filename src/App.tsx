@@ -6,6 +6,7 @@ import { Login } from './pages/Login'
 import { ChatPage } from './pages/ChatPage'
 import { LandingPage } from './pages/LandingPage'
 const StudioPage = lazy(() => import('./pages/StudioPage').then((m) => ({ default: m.StudioPage })))
+const NexoPage = lazy(() => import('./pages/NexoPage').then((m) => ({ default: m.NexoPage })))
 const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default: m.CallsPage })))
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { LegalPage } from './pages/LegalPage'
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/login" element={!ready ? <Splash /> : ready && session ? <Navigate to="/" replace /> : <Login />} />
         <Route path="/admin" element={<Guard admin><Suspense fallback={<Splash />}><Admin /></Suspense></Guard>} />
         <Route path="/studio" element={<Guard><Suspense fallback={<Splash />}><StudioPage /></Suspense></Guard>} />
+        <Route path="/nexo" element={<Guard><Suspense fallback={<Splash />}><NexoPage /></Suspense></Guard>} />
         <Route path="/neural" element={<Navigate to="/" replace />} />
         <Route path="/consciousness" element={<Guard admin><Suspense fallback={<Splash />}><ConsciousnessPage /></Suspense></Guard>} />
         <Route path="/projects" element={<Navigate to="/" replace />} />
