@@ -14,7 +14,10 @@
     "db:push": "npx supabase db push",
     "fn:deploy": "npx supabase functions deploy chat admin api transcribe tts generate-document generated-image search",
     "secrets:set": "npx supabase secrets set --env-file supabase/functions/.env",
-    "verify": "npm run typecheck && npm test && npm run build && npm run check:secrets"
+    "verify": "npm run typecheck && npm test && npm run build && npm run check:secrets",
+    "desktop:install": "npm --prefix desktop install",
+    "desktop:start": "npm --prefix desktop start",
+    "desktop:dist": "npm --prefix desktop run dist"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
