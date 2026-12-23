@@ -2108,3 +2108,94 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .nexo-footer{max-width:1500px;margin:14px auto 0;color:var(--faint);font-size:11px}
 @media(max-width:1120px){.nexo-layout{grid-template-columns:220px minmax(0,1fr)}.nexo-graph-panel{grid-column:1/-1;min-height:0}.nexo-graph{max-height:240px}}
 @media(max-width:700px){.nexo-page{padding:14px}.nexo-header{align-items:flex-start;flex-direction:column}.nexo-layout{grid-template-columns:minmax(0,1fr)}.nexo-vault{min-height:190px;max-height:260px;overflow:auto}.nexo-editor{min-height:440px}.nexo-graph-panel{grid-column:auto}.nexo-save-state{white-space:normal}}
+
+
+/* Buscador global: jerarquía editorial, dictado y navegación. */
+.search-page-pro{width:100%;max-width:none;padding:clamp(20px,4vw,52px);overflow:auto}
+.search-page-pro .search-header{max-width:1120px;margin:0 auto 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.search-header-meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:11px;letter-spacing:.08em;white-space:nowrap}
+.search-form-pro{max-width:1120px;margin:0 auto;min-height:64px;padding:8px 10px 8px 18px;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.16)}
+.search-form-pro input{font-size:16px}
+.search-mic{width:42px;height:42px;flex:0 0 42px;border-radius:12px}
+.search-mic.recording{background:rgba(220,65,80,.17);border-color:#d95768;color:#ff7c8a;animation:search-mic-pulse 1.1s infinite}
+@keyframes search-mic-pulse{50%{box-shadow:0 0 0 7px rgba(220,65,80,.09)}}
+.search-voice-status{max-width:1120px;margin:12px auto;padding:10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.search-voice-pulse{width:8px;height:8px;border-radius:50%;background:#e45b6b;box-shadow:0 0 0 5px rgba(228,91,107,.12)}
+.search-results-pro{max-width:920px;margin:28px auto 0}
+.search-result-count{display:flex;gap:10px;align-items:center;color:var(--muted);padding:0 10px 10px}
+.search-result-pro{padding:20px 12px;border-bottom:1px solid var(--line);transition:background .18s}
+.search-result-pro:hover{background:rgba(128,145,180,.045)}
+.search-result-host{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
+.search-favicon{display:grid;place-items:center;width:23px;height:23px;border:1px solid var(--line-strong);border-radius:7px;color:var(--blue-bright);font-weight:700;background:var(--slate)}
+.search-result-pro .search-result-title{font-size:19px;line-height:1.35;margin:7px 0 6px}
+.search-result-pro>p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.search-result-actions{display:flex;gap:18px;align-items:center;margin-top:10px}
+.search-result-actions a{font-size:12px;color:var(--muted)}
+.search-result-actions a:hover{color:var(--blue-bright)}
+.search-suggestions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
+.search-suggestions span{padding:7px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+.search-browser-pro{width:100%;max-width:1440px;height:calc(100dvh - 210px);min-height:560px;grid-template-rows:auto auto minmax(360px,1fr) auto}
+.search-browser-pro iframe{display:block;width:100%;height:100%;min-height:360px;border:0;background:#fff}
+.search-fallback-icon{display:grid;place-items:center;width:58px;height:58px;border:1px solid var(--line-strong);border-radius:18px;font-size:27px;color:var(--blue-bright);background:var(--slate)}
+.search-page-pro .search-footer{max-width:1120px;margin:28px auto 0;text-align:center}
+@media(max-width:700px){.search-page-pro{padding:16px}.search-page-pro .search-header{align-items:flex-start;flex-direction:column}.search-header-meta{font-size:10px}.search-form-pro{gap:5px;padding:7px}.search-form-pro input{min-width:0;font-size:14px}.search-mic{width:36px;height:36px;flex-basis:36px}.search-result-actions{flex-wrap:wrap}.search-browser-pro{height:calc(100dvh - 230px);min-height:460px}}
+
+/* Nexo: bóveda y paneles de conocimiento con navegación persistente. */
+.nexo-workspace{width:100%;max-width:none;padding:clamp(16px,2.6vw,36px);overflow:auto}
+.nexo-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nexo-toolbar{max-width:1600px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--graphite)}
+.nexo-tabs,.nexo-toolbar-actions,.nexo-editor-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nexo-tabs button{padding:9px 13px;border-radius:8px;color:var(--muted);font-size:13px}
+.nexo-tabs button.active,.nexo-tabs button:hover{background:var(--slate);color:var(--text)}
+.nexo-layout-advanced{max-width:1600px;min-height:calc(100dvh - 270px);grid-template-columns:250px minmax(360px,1fr) 330px}
+.nexo-vault{max-height:calc(100dvh - 255px);overflow:auto}
+.nexo-folder-list{display:grid;gap:3px;padding:5px 0}
+.nexo-folder-list button{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;text-align:left;color:var(--muted);font-size:12px}
+.nexo-folder-list button.active,.nexo-folder-list button:hover{background:var(--slate);color:var(--text)}
+.nexo-folder-list button small{margin-left:auto;color:var(--faint)}
+.nexo-new-folder{display:flex;gap:6px}
+.nexo-section-label{padding:13px 8px 5px;color:var(--faint);font-size:10px;font-weight:700;letter-spacing:.12em}
+.nexo-tag-cloud{display:flex;flex-wrap:wrap;gap:5px;padding:4px}
+.nexo-tag-cloud button{font-size:11px;color:var(--blue-bright);padding:3px 6px;border-radius:6px;background:var(--slate)}
+.nexo-editor-advanced{max-height:calc(100dvh - 255px);overflow:auto}
+.nexo-editor-top{flex-wrap:wrap}
+.nexo-properties{display:grid;grid-template-columns:1fr 1.5fr auto;align-items:center;gap:8px;padding:12px 0 18px;border-bottom:1px solid var(--line)}
+.nexo-properties label{display:grid;gap:5px;color:var(--muted);font-size:11px}
+.nexo-properties .field{min-width:0;min-height:34px;font-size:12px}
+.nexo-show-properties{align-self:flex-start;color:var(--muted);font-size:12px;padding:8px 0}
+.nexo-markdown{flex:1;min-height:300px;padding:18px 5px;color:var(--text);font-size:14px;line-height:1.8;overflow:auto}
+.nexo-markdown h1,.nexo-markdown h2,.nexo-markdown h3{font-family:var(--display);margin:1.2em 0 .5em}
+.nexo-markdown p{margin:.8em 0}
+.nexo-markdown pre{padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--carbon);overflow:auto}
+.nexo-markdown code{font-family:var(--mono);font-size:.9em}
+.nexo-markdown blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--blue);color:var(--muted)}
+.nexo-markdown table{width:100%;border-collapse:collapse}
+.nexo-markdown th,.nexo-markdown td{padding:8px;border:1px solid var(--line);text-align:left}
+.nexo-markdown a{color:var(--blue-bright)}
+.nexo-backlinks{border-top:1px solid var(--line);margin-top:10px}
+.nexo-side-panel-head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;letter-spacing:.1em}
+.nexo-graph-large{max-height:calc(100dvh - 390px);min-height:280px}
+.nexo-graph-controls{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12px}
+.nexo-full-graph,.nexo-bases{max-width:1600px;margin:0 auto;min-height:65vh;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--graphite)}
+.nexo-full-graph-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.nexo-full-graph-head h2,.nexo-bases h2{margin:0 0 6px;font-family:var(--display)}
+.nexo-full-graph-head p,.nexo-bases>div>p{color:var(--muted);font-size:13px}
+.nexo-full-graph-head>span{color:var(--muted);font-size:12px;white-space:nowrap}
+.nexo-full-graph>svg{width:100%;height:min(65vh,650px);min-height:400px}
+.nexo-full-graph svg line{stroke:var(--line-strong);stroke-width:1.5}
+.nexo-full-graph svg g{cursor:pointer}
+.nexo-full-graph svg circle{fill:var(--blue);stroke:var(--blue-bright);stroke-width:2}
+.nexo-full-graph svg g.active circle{fill:var(--blue-bright);filter:drop-shadow(0 0 9px var(--blue-bright))}
+.nexo-full-graph svg text{fill:var(--muted);font-size:10px;text-anchor:middle}
+.nexo-bases-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}
+.nexo-bases-stats article{display:grid;gap:4px;padding:15px;border:1px solid var(--line);border-radius:10px;background:var(--carbon)}
+.nexo-bases-stats b{font:600 25px var(--display)}
+.nexo-bases-stats span{font-size:12px;color:var(--muted)}
+.nexo-base-table{border:1px solid var(--line);border-radius:10px;overflow:auto}
+.nexo-base-row{display:grid;grid-template-columns:1.2fr .8fr 1.3fr .8fr;gap:10px;width:100%;padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}
+.nexo-base-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nexo-base-row:not(.head):hover{background:var(--slate)}
+.nexo-base-row.head{background:var(--carbon);color:var(--muted);font-weight:700}
+.nexo-header-actions .nexo-save-state{margin-right:8px}
+@media(max-width:1150px){.nexo-layout-advanced{grid-template-columns:220px minmax(0,1fr)}.nexo-graph-panel{grid-column:1/-1;max-height:360px}.nexo-graph-large{max-height:250px}}
+@media(max-width:760px){.nexo-workspace{padding:12px}.nexo-toolbar{align-items:flex-start;flex-direction:column}.nexo-toolbar-actions{width:100%}.nexo-layout-advanced{grid-template-columns:minmax(0,1fr)}.nexo-vault{max-height:360px}.nexo-editor-advanced{max-height:none;min-height:560px}.nexo-graph-panel{grid-column:auto}.nexo-properties{grid-template-columns:1fr}.nexo-bases-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nexo-base-row{grid-template-columns:1fr .8fr;min-width:480px}.nexo-full-graph-head{flex-direction:column}.nexo-header-actions{align-items:flex-start}.nexo-header-actions .nexo-save-state{width:100%}}
