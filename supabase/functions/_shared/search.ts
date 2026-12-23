@@ -227,6 +227,38 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
     }
   }
 
-  // Fallback independiente de Brave: índice público de películas y vídeos de Internet Archive.
-  return await archiveVideoSearch(query, offset, signal)
+  // Segundo respaldo: buscar enlaces de reproductores conocidos en el índice web general.
+  let indexedVideos: SearchVideoResult[] = []
+  let webHasMore = false
+  try {
+    const webPage = await webSearch(`(${query}) (site:youtube.com/watch OR site:vimeo.com OR site:dailymotion.com/video)`, signal, offset)
+    indexedVideos = webPage.results.flatMap((item) => {
+      try {
+        const host = new URL(item.url).hostname.toLowerCase()
+        const isVideo = host === 'youtu.be' || host.endsWith('youtube.com') || host.endsWith('vimeo.com') || host.endsWith('dailymotion.com')
+        if (!isVideo) return []
+        return [{ url: item.url, title: item.title, description: item.snippet, thumbnail: '', source: host.replace(/^www\\./, '') }]
+      } catch { return [] }
+    })
+    webHasMore = webPage.hasMore
+  } catch (error) {
+    if ((error as Error)?.name === 'AbortError') throw error
+  }
+
+  // Tercer respaldo sin claves: índice público de películas y vídeos de Internet Archive.
+  try {
+    const archivePage = await archiveVideoSearch(query, offset, signal)
+    const combined = [...indexedVideos, ...archivePage.results]
+    const seen = new Set<string>()
+    const results = combined.filter((item) => {
+      if (seen.has(item.url)) return false
+      seen.add(item.url)
+      return true
+    }).slice(0, 20)
+    return { results, hasMore: webHasMore || archivePage.hasMore }
+  } catch (error) {
+    if ((error as Error)?.name === 'AbortError') throw error
+    if (indexedVideos.length) return { results: indexedVideos.slice(0, 20), hasMore: webHasMore }
+    throw error
+  }
 }
