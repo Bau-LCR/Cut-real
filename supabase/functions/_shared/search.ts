@@ -111,7 +111,7 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   const results = pages.flatMap((item: any) => {
     const info = item?.imageinfo?.[0]
     const url = typeof info?.thumburl === 'string' ? info.thumburl : info?.url
-    if (typeof url !== 'string' || !/^https?:\\/\\//i.test(url)) return []
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
     const title = String(item.title ?? 'Imagen de Wikimedia Commons').replace(/^File:/i, '')
     return [{ url, pageUrl: 'https://commons.wikimedia.org/?curid=' + encodeURIComponent(String(item.pageid ?? '')), description: title.slice(0, 240) }]
   })
@@ -135,7 +135,7 @@ export async function imageSearch(query: string, signal?: AbortSignal, page = 0)
       const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
         const url = typeof item?.thumbnail?.src === 'string' ? item.thumbnail.src : item?.properties?.url
         const pageUrl = typeof item?.url === 'string' ? item.url : ''
-        if (typeof url !== 'string' || !/^https?:\\/\\//i.test(url)) return []
+        if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
         const description = [item.title, item.source].filter((value) => typeof value === 'string' && value.trim()).join(' · ') || 'Imagen encontrada en Internet'
         return [{ url, pageUrl, description: description.slice(0, 240) }]
       })
@@ -158,7 +158,7 @@ export async function imageSearch(query: string, signal?: AbortSignal, page = 0)
       const payload = await response.json()
       const results = (Array.isArray(payload.images) ? payload.images : []).flatMap((item: any) => {
         const url = typeof item?.url === 'string' ? item.url : ''
-        if (!/^https?:\\/\\//i.test(url)) return []
+        if (!/^https?:\/\//i.test(url)) return []
         return [{ url, pageUrl: typeof item?.page_url === 'string' ? item.page_url : '', description: String(item.description ?? 'Imagen encontrada en Internet').slice(0, 240) }]
       })
       if (results.length) return { results: results.slice(0, 20), hasMore: results.length >= 20 }
@@ -216,9 +216,9 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
       const payload = await response.json()
       const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
         const url = typeof item?.url === 'string' ? item.url : ''
-        if (!/^https?:\\/\\//i.test(url)) return []
+        if (!/^https?:\/\//i.test(url)) return []
         const thumbnail = item?.thumbnail?.src ?? item?.thumbnail ?? ''
-        return [{ url, title: String(item.title ?? url).slice(0, 240), description: String(item.description ?? '').slice(0, 500), thumbnail: typeof thumbnail === 'string' && /^https?:\\/\\//i.test(thumbnail) ? thumbnail : '', duration: typeof item.duration === 'string' ? item.duration : undefined, source: typeof item.meta_url?.hostname === 'string' ? item.meta_url.hostname : undefined }]
+        return [{ url, title: String(item.title ?? url).slice(0, 240), description: String(item.description ?? '').slice(0, 500), thumbnail: typeof thumbnail === 'string' && /^https?:\/\//i.test(thumbnail) ? thumbnail : '', duration: typeof item.duration === 'string' ? item.duration : undefined, source: typeof item.meta_url?.hostname === 'string' ? item.meta_url.hostname : undefined }]
       })
       if (results.length) return { results: results.slice(0, 20), hasMore: !!payload.query?.more_results_available || results.length >= 20 }
     } catch (error) {
