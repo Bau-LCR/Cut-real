@@ -103,6 +103,13 @@ export function SearchPage() {
   }, [])
 
   useEffect(() => {
+    if (!browserFullscreen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [browserFullscreen])
+
+  useEffect(() => {
     const update = () => setShowScrollTop(window.scrollY > 420)
     update()
     window.addEventListener('scroll', update, { passive: true })
@@ -340,7 +347,7 @@ export function SearchPage() {
         {selected && selectedUrl ? (
           <section className={'search-browser search-browser-pro' + (browserFullscreen ? ' search-browser-fullscreen' : '')} aria-label="Navegador integrado">
             <div className="search-browser-toolbar">
-              <button className="btn sm" onClick={() => { setSelected(null); setFrameFailed(false); setAddress('') }} type="button">← Resultados</button>
+              <button className="btn sm" onClick={() => { setBrowserFullscreen(false); setSelected(null); setFrameFailed(false); setAddress('') }} type="button">← Resultados</button>
               <button className="btn sm" type="button" disabled={isDesktop ? !desktopCanGoBack : historyIndex <= 0} onClick={() => isDesktop ? void window.cutRealDesktop?.back() : moveHistory(-1)} aria-label="Volver">←</button>
               <button className="btn sm" type="button" disabled={isDesktop ? !desktopCanGoForward : historyIndex < 0 || historyIndex >= navHistory.length - 1} onClick={() => isDesktop ? void window.cutRealDesktop?.forward() : moveHistory(1)} aria-label="Avanzar">→</button>
               <form className="search-browser-address-form" onSubmit={navigateAddress}>
