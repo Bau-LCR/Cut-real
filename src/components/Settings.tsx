@@ -57,7 +57,7 @@ export function Settings() {
     })
   }
   useEffect(() => { void loadGrants().catch((e) => toast('error', (e as Error).message)) }, [])
-  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('result').eq('user_id', me.userId).then(({ data }) => { const rows=data??[]; setChessUnlocked(rows.length >= 2); setChessStats({wins:rows.filter((r:any)=>r.result==='white').length,losses:rows.filter((r:any)=>r.result==='black'||r.result==='resigned').length,draws:rows.filter((r:any)=>r.result==='draw').length}) }) }, [me?.userId])
+  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('result').eq('user_id', me.userId).not('result','is',null).then(({ data }) => { const rows=data??[]; setChessUnlocked(rows.length >= 2); setChessStats({wins:rows.filter((r:any)=>r.result==='white').length,losses:rows.filter((r:any)=>r.result==='black'||r.result==='resigned').length,draws:rows.filter((r:any)=>r.result==='draw').length}) }) }, [me?.userId])
   useEffect(() => {
     let active = true
     const loadUsage = async () => {
