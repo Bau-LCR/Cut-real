@@ -17,6 +17,7 @@ let browserSession
 let currentUrl = ''
 let privateMode = true
 let blockingEnabled = true
+const installedSessions = new WeakSet()
 
 function isHttpUrl(value) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
@@ -47,6 +48,8 @@ function isTrackerRequest(rawUrl) {
   } catch { return false }
 }
 function installNetworkFilters(ses) {
+  if (installedSessions.has(ses)) return
+  installedSessions.add(ses)
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
     callback({ cancel: isTrackerRequest(details.url) })
   })
