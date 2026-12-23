@@ -1,6 +1,6 @@
 import { corsHeaders, errorResponse, HttpError, json } from '../_shared/cors.ts'
 import { authenticate, rateLimit } from '../_shared/supabase.ts'
-import { imageSearch, searchProvider, videoSearch, webSearch } from '../_shared/search.ts'
+import { imageSearchPage, searchProvider, videoSearch, webSearch } from '../_shared/search.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     if (mode === 'web' && !searchProvider()) throw new HttpError(503, 'search_not_configured', 'El buscador no está configurado en el servidor.')
     await rateLimit(ctx.db, 'web-search:' + ctx.userId, 30, 60)
     if (mode === 'images') {
-      const resultPage = await imageSearch(query, undefined, page)
+      const resultPage = await imageSearchPage(query, undefined, page)
       return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
     }
     if (mode === 'videos') {
