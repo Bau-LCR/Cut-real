@@ -237,7 +237,7 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
         const host = new URL(item.url).hostname.toLowerCase()
         const isVideo = host === 'youtu.be' || host.endsWith('youtube.com') || host.endsWith('vimeo.com') || host.endsWith('dailymotion.com')
         if (!isVideo) return []
-        return [{ url: item.url, title: item.title, description: item.snippet, thumbnail: '', source: host.replace(/^www\\./, '') }]
+        return [{ url: item.url, title: item.title, description: item.snippet, thumbnail: '', source: host.replace(/^www\./, '') }]
       } catch { return [] }
     })
     webHasMore = webPage.hasMore
