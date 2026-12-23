@@ -57,7 +57,7 @@ export function Settings() {
     })
   }
   useEffect(() => { void loadGrants().catch((e) => toast('error', (e as Error).message)) }, [])
-  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('result').eq('user_id', me.userId).then(({ data }) => { const rows=data??[]; setChessUnlocked(rows.some((r:any)=>r.result==='white')); setChessStats({wins:rows.filter((r:any)=>r.result==='white').length,losses:rows.filter((r:any)=>r.result==='black'||r.result==='resigned').length,draws:rows.filter((r:any)=>r.result==='draw').length}) }) }, [me?.userId])
+  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('result').eq('user_id', me.userId).then(({ data }) => { const rows=data??[]; setChessUnlocked(rows.length >= 2); setChessStats({wins:rows.filter((r:any)=>r.result==='white').length,losses:rows.filter((r:any)=>r.result==='black'||r.result==='resigned').length,draws:rows.filter((r:any)=>r.result==='draw').length}) }) }, [me?.userId])
   useEffect(() => {
     let active = true
     const loadUsage = async () => {
@@ -137,7 +137,7 @@ export function Settings() {
         </div>
 
         </section>
-        <section className="settings-section"><div className="settings-section-heading"><h3>Estadísticas de ajedrez</h3><span className="settings-section-tag">MOISÉS</span></div><div className="chess-settings-stats"><div><b>{chessStats.wins}</b><span>Victorias</span></div><div><b>{chessStats.losses}</b><span>Derrotas</span></div><div><b>{chessStats.draws}</b><span>Tablas</span></div></div></section>
+        {chessUnlocked && <section className="settings-section"><div className="settings-section-heading"><h3>Estadísticas de ajedrez</h3><span className="settings-section-tag">MOISÉS</span></div><p className="hint">Estadísticas disponibles después de completar dos partidas.</p><div className="chess-settings-stats"><div><b>{chessStats.wins}</b><span>Victorias</span></div><div><b>{chessStats.losses}</b><span>Derrotas</span></div><div><b>{chessStats.draws}</b><span>Tablas</span></div></div></section>}
         <section className="settings-section"><div className="settings-section-heading"><h3>Modelo y búsqueda</h3><span className="settings-section-tag">PREFERENCIAS</span></div>
         <label className="lbl" htmlFor="dm">Modelo predeterminado</label>
         <select id="dm" className="field" value={defaultModelId ?? ''} onChange={(e) => guard(saveSettings({ default_model_id: e.target.value || null }))}>
