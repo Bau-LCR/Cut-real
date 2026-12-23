@@ -43,6 +43,27 @@ export function classifyProviderStatus(status: number, rawBody = '', retryAfter 
   return new ProviderError('provider_unavailable', 'El proveedor no está disponible (HTTP ' + (status || 'sin respuesta') + ').' + (detail ? ' Detalle: ' + detail : ''))
 }
 
+function providerRetryDelay(res: Response, rawBody: string): number | null {
+  if (res.status !== 429) return null
+  const detail = providerErrorDetail(rawBody).toLowerCase()
+  // Los límites diarios y por solicitud no se resuelven esperando: solo TPM/RPM.
+  if (/per day|daily|per request|maximum context|context length|too many tokens in one request/.test(detail)) return null
+  const retryAfter = res.headers.get('retry-after')?.trim() ?? ''
+  if (retryAfter) {
+    const seconds = Number(retryAfter)
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1000)
+    const date = Date.parse(retryAfter)
+    if (Number.isFinite(date)) return Math.max(0, date - Date.now())
+  }
+  const match = detail.match(/(?:try again|retry|reset|available)\\s+(?:in|after)\\s+(\\d+(?:\\.\\d+)?)\\s*(ms|milliseconds?|s|sec(?:onds?)?|m|min(?:utes?)?)/i)
+  if (match) {
+    const n = Number(match[1]), unit = match[2].toLowerCase()
+    return Math.ceil(n * (unit.startsWith('m') ? 60000 : unit === 'ms' || unit.startsWith('millisecond') ? 1 : 1000))
+  }
+  if (/tokens? per minute|\\btpm\\b|requests? per minute|\\brpm\\b/.test(detail)) return 15000
+  return null
+}
+
 async function retryDelay(ms: number, signal: AbortSignal): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -58,23 +79,34 @@ async function retryDelay(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 async function fetchProviderResponse(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let rateRetries = 0
+  let transientRetries = 0
+  while (true) {
     if (signal.aborted) throw new DOMException('La solicitud fue cancelada.', 'AbortError')
+    let res: Response
     try {
-      const res = await fetch(url, { ...init, signal })
-      if (res.ok && res.body) return res
-      const retryable = (res.status >= 500 && res.status <= 599) || (res.ok && !res.body)
-      const rawBody = await res.text().catch(() => '')
-      if (!retryable || attempt === 2) throw classifyProviderStatus(res.status, rawBody, res.headers.get('retry-after') ?? '')
+      res = await fetch(url, { ...init, signal })
     } catch (error) {
-      if (signal.aborted || error instanceof ProviderError || (error as Error)?.name === 'AbortError') throw error
-      if (attempt === 2) {
-        throw new ProviderError('provider_unavailable', 'El proveedor no respondió después de tres intentos. Probá nuevamente en unos segundos.')
-      }
+      if (signal.aborted || (error as Error)?.name === 'AbortError') throw error
+      if (transientRetries++ >= 2) throw new ProviderError('provider_unavailable', 'No se pudo conectar con el proveedor después de varios intentos.')
+      await retryDelay(500 * transientRetries, signal)
+      continue
     }
-    await retryDelay(350 * (attempt + 1), signal)
+    if (res.ok && res.body) return res
+    const rawBody = await res.text().catch(() => '')
+    const waitMs = providerRetryDelay(res, rawBody)
+    if (waitMs !== null && rateRetries < 4 && waitMs <= 120_000) {
+      rateRetries++
+      await retryDelay(Math.max(1000, waitMs) + 250, signal)
+      continue
+    }
+    const retryable = (res.status >= 500 && res.status <= 599) || (res.ok && !res.body)
+    if (retryable && transientRetries++ < 2) {
+      await retryDelay(500 * transientRetries, signal)
+      continue
+    }
+    throw classifyProviderStatus(res.status, rawBody, res.headers.get('retry-after') ?? '')
   }
-  throw new ProviderError('provider_unavailable', 'El proveedor no respondió después de tres intentos. Probá nuevamente en unos segundos.')
 }
 
 const openAICompatible: ProviderAdapter = {
