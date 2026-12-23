@@ -166,7 +166,7 @@ export function SearchPage() {
               const url = safeUrl(result.url)!
               const host = new URL(url).hostname.replace(/^www\./, '')
               return <article className="search-result search-result-pro" key={url + index}>
-                <div className="search-result-host"><span className="search-favicon">{host.slice(0, 1).toUpperCase()}</span><span>{host}</span></div>
+                <div className="search-result-host"><span className="search-favicon"><img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none" }} />{host.slice(0, 1).toUpperCase()}</span><span>{host}</span></div>
                 <button className="search-result-title" type="button" onClick={() => navigateTo(result.url, result.title)}>{result.title}</button>
                 <p>{result.snippet}</p>
                 <div className="search-result-actions"><button className="search-open-inline" type="button" onClick={() => { setSelected(result); setFrameFailed(false) }}>Ver dentro de Cut-real →</button><a href={url} target="_blank" rel="noopener noreferrer">Abrir en otra pestaña ↗</a></div>
