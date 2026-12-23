@@ -108,6 +108,8 @@ function createBrowserView(bounds) {
   mainWindow.contentView.addChildView(browserView)
   browserView.setBounds(bounds)
   const contents = browserView.webContents
+  // Hide Electron's product token to improve compatibility with sites that reject embedded Chromium user agents.
+  contents.setUserAgent(contents.getUserAgent().replace(/\\sElectron\\/[\\d.]+/gi, ''))
   contents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) contents.loadURL(url).catch(() => {})
     return { action: 'deny' }
