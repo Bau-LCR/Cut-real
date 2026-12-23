@@ -317,7 +317,9 @@ const handlers: Record<string, Handler> = {
       appIdConfigured: !!cfg.appId,
       identityKeyConfigured: !!cfg.privateJwkRaw,
       enabled: integration?.status === 'enabled',
-      authorized: !!grant?.scopes?.includes('records:write'),
+      authorized: !!grant?.scopes?.includes('records:read') && !!grant?.scopes?.includes('records:write'),
+      readAuthorized: !!grant?.scopes?.includes('records:read'),
+      writeAuthorized: !!grant?.scopes?.includes('records:write'),
     }
   },
   async 'integrations.memory_task_generate_identity'(ctx, _p, req) {
@@ -336,9 +338,13 @@ const handlers: Record<string, Handler> = {
     if (integration?.status !== 'enabled') throw new HttpError(409, 'integration_disabled', 'Primero habilitá Memory Task en Integraciones.')
     const key = 'cutreal-connection-test-' + crypto.randomUUID()
     await callMemoryTask(ctx, 'put', { key, category: 'custom', data: { source: 'Cut-real', type: 'connection_test', tested_at: new Date().toISOString() } })
-    await callMemoryTask(ctx, 'delete', { key })
+    try {
+      await callMemoryTask(ctx, 'list', { limit: 1 })
+    } finally {
+      await callMemoryTask(ctx, 'delete', { key })
+    }
     await audit(ctx.db, { actorId: ctx.userId, action: 'integration.memory_task_test', targetType: 'integration', targetId: 'memory-task', ip: clientIp(req) })
-    return { ok: true, message: 'Conexión verificada. El registro de prueba fue eliminado.' }
+    return { ok: true, message: 'Conexión verificada: lectura y escritura funcionan. El registro de prueba fue eliminado.' }
   },
   async 'integrations.memory_task_send'(ctx, p, req) {
     const { data: integration } = await ctx.db.from('cr_integrations').select('id,status').eq('slug', 'memory-task').maybeSingle()
