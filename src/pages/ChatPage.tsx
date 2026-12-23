@@ -26,7 +26,7 @@ export function ChatPage() {
         sessionStorage.removeItem('cutreal.pendingPrompt')
         const conversationId = await useChat.getState().createConversation()
         if (cancelled) return
-        await useChat.getState().send(conversationId, pending, { attachments: [], webSearch: true, imageSearch: false })
+        await useChat.getState().send(conversationId, pending, { attachments: [], webSearch: false, imageSearch: false })
         if (!cancelled) nav('/c/' + conversationId, { replace: true })
       }
     })()
