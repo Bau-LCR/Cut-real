@@ -2394,3 +2394,32 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .search-page-number-list .btn{min-width:34px}
 .search-video-card>button{cursor:pointer}
 @media(max-width:700px){.search-media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.search-image-card{min-height:150px}.search-image-card img{height:auto;aspect-ratio:1/1}.search-scroll-top{right:14px;bottom:16px;padding:10px 12px}.search-scroll-top span{font-size:12px}}
+
+
+/* Navegador integrado: modo pantalla completa real dentro de la interfaz Qt Real. */
+.search-browser-fullscreen{
+  position:fixed!important;
+  inset:0!important;
+  z-index:9998!important;
+  width:100vw!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-width:none!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  grid-template-rows:auto auto minmax(0,1fr) auto!important;
+  box-shadow:none!important;
+}
+.search-browser-fullscreen .search-native-browser-slot,
+.search-browser-fullscreen iframe{
+  height:100%!important;
+  min-height:0!important;
+}
+.search-browser-fullscreen .search-browser-title{min-width:0}
+.search-browser-fullscreen .search-browser-toolbar{flex-wrap:wrap}
+@media(max-width:760px){
+  .search-browser-fullscreen .search-browser-toolbar{gap:5px;padding:7px}
+  .search-browser-fullscreen .search-browser-title{display:none}
+  .search-browser-fullscreen .search-native-browser-slot{height:100%!important}
+}

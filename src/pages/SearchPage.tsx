@@ -6,7 +6,7 @@ import { Sidebar } from '../components/Sidebar'
 import { MicSession, micErrorMessage, transcribe } from '../voice/recorder'
 
 type Result = { title: string; url: string; snippet: string; source?: string }
-type ImageResult = { url: string; pageUrl: string; description: string }
+type ImageResult = { url: string; pageUrl: string; description: string; fallbackUrl?: string }
 type VideoResult = { url: string; title: string; description: string; thumbnail: string; duration?: string; source?: string }
 type VisitRecord = { kind: 'search' | 'page'; title: string; url?: string; query?: string; visitedAt: string }
 type SearchMode = 'web' | 'images' | 'videos'
@@ -89,11 +89,25 @@ export function SearchPage() {
   const [mediaZoom, setMediaZoom] = useState(1)
   const [downloadNotice, setDownloadNotice] = useState('')
   const [showScrollTop, setShowScrollTop] = useState(false)
+  const [browserFullscreen, setBrowserFullscreen] = useState(false)
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
   const pageNumbers = Array.from({ length: 5 }, (_, i) => Math.min(9, Math.max(0, page - 2) + i)).filter((value, index, array) => array.indexOf(value) === index && (value <= page || hasMore))
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setBrowserFullscreen(false) }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(() => {
+    if (!browserFullscreen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [browserFullscreen])
 
   useEffect(() => {
     const update = () => setShowScrollTop(window.scrollY > 420)
@@ -331,9 +345,9 @@ export function SearchPage() {
         {loading && <div className="search-loading"><span className="startup-loader" />Buscando resultados globales relevantes…</div>}
         {!loading && submitted && !error && ((searchMode === 'web' && results.length === 0) || (searchMode === 'images' && images.length === 0) || (searchMode === 'videos' && videos.length === 0)) && <div className="search-empty">No encontramos resultados para “{submitted}”. Probá con otras palabras.</div>}
         {selected && selectedUrl ? (
-          <section className="search-browser search-browser-pro" aria-label="Navegador integrado">
+          <section className={'search-browser search-browser-pro' + (browserFullscreen ? ' search-browser-fullscreen' : '')} aria-label="Navegador integrado">
             <div className="search-browser-toolbar">
-              <button className="btn sm" onClick={() => { setSelected(null); setFrameFailed(false); setAddress('') }} type="button">← Resultados</button>
+              <button className="btn sm" onClick={() => { setBrowserFullscreen(false); setSelected(null); setFrameFailed(false); setAddress('') }} type="button">← Resultados</button>
               <button className="btn sm" type="button" disabled={isDesktop ? !desktopCanGoBack : historyIndex <= 0} onClick={() => isDesktop ? void window.cutRealDesktop?.back() : moveHistory(-1)} aria-label="Volver">←</button>
               <button className="btn sm" type="button" disabled={isDesktop ? !desktopCanGoForward : historyIndex < 0 || historyIndex >= navHistory.length - 1} onClick={() => isDesktop ? void window.cutRealDesktop?.forward() : moveHistory(1)} aria-label="Avanzar">→</button>
               <form className="search-browser-address-form" onSubmit={navigateAddress}>
@@ -342,6 +356,7 @@ export function SearchPage() {
                 <button className="btn sm" type="submit">Ir</button>
               </form>
               <button className="btn sm" type="button" onClick={() => isDesktop ? void window.cutRealDesktop?.reload() : (setFrameFailed(false), setFrameVersion(v=>v+1))} aria-label="Recargar página">↻</button>
+              <button className={'btn sm' + (browserFullscreen ? ' active' : '')} type="button" onClick={() => setBrowserFullscreen(value => !value)} aria-pressed={browserFullscreen} title={browserFullscreen ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}>{browserFullscreen ? 'Salir de pantalla completa' : '⛶ Pantalla completa'}</button>
               {isDesktop && <>
                 <button className={'btn sm' + (blockingEnabled ? ' active' : '')} type="button" onClick={() => { const next = !blockingEnabled; setBlockingEnabled(next); void window.cutRealDesktop?.setBlocking(next) }} title="Filtro básico de anuncios y rastreadores">Filtro {blockingEnabled ? 'ON' : 'OFF'}</button>
                 <button className={'btn sm' + (privateMode ? ' active' : '')} type="button" onClick={() => { const next = !privateMode; setPrivateMode(next); void window.cutRealDesktop?.setPrivateMode(next) }} title="La sesión privada no conserva cookies al cerrar">Privado {privateMode ? 'ON' : 'OFF'}</button>
@@ -349,17 +364,17 @@ export function SearchPage() {
                 <button className="btn sm primary" type="button" onClick={() => void askQRealAboutPage()}>Preguntar a Q Real</button>
               </>}
 
-              <a className="btn sm" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir afuera ↗</a>
+
             </div>
             <div className="search-browser-title"><b>{selected.title}</b><small>{selectedUrl}</small></div>
-            {frameFailed ? <div className="search-frame-fallback"><div className="search-fallback-icon">↗</div><h2>No se pudo cargar esta página</h2><p>El navegador no pudo completar la navegación. Podés reintentar o abrir el sitio original.</p><button className="btn primary" type="button" onClick={() => { setFrameFailed(false); setError('') }}>Reintentar</button><a className="btn" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir sitio ↗</a></div> :
+            {frameFailed ? <div className="search-frame-fallback"><div className="search-fallback-icon">↗</div><h2>No se pudo cargar esta página</h2><p>El navegador no pudo completar la navegación. Podés reintentar; Qt Real no abrirá el sitio en un navegador externo.</p><button className="btn primary" type="button" onClick={() => { setFrameFailed(false); setError('') }}>Reintentar</button></div> :
               isDesktop ? <div ref={browserSlotRef} className="search-native-browser-slot" aria-label="Página web abierta en Chromium" /> :
               <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="no-referrer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen onError={() => setFrameFailed(true)} />}
             {downloadNotice && <div className="search-voice-status" role="status">{downloadNotice}<button type="button" className="btn sm" onClick={() => setDownloadNotice('')}>Cerrar</button></div>}
             <p className="search-preview-note">{isDesktop ? 'Chromium integrado con filtro de dominios conocidos. La VPN todavía no está conectada; no se garantiza anonimato ni protección completa contra fugas.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
           </section>
         ) : searchMode === 'images' && images.length > 0 ? (
-          <section className="search-media-grid"><div className="search-media-meta">{images.length} imágenes · página {page + 1}</div>{images.map((item, i) => <button key={item.url + i} type="button" className="search-image-card" onClick={() => { setActiveImage(item); setMediaZoom(1) }}><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></button>)}</section>
+          <section className="search-media-grid"><div className="search-media-meta">{images.length} imágenes · página {page + 1}</div>{images.map((item, i) => <button key={item.url + i} type="button" className="search-image-card" onClick={() => { setActiveImage(item); setMediaZoom(1) }}><img src={item.url} data-fallback-url={item.fallbackUrl || ''} loading="lazy" alt={item.description} onError={event => { const image = event.currentTarget; const fallback = image.dataset.fallbackUrl; if (fallback && image.src !== fallback) { image.src = fallback; image.dataset.fallbackUrl = '' } else { image.style.visibility = 'hidden' } }} /><span>{item.description}</span></button>)}</section>
         ) : searchMode === 'videos' && videos.length > 0 ? (
           <section className="search-video-list"><div className="search-media-meta">{videos.length} videos · página {page + 1}</div>{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => { setActiveVideo(item); setMediaZoom(1) }}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
         ) : results.length > 0 ? (
@@ -372,7 +387,7 @@ export function SearchPage() {
                 <div className="search-result-host"><span className="search-favicon"><img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none" }} />{host.slice(0, 1).toUpperCase()}</span><span>{host}</span></div>
                 <button className="search-result-title" type="button" onClick={() => navigateTo(result.url, result.title)}>{result.title}</button>
                 <p>{result.snippet}</p>
-                <div className="search-result-actions"><button className="search-open-inline" type="button" onClick={() => navigateTo(result.url, result.title)}>Ver dentro de Cut-real →</button><a href={url} target="_blank" rel="noopener noreferrer">Abrir en otra pestaña ↗</a></div>
+                <div className="search-result-actions"><button className="search-open-inline" type="button" onClick={() => navigateTo(result.url, result.title)}>Ver dentro de Cut-real →</button></div>
               </article>
             })}
           </div>
@@ -398,7 +413,7 @@ export function SearchPage() {
               {activeImage ? <img src={activeImage.url} alt={activeImage.description} style={{ transform: 'scale(' + mediaZoom + ')' }} /> :
                 activeVideo ? <iframe src={videoEmbedUrl(activeVideo.url)} title={activeVideo.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen /> : null}
             </div>
-            <footer>{activeImage?.pageUrl && <a href={activeImage.pageUrl} target="_blank" rel="noopener noreferrer">Página original de la imagen ↗</a>}{activeVideo?.source && <span>{activeVideo.source}</span>}</footer>
+            <footer>{activeImage?.pageUrl && <button className="search-open-inline" type="button" onClick={() => { setActiveImage(null); navigateTo(activeImage.pageUrl, 'Página original de la imagen') }}>Ver página original dentro de Qt Real →</button>}{activeVideo?.source && <span>{activeVideo.source}</span>}</footer>
           </section>
         </div>}
         {showScrollTop && <button className="search-scroll-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Volver arriba" title="Volver arriba">↑ <span>Arriba</span></button>}

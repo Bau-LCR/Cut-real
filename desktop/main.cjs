@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, session, ipcMain, dialog, shell } = require('electron')
+const { app, BrowserWindow, WebContentsView, session, ipcMain, dialog } = require('electron')
 const path = require('node:path')
 
 const APP_URL = process.env.CUTREAL_APP_URL || 'https://bau-lcr.github.io/Cut-real/'
@@ -178,15 +178,10 @@ function createMainWindow() {
       webSecurity: true,
     },
   })
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (isHttpUrl(url)) shell.openExternal(url)
-    return { action: 'deny' }
-  })
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!isTrustedAppNavigation(url)) {
-      event.preventDefault()
-      if (isHttpUrl(url)) shell.openExternal(url)
-    }
+    // La ventana principal nunca deriva enlaces a Brave ni a otro navegador externo.
+    if (!isTrustedAppNavigation(url)) event.preventDefault()
   })
   mainWindow.loadURL(APP_URL)
   mainWindow.on('resize', () => {

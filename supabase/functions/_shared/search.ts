@@ -113,7 +113,7 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
   return { results: clean, hasMore }
 }
 
-export interface SearchImageResult { url: string; pageUrl: string; description: string }
+export interface SearchImageResult { url: string; pageUrl: string; description: string; fallbackUrl?: string }
 
 async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal): Promise<{ results: SearchImageResult[]; hasMore: boolean }> {
   const params = new URLSearchParams({
@@ -131,10 +131,11 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   const pages = Object.values(payload.query?.pages ?? {}) as any[]
   const results = pages.flatMap((item: any) => {
     const info = item?.imageinfo?.[0]
-    const url = typeof info?.thumburl === 'string' ? info.thumburl : info?.url
+    const url = typeof info?.url === 'string' ? info.url : info?.thumburl
+    const fallbackUrl = typeof info?.thumburl === 'string' && info.thumburl !== url ? info.thumburl : undefined
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
     const title = String(item.title ?? 'Imagen de Wikimedia Commons').replace(/^File:/i, '')
-    return [{ url, pageUrl: 'https://commons.wikimedia.org/?curid=' + encodeURIComponent(String(item.pageid ?? '')), description: title.slice(0, 240) }]
+    return [{ url, fallbackUrl, pageUrl: 'https://commons.wikimedia.org/?curid=' + encodeURIComponent(String(item.pageid ?? '')), description: title.slice(0, 240) }]
   })
   return { results, hasMore: !!payload.continue && page < 9 }
 }
@@ -147,10 +148,11 @@ async function openverseImageSearch(query: string, page = 0, signal?: AbortSigna
   if (!response.ok) throw new Error('openverse_image_http_' + response.status)
   const payload = await response.json()
   const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
-    const url = typeof item?.thumbnail === 'string' ? item.thumbnail : item?.url
+    const url = typeof item?.url === 'string' ? item.url : item?.thumbnail
+    const fallbackUrl = typeof item?.thumbnail === 'string' && item.thumbnail !== url ? item.thumbnail : undefined
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
     return [{
-      url,
+      url, fallbackUrl,
       pageUrl: typeof item?.foreign_landing_url === 'string' ? item.foreign_landing_url : (typeof item?.detail_url === 'string' ? item.detail_url : ''),
       description: [item?.title, item?.creator, item?.license].filter(Boolean).join(' · ') || 'Imagen de Openverse',
     }]
@@ -175,11 +177,14 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
       if (!response.ok) throw new Error('image_search_http_' + response.status)
       const payload = await response.json()
       const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
-        const url = typeof item?.thumbnail?.src === 'string' ? item.thumbnail.src : item?.properties?.url
+        const originalUrl = typeof item?.properties?.url === 'string' ? item.properties.url : ''
+        const thumbnailUrl = typeof item?.thumbnail?.src === 'string' ? item.thumbnail.src : ''
+        const url = originalUrl || thumbnailUrl
+        const fallbackUrl = originalUrl && thumbnailUrl && originalUrl !== thumbnailUrl ? thumbnailUrl : undefined
         const pageUrl = typeof item?.url === 'string' ? item.url : ''
         if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
         const description = [item.title, item.source].filter((value) => typeof value === 'string' && value.trim()).join(' · ') || 'Imagen encontrada en Internet'
-        return [{ url, pageUrl, description: description.slice(0, 240) }]
+        return [{ url, fallbackUrl, pageUrl, description: description.slice(0, 240) }]
       })
       if (results.length) sources.push({ results, hasMore: !!payload.query?.more_results_available || results.length >= 20 })
     } catch (error) {
@@ -216,6 +221,19 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
   for (const lookup of publicLookups) {
     if (lookup.status === 'fulfilled') sources.push(lookup.value)
     else if ((lookup.reason as Error)?.name === 'AbortError') throw lookup.reason
+  }
+
+  // Algunos índices devuelven solo unos pocos elementos para consultas muy específicas.
+  // En ese caso ampliamos con dos variantes, manteniendo la deduplicación final.
+  if (page === 0 && sources.reduce((total, source) => total + source.results.length, 0) < 20) {
+    const variants = await Promise.allSettled([
+      openverseImageSearch(q + ' photo', 0, signal),
+      commonsImageSearch(q + ' images', 0, signal),
+    ])
+    for (const lookup of variants) {
+      if (lookup.status === 'fulfilled') sources.push(lookup.value)
+      else if ((lookup.reason as Error)?.name === 'AbortError') throw lookup.reason
+    }
   }
 
   const seen = new Set<string>()
