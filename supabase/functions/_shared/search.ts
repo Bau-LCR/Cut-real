@@ -8,7 +8,7 @@ export function searchProvider(): 'tavily' | 'brave' | null {
   return null
 }
 
-export async function webSearch(query: string, signal?: AbortSignal, language: 'es' | 'en' = 'es'): Promise<SearchResult[]> {
+const searchCache = new Map<string, { expiresAt: number; results: SearchResult[] }>()\n\nexport async function webSearch(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
   const provider = searchProvider()
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
@@ -17,7 +17,7 @@ export async function webSearch(query: string, signal?: AbortSignal, language: '
   const searchQuery = isKnownSite ? q.replace(/\.com$/i, '') + ' official website' : q
   let results: SearchResult[] = []
   if (provider === 'brave') {
-    const params = new URLSearchParams({ q: searchQuery, count: '10', country: 'AR', search_lang: language, safesearch: 'strict', spellcheck: '1' })
+    const params = new URLSearchParams({ q: searchQuery, count: '10', safesearch: 'strict', spellcheck: '1' })
     const response = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
       signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
     })
@@ -33,7 +33,7 @@ export async function webSearch(query: string, signal?: AbortSignal, language: '
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('TAVILY_API_KEY')}` },
-      body: JSON.stringify({ query: searchQuery + languageHint, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
+      body: JSON.stringify({ query: searchQuery, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
     })
     if (!response.ok) throw new Error(`search_http_${response.status}`)
     const payload = await response.json()
