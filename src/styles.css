@@ -2289,3 +2289,35 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 @keyframes search-result-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.search-video-card>button{grid-template-columns:1fr}.search-video-card img,.search-video-placeholder{max-height:210px}.search-media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.search-image-card img{height:125px}.search-history-panel{margin:10px}.search-mode-tabs{overflow-x:auto}}
 @media(prefers-reduced-motion:reduce){.search-page-pro *{animation:none!important;transition:none!important}}
+
+
+/* Native Chromium viewport hosted by the Windows desktop shell. */
+.search-native-browser-slot{
+  position:relative;
+  width:100%;
+  min-height:380px;
+  height:clamp(420px,68vh,900px);
+  background:var(--carbon);
+  border-top:1px solid var(--line);
+}
+.search-native-browser-slot:empty:before{
+  content:"Conectando con Chromium…";
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:var(--muted);
+  font-size:13px;
+}
+.search-browser-toolbar .btn.active{
+  border-color:var(--line-strong);
+  color:var(--text);
+  background:var(--slate);
+}
+.search-browser-toolbar .btn.primary{
+  white-space:nowrap;
+}
+@media(max-width:900px){
+  .search-browser-toolbar{flex-wrap:wrap}
+  .search-native-browser-slot{height:60vh;min-height:360px}
+}
