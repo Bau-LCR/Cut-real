@@ -118,7 +118,7 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   return { results, hasMore: !!payload.continue && page < 9 }
 }
 
-export async function imageSearch(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchImageResult[]; hasMore: boolean }> {
+export async function imageSearchPage(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchImageResult[]; hasMore: boolean }> {
   const q = query.trim().slice(0, 400)
   const braveKey = Deno.env.get('BRAVE_API_KEY')
   const tavilyKey = Deno.env.get('TAVILY_API_KEY')
@@ -169,6 +169,11 @@ export async function imageSearch(query: string, signal?: AbortSignal, page = 0)
   }
 
   return await commonsImageSearch(q, page, signal)
+}
+
+/** Compatibilidad con chat/index.ts, que consume el arreglo simple de imágenes. */
+export async function imageSearch(query: string, signal?: AbortSignal): Promise<SearchImageResult[]> {
+  return (await imageSearchPage(query, signal, 0)).results
 }
 
 export interface SearchVideoResult { url: string; title: string; description: string; thumbnail: string; duration?: string; source?: string }
