@@ -85,11 +85,19 @@ export function SearchPage() {
   const [activeVideo, setActiveVideo] = useState<VideoResult | null>(null)
   const [mediaZoom, setMediaZoom] = useState(1)
   const [downloadNotice, setDownloadNotice] = useState('')
+  const [showScrollTop, setShowScrollTop] = useState(false)
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
   const pageNumbers = Array.from({ length: 5 }, (_, i) => Math.min(9, Math.max(0, page - 2) + i)).filter((value, index, array) => array.indexOf(value) === index && (value <= page || hasMore))
+
+  useEffect(() => {
+    const update = () => setShowScrollTop(window.scrollY > 420)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
 
   useEffect(() => {
     try {
@@ -205,7 +213,7 @@ export function SearchPage() {
     if (!term || loading) return
     const pastedUrl = directUrl(term)
     if (pastedUrl) { navigateTo(pastedUrl); setSubmitted(''); setResults([]); return }
-    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([]); setImages([]); setVideos([]); setPage(nextPage)
+    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([]); setImages([]); setVideos([]); setPage(nextPage); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
     if (nextPage === 0) recordVisit({ kind: 'search', title: term, query: term })
     try {
       // Esta función consulta únicamente el proveedor web; no llama a ningún modelo de lenguaje.
@@ -390,6 +398,7 @@ export function SearchPage() {
             <footer>{activeImage?.pageUrl && <a href={activeImage.pageUrl} target="_blank" rel="noopener noreferrer">Página original de la imagen ↗</a>}{activeVideo?.source && <span>{activeVideo.source}</span>}</footer>
           </section>
         </div>}
+        {showScrollTop && <button className="search-scroll-top" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Volver arriba" title="Volver arriba">↑ <span>Arriba</span></button>}
         <footer className="search-footer">Las búsquedas se realizan desde el servidor de Cut-real, sin enviar tu IP directamente al índice. Los sitios abiertos en esta vista pueden recibir tu IP y aplicar sus propias cookies o rastreadores. El historial se guarda localmente y podés borrarlo cuando quieras.</footer>
       </main>
     </div>
