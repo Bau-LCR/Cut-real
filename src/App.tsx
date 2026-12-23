@@ -6,10 +6,14 @@ import { Login } from './pages/Login'
 import { ChatPage } from './pages/ChatPage'
 import { LandingPage } from './pages/LandingPage'
 const StudioPage = lazy(() => import('./pages/StudioPage').then((m) => ({ default: m.StudioPage })))
+const NexoPage = lazy(() => import('./pages/NexoPage').then((m) => ({ default: m.NexoPage })))
 const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default: m.CallsPage })))
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { LegalPage } from './pages/LegalPage'
 import { useAuth } from './store/auth'
+import { useUi } from './store/ui'
+import { Settings } from './components/Settings'
+import { FunctioningCenter } from './components/FunctioningCenter'
 
 const Admin = lazy(() => import('./pages/Admin'))
 const ConsciousnessPage = lazy(() => import('./pages/ConsciousnessPage').then((m) => ({ default: m.ConsciousnessPage })))
@@ -39,6 +43,7 @@ function Guard({ children, admin = false }: { children: JSX.Element; admin?: boo
 
 export default function App() {
   const { init, session, ready, appearance } = useAuth()
+  const { settingsOpen, functioningOpen } = useUi()
   useEffect(() => { document.documentElement.dataset.theme = appearance }, [appearance])
   useEffect(() => {
     if (isConfigured) init()
@@ -51,6 +56,7 @@ export default function App() {
         <Route path="/login" element={!ready ? <Splash /> : ready && session ? <Navigate to="/" replace /> : <Login />} />
         <Route path="/admin" element={<Guard admin><Suspense fallback={<Splash />}><Admin /></Suspense></Guard>} />
         <Route path="/studio" element={<Guard><Suspense fallback={<Splash />}><StudioPage /></Suspense></Guard>} />
+        <Route path="/nexo" element={<Guard><Suspense fallback={<Splash />}><NexoPage /></Suspense></Guard>} />
         <Route path="/neural" element={<Navigate to="/" replace />} />
         <Route path="/consciousness" element={<Guard admin><Suspense fallback={<Splash />}><ConsciousnessPage /></Suspense></Guard>} />
         <Route path="/projects" element={<Navigate to="/" replace />} />
@@ -63,6 +69,8 @@ export default function App() {
         <Route path="/" element={!ready ? <Splash /> : session ? <Guard><ChatPage /></Guard> : <LandingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {settingsOpen && <Settings />}
+      {functioningOpen && <FunctioningCenter />}
       <Toasts />
     </HashRouter>
   )

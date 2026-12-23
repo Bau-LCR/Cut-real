@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sidebar } from '../components/Sidebar'
-import { Settings } from '../components/Settings'
-import { FunctioningCenter } from '../components/FunctioningCenter'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../store/auth'
 import { useChat } from '../store/chat'
@@ -31,7 +29,7 @@ function parseJson(text:string):any {
 }
 export function ConsciousnessPage(){
  const me=useAuth(s=>s.me)
- const {settingsOpen,functioningOpen,setSidebar}=useUi()
+ const {setSidebar}=useUi()
  const models=useChat(s=>s.models),modelId=useChat(s=>s.modelId)
  const [entries,setEntries]=useState<Entry[]>([])
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[reflecting,setReflecting]=useState(false)
@@ -135,5 +133,5 @@ export function ConsciousnessPage(){
   {loading?<div className="consciousness-empty">Cargando memoria persistente…</div>:visible.length===0?<div className="consciousness-empty"><b>No hay registros en esta vista.</b><span>Agregá un recuerdo o iniciá una reflexión para comenzar a construir la red conceptual.</span></div>:<div className="consciousness-grid">{visible.map(entry=><article className={'consciousness-entry '+(entry.status==='pending'?'is-pending':'')} key={entry.id}><header><span className={'consciousness-kind kind-'+entry.kind}>{kindIcons[entry.kind]} {kindNames[entry.kind]}</span><span className="consciousness-entry-date">{new Date(entry.created_at).toLocaleDateString('es-AR')}</span></header><h3>{entry.title}</h3><p>{entry.content}</p><footer><span>Importancia {entry.importance}/5</span><span>Confianza {Math.round(Number(entry.confidence)*100)}%</span><span>{entry.status==='pending'?'Pendiente':entry.status==='forgotten'?'Olvidado':entry.status==='archived'?'Archivado':'Activo'}</span></footer>{entry.tags?.length>0&&<div className="consciousness-tags">{entry.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}{Boolean(entry.metadata?.rationale)&&<small className="consciousness-rationale">Propuesta: {String(entry.metadata.rationale)}</small>}{entry.status==='pending'&&<div className="consciousness-entry-actions"><button className="btn primary sm" onClick={()=>void updateStatus(entry,'active')}>Aceptar</button><button className="btn sm" onClick={()=>void updateStatus(entry,'archived')}>Descartar</button></div>}{entry.status==='active'&&entry.kind!=='forgetting'&&<div className="consciousness-entry-actions"><button className="btn sm" onClick={()=>startEdit(entry)}>Editar</button><button className="btn sm" onClick={()=>void updateStatus(entry,'archived')}>Archivar</button><button className="btn danger sm" onClick={()=>void updateStatus(entry,'forgotten')}>Olvidar</button></div>}{entry.status==='forgotten'&&<button className="btn danger sm" onClick={()=>void removeEntry(entry)}>Eliminar definitivamente</button>}</article>)}</div>}
   <section className="consciousness-forget"><div><span className="consciousness-eyebrow">CONTROL DE MEMORIA</span><h2>Olvidos y privacidad</h2><p>Al marcar un recuerdo como olvidado, deja de formar parte del contexto que Qt Real recupera. El registro queda visible para que puedas revisar qué se descartó; podés eliminarlo definitivamente.</p></div><div className="consciousness-forget-actions"><button className="btn" onClick={()=>{setKind('forgetting');setTitle('Solicitud de olvido');setContent('');setShowComposer(true);setTab('memories')}}>Registrar una solicitud de olvido</button><span>{forgotten.length} registros olvidados · {pending.length} propuestas pendientes</span></div></section>
   <footer className="consciousness-footer">Memoria persistente en Supabase · Acceso exclusivo del propietario · Las reflexiones son propuestas generadas por el modelo, no evidencia de conciencia humana.</footer>
- </main>{settingsOpen&&<Settings/>}{functioningOpen&&<FunctioningCenter/>}</div>
+ </main></div>
 }
