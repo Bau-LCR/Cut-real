@@ -615,8 +615,9 @@ async function persistKnowledgeToMemoryTask(
 ): Promise<void> {
   if (!question.trim() || !answer.trim() || !(await memoryTaskAuthorized(ctx, 'records:write'))) return
   const combined = question + '\n' + answer
-  if (/\b(password|contraseña|clave privada|api key|token secreto|secret key|cvv|tarjeta de credito|tarjeta de débito|dni|pasaporte|cbu|alias bancario)\b/i.test(combined)
-    || /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)) return
+  if (/\b(password|contraseña|clave privada|api key|token secreto|secret key|cvv|tarjeta de credito|tarjeta de débito|dni|pasaporte|cbu|alias bancario|diagnostico|diagnóstico|medicacion|medicación|enfermedad|salud mental|terapia|orientacion sexual|orientación sexual|religion|religión|etnia|raza|afiliacion politica|afiliación política|antecedentes penales)\b/i.test(combined)
+    || /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)
+    || /\b(?:\+?\d[\d\s().-]{8,}\d)\b/.test(combined)) return
   const content = ('Pregunta: ' + question.slice(0, 5000) + '\n\nRespuesta de Q Real AI: ' + answer.slice(0, 12000)).slice(0, 20000)
   const evidence = sources.slice(0, 5).map((source) => ({ title: source.title.slice(0, 180), url: source.url, snippet: source.snippet.slice(0, 500) }))
   await callMemoryTask(ctx.userId, 'put', {
