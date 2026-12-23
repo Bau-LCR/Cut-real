@@ -62,11 +62,13 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Deno.env.get('TAVILY_API_KEY') },
-      body: JSON.stringify({ query: q, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
+      body: JSON.stringify({ query: q, max_results: 20, search_depth: 'advanced', topic: 'general', include_answer: false }),
     })
     if (!response.ok) throw new Error('search_http_' + response.status)
     const payload = await response.json()
-    results = (payload.results ?? []).slice(0, 10).map((item: any) => ({
+    const allTavilyResults = (payload.results ?? [])
+    hasMore = allTavilyResults.length > (offset + 1) * 10 && offset < 9
+    results = allTavilyResults.slice(offset * 10, offset * 10 + 10).map((item: any) => ({
       title: String(item.title ?? item.url ?? 'Resultado'),
       url: String(item.url ?? ''),
       snippet: String(item.content ?? '').slice(0, 600),
@@ -137,6 +139,26 @@ async function commonsImageSearch(query: string, page = 0, signal?: AbortSignal)
   return { results, hasMore: !!payload.continue && page < 9 }
 }
 
+async function openverseImageSearch(query: string, page = 0, signal?: AbortSignal): Promise<{ results: SearchImageResult[]; hasMore: boolean }> {
+  const params = new URLSearchParams({ q: query.slice(0, 300), page_size: '20', page: String(page + 1), mature: 'false' })
+  const response = await fetch('https://api.openverse.org/v1/images/?' + params.toString(), {
+    signal, headers: { Accept: 'application/json', 'User-Agent': 'CutRealSearch/2.1 (https://bau-lcr.github.io/Cut-real/)' },
+  })
+  if (!response.ok) throw new Error('openverse_image_http_' + response.status)
+  const payload = await response.json()
+  const results = (Array.isArray(payload.results) ? payload.results : []).flatMap((item: any) => {
+    const url = typeof item?.thumbnail === 'string' ? item.thumbnail : item?.url
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return []
+    return [{
+      url,
+      pageUrl: typeof item?.foreign_landing_url === 'string' ? item.foreign_landing_url : (typeof item?.detail_url === 'string' ? item.detail_url : ''),
+      description: [item?.title, item?.creator, item?.license].filter(Boolean).join(' · ') || 'Imagen de Openverse',
+    }]
+  })
+  const total = Number(payload.result_count ?? 0)
+  return { results, hasMore: total > (page + 1) * 20 && page < 9 }
+}
+
 export async function imageSearchPage(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchImageResult[]; hasMore: boolean }> {
   const q = query.trim().slice(0, 400)
   const braveKey = Deno.env.get('BRAVE_API_KEY')
@@ -159,10 +181,10 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
         const description = [item.title, item.source].filter((value) => typeof value === 'string' && value.trim()).join(' · ') || 'Imagen encontrada en Internet'
         return [{ url, pageUrl, description: description.slice(0, 240) }]
       })
-      if (results.length) sources.push({ results: results.slice(0, 20), hasMore: !!payload.query?.more_results_available || results.length >= 20 })
+      if (results.length) sources.push({ results, hasMore: !!payload.query?.more_results_available || results.length >= 20 })
     } catch (error) {
       if ((error as Error)?.name === 'AbortError') throw error
-      console.warn('Brave image search unavailable; adding public image index results.')
+      console.warn('Brave image search unavailable; trying other public image indexes.')
     }
   }
 
@@ -171,7 +193,7 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
       const response = await fetch('https://api.tavily.com/search', {
         method: 'POST', signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tavilyKey },
-        body: JSON.stringify({ query: q, max_results: 20, search_depth: 'basic', include_images: true, include_image_descriptions: true }),
+        body: JSON.stringify({ query: q + ' images photos', max_results: 20, search_depth: 'advanced', include_images: true, include_image_descriptions: true }),
       })
       if (!response.ok) throw new Error('image_search_http_' + response.status)
       const payload = await response.json()
@@ -180,23 +202,25 @@ export async function imageSearchPage(query: string, signal?: AbortSignal, page 
         if (!/^https?:\/\//i.test(url)) return []
         return [{ url, pageUrl: typeof item?.page_url === 'string' ? item.page_url : '', description: String(item.description ?? 'Imagen encontrada en Internet').slice(0, 240) }]
       })
-      if (results.length) sources.push({ results: results.slice(0, 20), hasMore: results.length >= 20 })
+      if (results.length) sources.push({ results, hasMore: results.length >= 20 })
     } catch (error) {
       if ((error as Error)?.name === 'AbortError') throw error
-      console.warn('Tavily image search unavailable; adding public image index results.')
+      console.warn('Tavily image search unavailable; trying other public image indexes.')
     }
   }
 
-  try {
-    sources.push(await commonsImageSearch(q, page, signal))
-  } catch (error) {
-    if ((error as Error)?.name === 'AbortError') throw error
-    if (!sources.length) throw error
+  const publicLookups = await Promise.allSettled([
+    openverseImageSearch(q, page, signal),
+    commonsImageSearch(q, page, signal),
+  ])
+  for (const lookup of publicLookups) {
+    if (lookup.status === 'fulfilled') sources.push(lookup.value)
+    else if ((lookup.reason as Error)?.name === 'AbortError') throw lookup.reason
   }
 
   const seen = new Set<string>()
   const combined = sources.flatMap(source => source.results).filter(item => {
-    const key = item.url.split('#')[0]
+    const key = item.url.split('#')[0].replace(/[?&](w|width|h|height)=\\d+/g, '')
     if (seen.has(key)) return false
     seen.add(key)
     return true
@@ -261,42 +285,52 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
       if (results.length) return { results: results.slice(0, 20), hasMore: !!payload.query?.more_results_available || results.length >= 20 }
     } catch (error) {
       if ((error as Error)?.name === 'AbortError') throw error
-      console.warn('Brave video search unavailable; trying public video index.')
+      console.warn('Brave video search unavailable; querying video platforms through the web index.')
     }
   }
 
-  // Segundo respaldo: buscar enlaces de reproductores conocidos en el índice web general.
-  let indexedVideos: SearchVideoResult[] = []
+  const videoQueries = [
+    'site:youtube.com/watch ' + query,
+    'site:youtube.com/shorts ' + query,
+    'site:youtu.be ' + query,
+    'site:vimeo.com ' + query,
+    'site:dailymotion.com/video ' + query,
+  ]
+  const lookups = await Promise.allSettled(videoQueries.map(q => webSearch(q, signal, offset)))
+  const indexedVideos: SearchVideoResult[] = []
   let webHasMore = false
-  try {
-    const webPage = await webSearch(`(${query}) (site:youtube.com/watch OR site:vimeo.com OR site:dailymotion.com/video)`, signal, offset)
-    indexedVideos = webPage.results.flatMap((item) => {
+  for (const lookup of lookups) {
+    if (lookup.status === 'rejected') {
+      if ((lookup.reason as Error)?.name === 'AbortError') throw lookup.reason
+      continue
+    }
+    webHasMore ||= lookup.value.hasMore
+    for (const item of lookup.value.results) {
       try {
-        const host = new URL(item.url).hostname.toLowerCase()
-        const isVideo = host === 'youtu.be' || host.endsWith('youtube.com') || host.endsWith('vimeo.com') || host.endsWith('dailymotion.com')
-        if (!isVideo) return []
-        return [{ url: item.url, title: item.title, description: item.snippet, thumbnail: '', source: host.replace(/^www\./, '') }]
-      } catch { return [] }
-    })
-    webHasMore = webPage.hasMore
-  } catch (error) {
-    if ((error as Error)?.name === 'AbortError') throw error
+        const url = new URL(item.url)
+        const host = url.hostname.toLowerCase().replace(/^www\./, '')
+        const youtube = host === 'youtu.be' || host.endsWith('youtube.com')
+        const youtubeId = host === 'youtu.be' ? url.pathname.slice(1).split('/')[0] : (url.searchParams.get('v') || url.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1] || '')
+        const vimeo = host.endsWith('vimeo.com') && /^\/\d+(?:\/|$)/.test(url.pathname)
+        const dailymotion = host.endsWith('dailymotion.com') && url.pathname.startsWith('/video/')
+        if (!youtube && !vimeo && !dailymotion) continue
+        if (youtube && !url.searchParams.has('v') && !/^\/(?:shorts|live|embed)\//.test(url.pathname) && host !== 'youtu.be') continue
+        indexedVideos.push({ url: item.url, title: item.title, description: item.snippet, thumbnail: youtubeId ? 'https://i.ytimg.com/vi/' + encodeURIComponent(youtubeId) + '/hqdefault.jpg' : '', source: host })
+      } catch { /* ignora enlaces que no sean URLs HTTP(S) */ }
+    }
   }
 
-  // Tercer respaldo sin claves: índice público de películas y vídeos de Internet Archive.
-  try {
-    const archivePage = await archiveVideoSearch(query, offset, signal)
-    const combined = [...indexedVideos, ...archivePage.results]
-    const seen = new Set<string>()
-    const results = combined.filter((item) => {
-      if (seen.has(item.url)) return false
-      seen.add(item.url)
-      return true
-    }).slice(0, 20)
-    return { results, hasMore: webHasMore || archivePage.hasMore }
-  } catch (error) {
-    if ((error as Error)?.name === 'AbortError') throw error
-    if (indexedVideos.length) return { results: indexedVideos.slice(0, 20), hasMore: webHasMore }
-    throw error
-  }
+  let archivePage: { results: SearchVideoResult[]; hasMore: boolean } = { results: [], hasMore: false }
+  try { archivePage = await archiveVideoSearch(query, offset, signal) }
+  catch (error) { if ((error as Error)?.name === 'AbortError') throw error }
+
+  const combined = [...indexedVideos, ...archivePage.results]
+  const seen = new Set<string>()
+  const results = combined.filter(item => {
+    const key = item.url.split('?')[0]
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).slice(0, 20)
+  return { results, hasMore: (webHasMore || archivePage.hasMore) && offset < 9 }
 }
