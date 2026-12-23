@@ -36,13 +36,8 @@ function videoEmbedUrl(value: string): string {
     const host = url.hostname.toLowerCase()
     if (host === 'youtu.be') return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(url.pathname.slice(1))
     if (host.endsWith('youtube.com')) {
-      const id = url.searchParams.get('v')
+      const id = url.searchParams.get('v') || url.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1]
       if (id) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id)
-      if (url.pathname.startsWith('/embed/')) return value
-    }
-    if (host.endsWith('youtube.com')) {
-      const match = url.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)
-      if (match) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(match[1])
     }
     if (host.endsWith('vimeo.com')) {
       const id = url.pathname.split('/').filter(Boolean).pop()
