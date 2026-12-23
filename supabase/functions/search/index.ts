@@ -15,7 +15,6 @@ Deno.serve(async (req) => {
     if (blockedTopic.test(query)) throw new HttpError(400, 'restricted_search', 'No puedo ayudar a localizar contenido de riesgo o no apropiado para menores. Puedo ofrecer información general y orientada a la seguridad.')
     if (!query || query.length > 300) throw new HttpError(400, 'invalid_query', 'Escribí una búsqueda de hasta 300 caracteres.')
     if (mode === 'web' && !searchProvider()) throw new HttpError(503, 'search_not_configured', 'El buscador no está configurado en el servidor.')
-    if (mode === 'images' && !Deno.env.get('BRAVE_API_KEY') && !Deno.env.get('TAVILY_API_KEY')) throw new HttpError(503, 'image_search_not_configured', 'La búsqueda de imágenes no está configurada.')
     await rateLimit(ctx.db, 'web-search:' + ctx.userId, 30, 60)
     if (mode === 'images') {
       const resultPage = await imageSearch(query, undefined, page)
