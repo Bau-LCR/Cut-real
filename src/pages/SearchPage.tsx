@@ -40,9 +40,17 @@ function videoEmbedUrl(value: string): string {
       if (id) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id)
       if (url.pathname.startsWith('/embed/')) return value
     }
+    if (host.endsWith('youtube.com')) {
+      const match = url.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)
+      if (match) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(match[1])
+    }
     if (host.endsWith('vimeo.com')) {
       const id = url.pathname.split('/').filter(Boolean).pop()
       if (id && /^\d+$/.test(id)) return 'https://player.vimeo.com/video/' + id
+    }
+    if (host.endsWith('dailymotion.com')) {
+      const match = url.pathname.match(/^\/video\/([^_/?]+)/)
+      if (match) return 'https://www.dailymotion.com/embed/video/' + encodeURIComponent(match[1])
     }
     if (host === 'archive.org' && url.pathname.startsWith('/details/')) return 'https://archive.org/embed/' + encodeURIComponent(url.pathname.split('/')[2] || '')
     return value
@@ -213,7 +221,7 @@ export function SearchPage() {
     if (!term || loading) return
     const pastedUrl = directUrl(term)
     if (pastedUrl) { navigateTo(pastedUrl); setSubmitted(''); setResults([]); return }
-    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([]); setImages([]); setVideos([]); setPage(nextPage); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([]); setImages([]); setVideos([]); setPage(nextPage); window.scrollTo(0, 0)
     if (nextPage === 0) recordVisit({ kind: 'search', title: term, query: term })
     try {
       // Esta función consulta únicamente el proveedor web; no llama a ningún modelo de lenguaje.
