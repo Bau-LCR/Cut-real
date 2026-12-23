@@ -10,7 +10,11 @@ function safeUrl(value: string): string | null {
   try { const url = new URL(value); return url.protocol === 'https:' ? url.toString() : null } catch { return null }
 }
 
-function isFrameRestricted(value: string): boolean {\n  try { const url = new URL(value); return /(^|\\.)youtube\\.com$/i.test(url.hostname) && (url.pathname === '/' || url.pathname === '/results') } catch { return false }\n}\n\nfunction embeddedUrl(value: string): string {
+function isFrameRestricted(value: string): boolean {
+  try { const url = new URL(value); return /(^|\.)youtube\.com$/i.test(url.hostname) && (url.pathname === '/' || url.pathname === '/results') } catch { return false }
+}
+
+function embeddedUrl(value: string): string {
   try {
     const url = new URL(value)
     if (/(^|\.)youtube\.com$/i.test(url.hostname)) {
