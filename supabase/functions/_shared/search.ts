@@ -10,13 +10,13 @@ export function searchProvider(): 'google' | 'brave' | 'tavily' | null {
   return null
 }
 
-const searchCache = new Map<string, { expiresAt: number; results: SearchResult[] }>()
+const searchCache = new Map<string, { expiresAt: number; results: SearchResult[]; hasMore: boolean }>()
 
 export async function webSearch(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchResult[]; hasMore: boolean }> {
   const provider = searchProvider()
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
-  if (!q) return []
+  if (!q) return { results: [], hasMore: false }
   const offset = Math.max(0, Math.min(9, Math.floor(page)))
   const cacheKey = provider + ':' + q.toLocaleLowerCase() + ':' + offset
   const cached = searchCache.get(cacheKey)
@@ -158,8 +158,8 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
   const payload = await response.json()
   return (Array.isArray(payload.results) ? payload.results : []).slice(0, 20).flatMap((item: any) => {
     const url = typeof item?.url === 'string' ? item.url : ''
-    if (!/^https?:\\/\\//i.test(url)) return []
+    if (!/^https?:\/\//i.test(url)) return []
     const thumbnail = item?.thumbnail?.src ?? item?.thumbnail ?? ''
-    return [{ url, title: String(item.title ?? url).slice(0, 240), description: String(item.description ?? '').slice(0, 500), thumbnail: typeof thumbnail === 'string' && /^https?:\\/\\//i.test(thumbnail) ? thumbnail : '', duration: typeof item.duration === 'string' ? item.duration : undefined, source: typeof item.meta_url?.hostname === 'string' ? item.meta_url.hostname : undefined }]
+    return [{ url, title: String(item.title ?? url).slice(0, 240), description: String(item.description ?? '').slice(0, 500), thumbnail: typeof thumbnail === 'string' && /^https?:\/\//i.test(thumbnail) ? thumbnail : '', duration: typeof item.duration === 'string' ? item.duration : undefined, source: typeof item.meta_url?.hostname === 'string' ? item.meta_url.hostname : undefined }]
   })
 }
