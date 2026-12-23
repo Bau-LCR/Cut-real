@@ -54,7 +54,6 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const open = useUi((s) => s.sidebarOpen)
   const setSidebar = useUi((s) => s.setSidebar)
   const setSettings = useUi((s) => s.setSettings)
-  const setFunctioning = useUi((s) => s.setFunctioning)
   const [q, setQ] = useState('')
   const [chessIds, setChessIds] = useState<string[]>([])
   const [menu, setMenu] = useState(false)
