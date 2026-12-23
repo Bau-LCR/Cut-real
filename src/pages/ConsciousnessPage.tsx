@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sidebar } from '../components/Sidebar'
-import { Settings } from '../components/Settings'
-import { FunctioningCenter } from '../components/FunctioningCenter'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../store/auth'
 import { useChat } from '../store/chat'
@@ -31,7 +29,7 @@ function parseJson(text:string):any {
 }
 export function ConsciousnessPage(){
  const me=useAuth(s=>s.me)
- const {settingsOpen,functioningOpen,setSidebar}=useUi()
+ const {setSidebar}=useUi()
  const models=useChat(s=>s.models),modelId=useChat(s=>s.modelId)
  const [entries,setEntries]=useState<Entry[]>([])
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[reflecting,setReflecting]=useState(false)
