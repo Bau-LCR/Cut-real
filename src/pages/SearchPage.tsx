@@ -192,7 +192,7 @@ export function SearchPage() {
         'URL: ' + page.url,
         'Contenido visible de la página:',
         page.text.slice(0, 10000),
-      ].join('\\n\\n')
+      ].join('\n\n')
       sessionStorage.setItem('cutreal.pendingPrompt', prompt)
       nav('/')
     } catch (cause) {
