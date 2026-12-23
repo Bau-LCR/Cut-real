@@ -152,7 +152,7 @@ async function openverseImageSearch(query: string, page = 0, signal?: AbortSigna
     return [{
       url,
       pageUrl: typeof item?.foreign_landing_url === 'string' ? item.foreign_landing_url : (typeof item?.detail_url === 'string' ? item.detail_url : ''),
-      description: String(item?.title || item?.creator || 'Imagen de Openverse').slice(0, 240),
+      description: [item?.title, item?.creator, item?.license].filter(Boolean).join(' · ') || 'Imagen de Openverse',
     }]
   })
   const total = Number(payload.result_count ?? 0)
@@ -308,12 +308,12 @@ export async function videoSearch(query: string, signal?: AbortSignal, page = 0)
     for (const item of lookup.value.results) {
       try {
         const url = new URL(item.url)
-        const host = url.hostname.toLowerCase().replace(/^www\\./, '')
+        const host = url.hostname.toLowerCase().replace(/^www\./, '')
         const youtube = host === 'youtu.be' || host.endsWith('youtube.com')
-        const vimeo = host.endsWith('vimeo.com') && /^\\/\\d+(?:\\/|$)/.test(url.pathname)
+        const vimeo = host.endsWith('vimeo.com') && /^\/\d+(?:\/|$)/.test(url.pathname)
         const dailymotion = host.endsWith('dailymotion.com') && url.pathname.startsWith('/video/')
         if (!youtube && !vimeo && !dailymotion) continue
-        if (youtube && !url.searchParams.has('v') && !/^\\/(?:shorts|live|embed)\\//.test(url.pathname) && host !== 'youtu.be') continue
+        if (youtube && !url.searchParams.has('v') && !/^\/(?:shorts|live|embed)\//.test(url.pathname) && host !== 'youtu.be') continue
         indexedVideos.push({ url: item.url, title: item.title, description: item.snippet, thumbnail: '', source: host })
       } catch { /* ignora enlaces que no sean URLs HTTP(S) */ }
     }
