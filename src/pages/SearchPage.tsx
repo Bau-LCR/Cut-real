@@ -42,7 +42,7 @@ function videoEmbedUrl(value: string): string {
     }
     if (host.endsWith('vimeo.com')) {
       const id = url.pathname.split('/').filter(Boolean).pop()
-      if (id && /^\\d+$/.test(id)) return 'https://player.vimeo.com/video/' + id
+      if (id && /^\d+$/.test(id)) return 'https://player.vimeo.com/video/' + id
     }
     if (host === 'archive.org' && url.pathname.startsWith('/details/')) return 'https://archive.org/embed/' + encodeURIComponent(url.pathname.split('/')[2] || '')
     return value
