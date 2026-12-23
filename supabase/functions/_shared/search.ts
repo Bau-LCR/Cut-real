@@ -13,8 +13,8 @@ export async function webSearch(query: string, signal?: AbortSignal, language: '
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
   if (!q) return []
-  const isKnownSite = /^(youtube|google|wikipedia|github|reddit|twitch|instagram|facebook|x|twitter|tiktok)(\\.com)?$/i.test(q)
-  const searchQuery = isKnownSite ? q.replace(/\\.com$/i, '') + ' official website' : q
+  const isKnownSite = /^(youtube|google|wikipedia|github|reddit|twitch|instagram|facebook|x|twitter|tiktok)(\.com)?$/i.test(q)
+  const searchQuery = isKnownSite ? q.replace(/\.com$/i, '') + ' official website' : q
   let results: SearchResult[] = []
   if (provider === 'brave') {
     const params = new URLSearchParams({ q: searchQuery, count: '10', country: 'AR', search_lang: language, safesearch: 'strict', spellcheck: '1' })
@@ -51,12 +51,12 @@ export async function webSearch(query: string, signal?: AbortSignal, language: '
       if (url.protocol !== 'https:' || !item.title.trim() || seen.has(url.hostname + url.pathname)) return false
       seen.add(url.hostname + url.pathname)
       // Evita que una búsqueda configurada en español/inglés se llene de resultados CJK por errores del proveedor.
-      if (/[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/.test(item.title + ' ' + item.snippet)) return false
+      if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(item.title + ' ' + item.snippet)) return false
       return true
     } catch { return false }
   }).slice(0, 10)
 
-  if (/^youtube(\\.com)?$/i.test(q)) {
+  if (/^youtube(\.com)?$/i.test(q)) {
     const official: SearchResult = { title: 'YouTube — videos, canales y música', url: 'https://www.youtube.com/', snippet: 'Sitio oficial de YouTube. Explorá videos, canales y contenido.' }
     return [official, ...clean.filter((item) => new URL(item.url).hostname.endsWith('youtube.com'))].slice(0, 10)
   }
