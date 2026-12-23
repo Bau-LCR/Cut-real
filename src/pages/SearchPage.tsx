@@ -89,6 +89,7 @@ export function SearchPage() {
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
+  const pageNumbers = Array.from({ length: 5 }, (_, i) => Math.min(9, Math.max(0, page - 2) + i)).filter((value, index, array) => array.indexOf(value) === index && (value <= page || hasMore))
 
   useEffect(() => {
     try {
@@ -137,6 +138,12 @@ export function SearchPage() {
       setError(data.description || 'No se pudo cargar esta página en Chromium.')
       void bridge.close()
     })
+    const unsubscribeBlocked = (bridge as any).onBlockedNavigation?.((data: { reason?: string }) => {
+      if (!active) return
+      setDownloadNotice(data.reason === 'popup'
+        ? 'Qt Real bloqueó una ventana emergente para evitar redirecciones engañosas.'
+        : 'Qt Real bloqueó una redirección que parecía sospechosa.')
+    }) ?? (() => {})
     const unsubscribeDownload = bridge.onDownload((data) => {
       if (!active) return
       setDownloadNotice(data.state === 'completed'
@@ -157,6 +164,7 @@ export function SearchPage() {
       window.removeEventListener('scroll', updateBounds, true)
       unsubscribeNavigation()
       unsubscribeError()
+      unsubscribeBlocked()
       unsubscribeDownload()
       void bridge.close()
       lastNativeUrlRef.current = ''
