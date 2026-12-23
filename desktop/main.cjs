@@ -130,7 +130,7 @@ function createBrowserView(bounds) {
       const target = new URL(url)
       const host = target.hostname.toLowerCase()
       const hasCredentials = Boolean(target.username || target.password)
-      const ipHost = /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host) || host.startsWith('[')
+      const ipHost = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')
       const knownAdHost = isTrackerRequest(url)
       const deceptiveHost = host.startsWith('xn--') || host.includes('.xn--')
       if (hasCredentials || ipHost || deceptiveHost || knownAdHost) {
