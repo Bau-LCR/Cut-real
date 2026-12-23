@@ -4,6 +4,7 @@ const path = require('node:path')
 const APP_URL = process.env.CUTREAL_APP_URL || 'https://bau-lcr.github.io/Cut-real/'
 const APP_ORIGIN = new URL(APP_URL).origin
 const DEV_ORIGINS = new Set([APP_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173'])
+const AUTH_HOSTS = new Set(['vdgfrrdseqimbelgzsek.supabase.co', 'accounts.google.com', 'google.com', 'www.google.com', 'oauth2.googleapis.com'])
 const TRACKER_HOSTS = [
   'doubleclick.net', 'googlesyndication.com', 'google-analytics.com',
   'googletagmanager.com', 'connect.facebook.net', 'analytics.tiktok.com',
@@ -19,6 +20,9 @@ let blockingEnabled = true
 
 function isHttpUrl(value) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol) } catch { return false }
+}
+function isTrustedAppNavigation(value) {
+  try { const url = new URL(value); return DEV_ORIGINS.has(url.origin) || AUTH_HOSTS.has(url.hostname.toLowerCase()) } catch { return false }
 }
 function assertTrustedSender(event) {
   const frameUrl = event.senderFrame?.url || ''
@@ -62,10 +66,10 @@ function installNetworkFilters(ses) {
       return
     }
     item.setSavePath(result.filePath)
-    item.resume()
     item.once('done', (_event, state) => {
       mainWindow?.webContents.send('browser:download', { state, filename: item.getFilename(), path: result.filePath })
     })
+    item.resume()
   })
 }
 function getBrowserSession() {
@@ -152,9 +156,7 @@ function createMainWindow() {
     return { action: 'deny' }
   })
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    let origin = ''
-    try { origin = new URL(url).origin } catch {}
-    if (!DEV_ORIGINS.has(origin)) {
+    if (!isTrustedAppNavigation(url)) {
       event.preventDefault()
       if (isHttpUrl(url)) shell.openExternal(url)
     }
