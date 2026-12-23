@@ -181,7 +181,16 @@ export function SearchPage() {
     try {
       // Esta función consulta únicamente el proveedor web; no llama a ningún modelo de lenguaje.
       const { data, error: invokeError } = await supabase.functions.invoke('search', { body: { query: term, mode, page: nextPage } })
-      if (invokeError) throw invokeError
+      if (invokeError) {
+        let message = invokeError.message || 'No se pudo completar la búsqueda.'
+        const context = (invokeError as any).context
+        if (context instanceof Response) {
+          const payload = await context.clone().json().catch(() => null)
+          if (typeof payload?.message === 'string') message = payload.message
+          else if (payload?.error === 'video_search_not_configured') message = 'La búsqueda de videos no está disponible en este momento. Probá de nuevo más tarde.'
+        }
+        throw new Error(message)
+      }
       if (!Array.isArray(data?.results)) throw new Error('El servidor devolvió una respuesta de búsqueda inválida.')
       if (mode === 'images') setImages(data.results.filter((item: ImageResult) => item && !!safeUrl(item.url)))
       else if (mode === 'videos') setVideos(data.results.filter((item: VideoResult) => item && typeof item.title === 'string' && !!safeUrl(item.url)))
@@ -189,7 +198,7 @@ export function SearchPage() {
         const safeResults = data.results.filter((item: Result) => item && typeof item.title === 'string' && !!safeUrl(item.url) && typeof item.snippet === 'string')
         setResults(safeResults)
       }
-      setHasMore(!!data.hasMore)
+      setHasMore(Boolean(data.hasMore) && nextPage < 9)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo completar la búsqueda.')
     } finally { setLoading(false) }
@@ -326,7 +335,11 @@ export function SearchPage() {
             })}
           </div>
         ) : !submitted ? <div className="search-welcome"><div className="search-orb">⌕</div><h2>¿Qué estás buscando?</h2><p>Explorá páginas, imágenes y vídeos.</p><div className="search-suggestions"><span>Web</span><span>Imágenes</span><span>Vídeos</span></div></div> : null}
-        {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados"><button className="btn sm" disabled={page === 0} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Anterior</button><span>Página {page + 1}</span><button className="btn sm" disabled={!hasMore} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button></nav>}
+        {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados">
+          <button className="btn sm" type="button" disabled={page === 0 || loading} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Página anterior</button>
+          <span><b>Página {page + 1}</b><small>{searchMode === 'web' ? results.length : searchMode === 'images' ? images.length : videos.length} resultados en esta página</small></span>
+          <button className="btn sm primary" type="button" disabled={!hasMore || loading} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Más resultados →</button>
+        </nav>}
         <footer className="search-footer">Las búsquedas se realizan desde el servidor de Cut-real, sin enviar tu IP directamente al índice. Los sitios abiertos en esta vista pueden recibir tu IP y aplicar sus propias cookies o rastreadores. El historial se guarda localmente y podés borrarlo cuando quieras.</footer>
       </main>
     </div>
