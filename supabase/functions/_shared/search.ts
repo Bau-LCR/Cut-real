@@ -22,7 +22,8 @@ export async function webSearch(query: string, signal?: AbortSignal): Promise<Se
     const j = await r.json()
     return (j.results ?? []).slice(0, 5).map((x: any) => ({ title: String(x.title ?? x.url), url: String(x.url), snippet: String(x.content ?? '').slice(0, 600) }))
   }
-  const r = await fetch(`https://api.search.brave.com/res/v1/web/search?count=5&q=${encodeURIComponent(q)}`, {
+  const params = new URLSearchParams({ q, count: '5', country: 'AR', search_lang: 'es', safesearch: 'strict' })
+  const r = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
     signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
   })
   if (!r.ok) throw new Error(`search_http_${r.status}`)
