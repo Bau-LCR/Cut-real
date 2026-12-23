@@ -48,8 +48,8 @@ function installNetworkFilters(ses) {
   })
   ses.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false))
   ses.setPermissionCheckHandler(() => false)
-  ses.on('will-download', async (event, item) => {
-    event.preventDefault()
+  ses.on('will-download', async (_event, item) => {
+    item.pause()
     const suggested = item.getFilename()
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Guardar archivo',
@@ -62,6 +62,7 @@ function installNetworkFilters(ses) {
       return
     }
     item.setSavePath(result.filePath)
+    item.resume()
     item.once('done', (_event, state) => {
       mainWindow?.webContents.send('browser:download', { state, filename: item.getFilename(), path: result.filePath })
     })
@@ -204,6 +205,16 @@ ipcMain.handle('browser:reload', (event) => {
   assertTrustedSender(event)
   browserView?.webContents.reload()
   return { ok: true }
+})
+ipcMain.handle('browser:get-page-content', async (event) => {
+  assertTrustedSender(event)
+  if (!browserView || browserView.webContents.isDestroyed()) throw new Error('No hay una página abierta.')
+  const page = await browserView.webContents.executeJavaScript(`({
+    url: location.href,
+    title: document.title,
+    text: (document.body?.innerText || '').slice(0, 16000)
+  })`, true)
+  return { url: String(page.url || currentUrl), title: String(page.title || ''), text: String(page.text || '') }
 })
 ipcMain.handle('browser:set-blocking', (event, enabled) => {
   assertTrustedSender(event)
