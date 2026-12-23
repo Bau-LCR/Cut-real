@@ -84,12 +84,12 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
     } catch { return false }
   }).slice(0, 20)
 
-  const wantsDefinitions = /\\b(que es|qué es|definicion|definición|significado|meaning|definition)\\b/i.test(q)
-  const terms = q.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/[^a-z0-9]+/).filter(term => term.length > 1)
+  const wantsDefinitions = /\b(que es|qué es|definicion|definición|significado|meaning|definition)\b/i.test(q)
+  const terms = q.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(term => term.length > 1)
   const ranked = clean.map((item, index) => {
-    const title = item.title.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    const snippet = item.snippet.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    const host = new URL(item.url).hostname.toLowerCase().replace(/^www\\./, '')
+    const title = item.title.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const snippet = item.snippet.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const host = new URL(item.url).hostname.toLowerCase().replace(/^www\./, '')
     let score = 0
     if (title.includes(q.toLocaleLowerCase())) score += 12
     for (const term of terms) {
@@ -97,8 +97,8 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
       if (host.includes(term)) score += 5
       if (snippet.includes(term)) score += 1
     }
-    if (!wantsDefinitions && /(^|\\.)((es\\.)?wikipedia\\.org|wiktionary\\.org|dictionary\\.com|thefreedictionary\\.com)$/.test(host)) score -= 5
-    if (!wantsDefinitions && /\\b(definicion|definition|meaning|que es|qué es)\\b/i.test(item.title + ' ' + item.snippet)) score -= 3
+    if (!wantsDefinitions && /(^|\.)((es\.)?wikipedia\.org|wiktionary\.org|dictionary\.com|thefreedictionary\.com)$/.test(host)) score -= 5
+    if (!wantsDefinitions && /\b(definicion|definition|meaning|que es|qué es)\b/i.test(item.title + ' ' + item.snippet)) score -= 3
     return { item, score, index }
   }).sort((a, b) => b.score - a.score || a.index - b.index).map(entry => entry.item)
   clean.splice(0, clean.length, ...ranked.slice(0, 20))
