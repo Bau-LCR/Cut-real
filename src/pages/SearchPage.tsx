@@ -59,8 +59,12 @@ export function SearchPage() {
   const lastNativeUrlRef = useRef('')
   const [desktopCanGoBack, setDesktopCanGoBack] = useState(false)
   const [desktopCanGoForward, setDesktopCanGoForward] = useState(false)
-  const [blockingEnabled, setBlockingEnabled] = useState(true)
-  const [privateMode, setPrivateMode] = useState(true)
+  const [blockingEnabled, setBlockingEnabled] = useState(() => {
+    try { const prefs = JSON.parse(localStorage.getItem('cutreal-security-preferences-v1') || '{}'); return typeof prefs.blockingEnabled === 'boolean' ? prefs.blockingEnabled : true } catch { return true }
+  })
+  const [privateMode, setPrivateMode] = useState(() => {
+    try { const prefs = JSON.parse(localStorage.getItem('cutreal-security-preferences-v1') || '{}'); return typeof prefs.privateMode === 'boolean' ? prefs.privateMode : true } catch { return true }
+  })
   const [securityPanelOpen, setSecurityPanelOpen] = useState(false)
   const [downloadNotice, setDownloadNotice] = useState('')
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
@@ -70,15 +74,13 @@ export function SearchPage() {
 
   useEffect(() => {
     try { const saved = localStorage.getItem('cut-real-search-history-v1'); if (saved) setVisitHistory(JSON.parse(saved).slice(0, 300)) } catch { localStorage.removeItem('cut-real-search-history-v1') }
-    try {
-      const prefs = JSON.parse(localStorage.getItem('cutreal-security-preferences-v1') || '{}')
-      if (typeof prefs.blockingEnabled === 'boolean') setBlockingEnabled(prefs.blockingEnabled)
-      if (typeof prefs.privateMode === 'boolean') setPrivateMode(prefs.privateMode)
-    } catch { localStorage.removeItem('cutreal-security-preferences-v1') }
   }, [])
   useEffect(() => {
     try { localStorage.setItem('cutreal-security-preferences-v1', JSON.stringify({ blockingEnabled, privateMode })) } catch { /* preferencias locales no disponibles */ }
-    if (isDesktop) void window.cutRealDesktop?.setBlocking(blockingEnabled)
+    if (isDesktop) {
+      void window.cutRealDesktop?.setBlocking(blockingEnabled)
+      void window.cutRealDesktop?.setPrivateMode(privateMode)
+    }
   }, [blockingEnabled, privateMode, isDesktop])
   useEffect(() => { try { localStorage.setItem('cut-real-search-history-v1', JSON.stringify(visitHistory.slice(0, 300))) } catch { /* almacenamiento del navegador no disponible */ } }, [visitHistory])
   function recordVisit(record: Omit<VisitRecord, 'visitedAt'>) {
