@@ -12,7 +12,7 @@
 - Las notas se guardan como registros de categoría `custom`, con título, contenido, fecha y usuario de origen.
 - Las claves API y privadas se guardan como secretos del servidor; no se escriben en el frontend ni en el repositorio.
 
-La conexión actual permite enviar notas desde el panel administrativo. **No sincroniza automáticamente todas las conversaciones ni adjunta archivos todavía.**
+Cuando una persona concede explícitamente `records:read` y `records:write`, Q Real puede guardar cada intercambio completado como conocimiento conversacional en Memory Task y recuperar registros relevantes para nuevas consultas. La sincronización se hace bajo la identidad externa de esa cuenta, no mezcla los recuerdos de distintos usuarios y omite contenido que parezca contener datos personales sensibles. El historial y los mensajes necesarios para que la aplicación funcione siguen conservándose en Supabase; Memory Task pasa a ser el almacén externo de conocimiento reutilizable entre conversaciones. Los archivos adjuntos no se sincronizan automáticamente.
 
 ## 1. Aplicar la actualización de Cut-real
 
@@ -81,8 +81,8 @@ Reemplazá los valores de ejemplo directamente en tu terminal o en el panel de s
 
 ## Permisos y límites
 
-- La API key de Memory Task necesita `records:write`; la prueba usa escritura y eliminación.
+- La API key de Memory Task necesita `records:read` y `records:write`; la prueba usa escritura y eliminación. La lectura se usa para recuperar conocimiento relevante.
 - Cada registro admite hasta 256 KiB. El panel limita el texto a 20.000 caracteres.
 - El identificador externo se firma en el backend de Cut-real; no se acepta un ID de usuario libre enviado por el navegador.
 - Si `service-api` no está desplegada o las migraciones no se aplicaron, la prueba fallará aunque los secretos estén completos.
-- La conexión es de escritura manual desde el panel administrativo. No hay sincronización automática de chats ni carga de archivos en esta primera versión.
+- La sincronización automática solo funciona para usuarios que hayan autorizado ambos permisos y cuando los cuatro secretos estén configurados. Si no hay autorización o la integración no está disponible, Q Real conserva el historial normal, pero no afirma que el conocimiento se haya sincronizado. Los archivos adjuntos no se envían a Memory Task.
