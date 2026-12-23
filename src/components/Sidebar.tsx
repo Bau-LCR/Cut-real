@@ -77,6 +77,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
         <div className="side-actions">
           <button className="btn" onClick={() => { nav('/'); close() }}><Plus className="sm" />Nueva conversación</button>
           <button className="btn" onClick={() => { nav('/calls'); close() }}><span className="studio-nav-icon" aria-hidden="true">◷</span>Registro de llamadas</button>
+          <button className="btn" onClick={() => { nav('/search'); close() }}><Search className="sm" />Buscador web</button>
           <button className="btn" onClick={() => { nav('/studio'); close() }}><span className="studio-nav-icon" aria-hidden="true">{'</>'}</span>Programación</button>
           {me.role === "owner" && <button className="btn" onClick={() => { nav("/consciousness"); close() }} title="Conciencia privada"><span className="studio-nav-icon">✧</span><span>Conciencia</span></button>}
           <button className="btn" onClick={() => { setFunctioning(true); close() }}><span className="studio-nav-icon" aria-hidden="true">◉</span>Funcionamiento</button>
