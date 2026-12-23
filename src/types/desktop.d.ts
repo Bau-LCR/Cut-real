@@ -11,6 +11,7 @@ declare global {
       back(): Promise<{ ok: boolean }>
       forward(): Promise<{ ok: boolean }>
       reload(): Promise<{ ok: boolean }>
+      getPageContent(): Promise<{ url: string; title: string; text: string }>
       setBlocking(enabled: boolean): Promise<{ enabled: boolean }>
       setPrivateMode(enabled: boolean): Promise<{ enabled: boolean }>
       clearData(): Promise<{ ok: boolean }>
