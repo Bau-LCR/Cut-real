@@ -8,27 +8,59 @@ export function searchProvider(): 'tavily' | 'brave' | null {
   return null
 }
 
-export async function webSearch(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
-  const p = searchProvider()
-  if (!p) throw new Error('search_not_configured')
-  const q = query.slice(0, 400)
-  if (p === 'tavily') {
-    const r = await fetch('https://api.tavily.com/search', {
+export async function webSearch(query: string, signal?: AbortSignal, language: 'es' | 'en' = 'es'): Promise<SearchResult[]> {
+  const provider = searchProvider()
+  if (!provider) throw new Error('search_not_configured')
+  const q = query.trim().slice(0, 400)
+  if (!q) return []
+  const isKnownSite = /^(youtube|google|wikipedia|github|reddit|twitch|instagram|facebook|x|twitter|tiktok)(\\.com)?$/i.test(q)
+  const searchQuery = isKnownSite ? q.replace(/\\.com$/i, '') + ' official website' : q
+  let results: SearchResult[] = []
+  if (provider === 'brave') {
+    const params = new URLSearchParams({ q: searchQuery, count: '10', country: 'AR', search_lang: language, safesearch: 'strict', spellcheck: '1' })
+    const response = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
+      signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
+    })
+    if (!response.ok) throw new Error(`search_http_${response.status}`)
+    const payload = await response.json()
+    results = (payload.web?.results ?? []).slice(0, 10).map((item: any) => ({
+      title: String(item.title ?? item.url ?? 'Resultado'),
+      url: String(item.url ?? ''),
+      snippet: String(item.description ?? '').replace(/<[^>]+>/g, '').slice(0, 600),
+    }))
+  } else {
+    const languageHint = language === 'es' ? ' Priorizar páginas en español; aceptar inglés si es una fuente oficial o muy relevante.' : ' Prefer English-language pages; accept Spanish only when especially relevant.'
+    const response = await fetch('https://api.tavily.com/search', {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('TAVILY_API_KEY')}` },
-      body: JSON.stringify({ query: q, max_results: 5, search_depth: 'basic' }),
+      body: JSON.stringify({ query: searchQuery + languageHint, max_results: 10, search_depth: 'advanced', topic: 'general', include_answer: false }),
     })
-    if (!r.ok) throw new Error(`search_http_${r.status}`)
-    const j = await r.json()
-    return (j.results ?? []).slice(0, 5).map((x: any) => ({ title: String(x.title ?? x.url), url: String(x.url), snippet: String(x.content ?? '').slice(0, 600) }))
+    if (!response.ok) throw new Error(`search_http_${response.status}`)
+    const payload = await response.json()
+    results = (payload.results ?? []).slice(0, 10).map((item: any) => ({
+      title: String(item.title ?? item.url ?? 'Resultado'),
+      url: String(item.url ?? ''),
+      snippet: String(item.content ?? '').slice(0, 600),
+    }))
   }
-  const params = new URLSearchParams({ q, count: '5', country: 'AR', search_lang: 'es', safesearch: 'strict' })
-  const r = await fetch('https://api.search.brave.com/res/v1/web/search?' + params.toString(), {
-    signal, headers: { Accept: 'application/json', 'X-Subscription-Token': Deno.env.get('BRAVE_API_KEY')! },
-  })
-  if (!r.ok) throw new Error(`search_http_${r.status}`)
-  const j = await r.json()
-  return (j.web?.results ?? []).slice(0, 5).map((x: any) => ({ title: String(x.title), url: String(x.url), snippet: String(x.description ?? '').replace(/<[^>]+>/g, '').slice(0, 600) }))
+
+  const seen = new Set<string>()
+  const clean = results.filter((item) => {
+    try {
+      const url = new URL(item.url)
+      if (url.protocol !== 'https:' || !item.title.trim() || seen.has(url.hostname + url.pathname)) return false
+      seen.add(url.hostname + url.pathname)
+      // Evita que una búsqueda configurada en español/inglés se llene de resultados CJK por errores del proveedor.
+      if (language === 'es' && /[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/.test(item.title + ' ' + item.snippet)) return false
+      return true
+    } catch { return false }
+  }).slice(0, 10)
+
+  if (/^youtube(\\.com)?$/i.test(q)) {
+    const official: SearchResult = { title: 'YouTube — videos, canales y música', url: 'https://www.youtube.com/', snippet: 'Sitio oficial de YouTube. Explorá videos, canales y contenido.' }
+    return [official, ...clean.filter((item) => new URL(item.url).hostname.endsWith('youtube.com'))].slice(0, 10)
+  }
+  return clean
 }
 
 export interface SearchImageResult { url: string; pageUrl: string; description: string }
