@@ -592,12 +592,12 @@ async function loadMemoryTaskKnowledge(ctx: AuthContext, query: string): Promise
   try {
     const response = await callMemoryTask(ctx.userId, 'list', { limit: 100 })
     const records = Array.isArray(response?.records) ? response.records : []
-    const terms = [...new Set(query.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2))]
+    const terms = [...new Set(query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2))]
     const ranked = records.map((record: any) => {
       const data = record?.data && typeof record.data === 'object' ? record.data : record
       const title = String(data?.title ?? record?.key ?? '').slice(0, 160)
       const content = String(data?.content ?? data?.text ?? '').slice(0, 5000)
-      const haystack = (title + ' ' + content).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+      const haystack = (title + ' ' + content).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? 1 : 0), 0)
       return { title, content, score }
     }).filter((item: any) => item.score > 0 && item.content).sort((a: any, b: any) => b.score - a.score).slice(0, 6)
@@ -614,16 +614,16 @@ async function persistKnowledgeToMemoryTask(
   ctx: AuthContext, conversationId: string, question: string, answer: string, messageId: string, sources: SearchResult[],
 ): Promise<void> {
   if (!question.trim() || !answer.trim() || !(await memoryTaskAuthorized(ctx, 'records:write'))) return
-  const combined = question + '\\n' + answer
-  if (/\\b(password|contraseña|clave privada|api key|token secreto|secret key|cvv|tarjeta de credito|tarjeta de débito|dni|pasaporte|cbu|alias bancario)\\b/i.test(combined)
-    || /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i.test(combined)) return
-  const content = ('Pregunta: ' + question.slice(0, 5000) + '\\n\\nRespuesta de Q Real AI: ' + answer.slice(0, 12000)).slice(0, 20000)
+  const combined = question + '\n' + answer
+  if (/\b(password|contraseña|clave privada|api key|token secreto|secret key|cvv|tarjeta de credito|tarjeta de débito|dni|pasaporte|cbu|alias bancario)\b/i.test(combined)
+    || /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)) return
+  const content = ('Pregunta: ' + question.slice(0, 5000) + '\n\nRespuesta de Q Real AI: ' + answer.slice(0, 12000)).slice(0, 20000)
   const evidence = sources.slice(0, 5).map((source) => ({ title: source.title.slice(0, 180), url: source.url, snippet: source.snippet.slice(0, 500) }))
   await callMemoryTask(ctx.userId, 'put', {
     key: 'qreal-knowledge-' + messageId,
     category: 'chat',
     data: {
-      title: question.replace(/\\s+/g, ' ').slice(0, 140),
+      title: question.replace(/\s+/g, ' ').slice(0, 140),
       content,
       source: 'Q Real AI · conocimiento conversacional',
       type: 'conversation_knowledge',
