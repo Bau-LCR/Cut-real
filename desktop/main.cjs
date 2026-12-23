@@ -117,11 +117,27 @@ function createBrowserView(bounds) {
   // Hide Electron's product token to improve compatibility with sites that reject embedded Chromium user agents.
   contents.setUserAgent(contents.getUserAgent().replace(/\sElectron\/[\d.]+/gi, ''))
   contents.setWindowOpenHandler(({ url }) => {
-    if (isHttpUrl(url)) contents.loadURL(url).catch(() => {})
+    // Las ventanas emergentes no navegan automáticamente: evita pop-under y cadenas de anuncios.
+    mainWindow?.webContents.send('browser:blocked-navigation', { url, reason: 'popup' })
     return { action: 'deny' }
   })
   contents.on('will-navigate', (event, url) => {
     if (!isHttpUrl(url)) event.preventDefault()
+  })
+  contents.on('will-redirect', (event, url, _isInPlace, isMainFrame) => {
+    if (!isMainFrame) return
+    try {
+      const target = new URL(url)
+      const host = target.hostname.toLowerCase()
+      const hasCredentials = Boolean(target.username || target.password)
+      const ipHost = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')
+      const knownAdHost = isTrackerRequest(url)
+      const deceptiveHost = host.startsWith('xn--') || host.includes('.xn--')
+      if (hasCredentials || ipHost || deceptiveHost || knownAdHost) {
+        event.preventDefault()
+        mainWindow?.webContents.send('browser:blocked-navigation', { url, reason: 'suspicious-redirect' })
+      }
+    } catch { event.preventDefault() }
   })
   contents.on('did-navigate', emitNavigation)
   contents.on('did-navigate-in-page', emitNavigation)

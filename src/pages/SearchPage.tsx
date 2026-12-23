@@ -30,6 +30,24 @@ function embeddedUrl(value: string): string {
     return value
   } catch { return value }
 }
+function videoEmbedUrl(value: string): string {
+  try {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase()
+    if (host === 'youtu.be') return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(url.pathname.slice(1))
+    if (host.endsWith('youtube.com')) {
+      const id = url.searchParams.get('v')
+      if (id) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id)
+      if (url.pathname.startsWith('/embed/')) return value
+    }
+    if (host.endsWith('vimeo.com')) {
+      const id = url.pathname.split('/').filter(Boolean).pop()
+      if (id && /^\d+$/.test(id)) return 'https://player.vimeo.com/video/' + id
+    }
+    if (host === 'archive.org' && url.pathname.startsWith('/details/')) return 'https://archive.org/embed/' + encodeURIComponent(url.pathname.split('/')[2] || '')
+    return value
+  } catch { return value }
+}
 
 export function SearchPage() {
   const nav = useNavigate()
@@ -62,12 +80,16 @@ export function SearchPage() {
   const [blockingEnabled, setBlockingEnabled] = useState(true)
   const [privateMode, setPrivateMode] = useState(true)
   const [securityMode, setSecurityMode] = useState(() => { try { return localStorage.getItem('cutreal-security-mode-v1') !== 'false' } catch { return true } })
-  const [showSecurity, setShowSecurity] = useState(true)
+  const [showSecurity, setShowSecurity] = useState(false)
+  const [activeImage, setActiveImage] = useState<ImageResult | null>(null)
+  const [activeVideo, setActiveVideo] = useState<VideoResult | null>(null)
+  const [mediaZoom, setMediaZoom] = useState(1)
   const [downloadNotice, setDownloadNotice] = useState('')
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
+  const pageNumbers = Array.from({ length: 5 }, (_, i) => Math.min(9, Math.max(0, page - 2) + i)).filter((value, index, array) => array.indexOf(value) === index && (value <= page || hasMore))
 
   useEffect(() => {
     try {
@@ -116,6 +138,12 @@ export function SearchPage() {
       setError(data.description || 'No se pudo cargar esta página en Chromium.')
       void bridge.close()
     })
+    const unsubscribeBlocked = (bridge as any).onBlockedNavigation?.((data: { reason?: string }) => {
+      if (!active) return
+      setDownloadNotice(data.reason === 'popup'
+        ? 'Qt Real bloqueó una ventana emergente para evitar redirecciones engañosas.'
+        : 'Qt Real bloqueó una redirección que parecía sospechosa.')
+    }) ?? (() => {})
     const unsubscribeDownload = bridge.onDownload((data) => {
       if (!active) return
       setDownloadNotice(data.state === 'completed'
@@ -136,6 +164,7 @@ export function SearchPage() {
       window.removeEventListener('scroll', updateBounds, true)
       unsubscribeNavigation()
       unsubscribeError()
+      unsubscribeBlocked()
       unsubscribeDownload()
       void bridge.close()
       lastNativeUrlRef.current = ''
@@ -267,10 +296,13 @@ export function SearchPage() {
           <button className={'btn search-mic' + (recording ? ' recording' : '')} type="button" onClick={() => void toggleVoiceSearch()} disabled={transcribing} aria-label={recording ? 'Detener dictado' : 'Buscar por voz'} title={recording ? 'Detener dictado' : 'Buscar por voz'}>{recording ? '■' : '🎙'}</button>
           <button className="btn primary" type="submit" disabled={!canSearch}>{loading ? 'Buscando…' : 'Buscar'}</button>
         </form>
-        <section className={'security-center' + (securityMode ? ' enabled' : '')} aria-label="Centro de seguridad">
+        <section className={'security-center ' + (securityMode ? 'enabled ' : '') + (showSecurity ? 'expanded' : 'compact')} aria-label="Centro de seguridad">
           <div className="security-center-head">
             <div><span className="security-eyebrow">CUT-REAL PROTECT</span><h2>Modo Seguridad</h2><p>Protección del navegador y privacidad persistente.</p></div>
-            <button type="button" className={'btn ' + (securityMode ? 'primary' : '')} aria-pressed={securityMode} onClick={() => setSecurityMode(v => !v)}>{securityMode ? '● Activado' : '○ Desactivado'}</button>
+            <div className="security-center-actions">
+              <button className="security-details-toggle" type="button" aria-expanded={showSecurity} onClick={() => setShowSecurity(v => !v)}>{showSecurity ? 'Ocultar detalles' : 'Mostrar seguridad'}</button>
+              <button type="button" className={'btn sm ' + (securityMode ? 'primary' : '')} aria-pressed={securityMode} onClick={() => setSecurityMode(v => !v)}>{securityMode ? '● Activado' : '○ Desactivado'}</button>
+            </div>
           </div>
           {showSecurity && <div className="security-center-grid">
             <article><span className="security-state">{!securityMode ? 'INACTIVO' : isDesktop ? 'ACTIVO' : 'SOLO PREFERENCIA'}</span><b>Bloqueo de anuncios y rastreadores</b><small>Filtro de dominios conocidos en Chromium. No bloquea el 100% de anuncios ni todos los rastreadores.</small></article>
@@ -278,8 +310,7 @@ export function SearchPage() {
             <article><span className="security-state pending">REQUIERE CONFIGURACIÓN</span><b>VPN WireGuard</b><small>No hay servidor VPN conectado. Para cambiar la IP pública hace falta una configuración WireGuard válida de un proveedor o servidor propio.</small></article>
             <article><span className="security-state pending">NO VERIFICADO</span><b>Protección contra fugas</b><small>DNS, IPv6 y WebRTC no están protegidos ni verificados como túnel completo. No se muestra una IP falsa.</small></article>
           </div>}
-          <button className="security-details-toggle" type="button" onClick={() => setShowSecurity(v => !v)}>{showSecurity ? 'Ocultar detalles' : 'Ver detalles de protección'}</button>
-          {!isDesktop && <p className="security-web-note">La web pública solo guarda la preferencia: no puede filtrar solicitudes ni controlar la sesión del navegador del sistema. El bloqueo y el modo privado se aplican en Cut-real Desktop.</p>}
+          {showSecurity && !isDesktop && <p className="security-web-note">La web pública solo guarda la preferencia: no puede filtrar solicitudes ni controlar la sesión del navegador del sistema. El bloqueo y el modo privado se aplican en Cut-real Desktop.</p>}
         </section>
         <nav className="search-mode-tabs" aria-label="Tipo de búsqueda">{(['web','images','videos'] as SearchMode[]).map(mode => <button key={mode} type="button" className={searchMode === mode ? 'active' : ''} onClick={() => { setSearchMode(mode); if (submitted) void runSearchQuery(submitted, mode, 0) }}>{mode === 'web' ? '⌕ Todo' : mode === 'images' ? '▧ Imágenes' : '▷ Vídeos'}</button>)}</nav>
         {showHistory && <section className="search-history-panel"><header><b>Historial de navegación</b><button type="button" className="btn sm danger" onClick={() => { setVisitHistory([]); localStorage.removeItem('cut-real-search-history-v1') }}>Borrar historial</button></header>{visitHistory.length ? visitHistory.map((item, i) => <button type="button" className="search-history-item" key={item.visitedAt + i} onClick={() => { setShowHistory(false); if (item.kind === 'search' && item.query) { setQuery(item.query); void runSearchQuery(item.query, 'web', 0) } else if (item.url) navigateTo(item.url, item.title) }}><span>{item.kind === 'search' ? '⌕' : '↗'}</span><span><b>{item.title}</b><small>{item.url || 'Búsqueda'} · {new Date(item.visitedAt).toLocaleString()}</small></span></button>) : <p className="search-history-empty">Todavía no hay actividad guardada.</p>}</section>}
@@ -317,9 +348,9 @@ export function SearchPage() {
             <p className="search-preview-note">{isDesktop ? 'Chromium integrado con filtro de dominios conocidos. La VPN todavía no está conectada; no se garantiza anonimato ni protección completa contra fugas.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
           </section>
         ) : searchMode === 'images' && images.length > 0 ? (
-          <section className="search-media-grid"><div className="search-media-meta">{images.length} imágenes · página {page + 1}</div>{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
+          <section className="search-media-grid"><div className="search-media-meta">{images.length} imágenes · página {page + 1}</div>{images.map((item, i) => <button key={item.url + i} type="button" className="search-image-card" onClick={() => { setActiveImage(item); setMediaZoom(1) }}><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></button>)}</section>
         ) : searchMode === 'videos' && videos.length > 0 ? (
-          <section className="search-video-list"><div className="search-media-meta">{videos.length} videos · página {page + 1}</div>{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => navigateTo(item.url, item.title)}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
+          <section className="search-video-list"><div className="search-media-meta">{videos.length} videos · página {page + 1}</div>{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => { setActiveVideo(item); setMediaZoom(1) }}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
         ) : results.length > 0 ? (
           <div className="search-results-list search-results-pro">
             <div className="search-result-count"><span>{results.length} resultados</span><span>para <b>{submitted}</b></span></div>
@@ -338,8 +369,27 @@ export function SearchPage() {
         {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados">
           <button className="btn sm" type="button" disabled={page === 0 || loading} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Página anterior</button>
           <span><b>Página {page + 1}</b><small>{searchMode === 'web' ? results.length : searchMode === 'images' ? images.length : videos.length} resultados en esta página</small></span>
-          <button className="btn sm primary" type="button" disabled={!hasMore || loading} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Más resultados →</button>
+          <div className="search-page-number-list">{pageNumbers.map(number => <button key={number} className={'btn sm ' + (number === page ? 'primary' : '')} type="button" disabled={loading || (number > page && !hasMore)} aria-current={number === page ? 'page' : undefined} onClick={() => void runSearchQuery(submitted, searchMode, number)}>{number + 1}</button>)}</div>
+          <button className="btn sm primary" type="button" disabled={!hasMore || loading || page >= 9} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button>
         </nav>}
+        {(activeImage || activeVideo) && <div className="search-media-viewer-backdrop" role="presentation" onClick={() => { setActiveImage(null); setActiveVideo(null); setMediaZoom(1) }}>
+          <section className="search-media-viewer" role="dialog" aria-modal="true" aria-label={activeImage ? 'Visor de imagen' : 'Reproductor de video'} onClick={event => event.stopPropagation()}>
+            <header className="search-media-viewer-toolbar">
+              <b>{activeImage?.description || activeVideo?.title}</b>
+              <div>
+                {activeImage && <><button className="btn sm" type="button" onClick={() => setMediaZoom(z => Math.max(.5, +(z - .25).toFixed(2)))}>−</button><button className="btn sm" type="button" onClick={() => setMediaZoom(z => Math.min(3, +(z + .25).toFixed(2)))}>＋</button></>}
+                <a className="btn sm" href={activeImage?.url || activeVideo?.url} download>Descargar</a>
+                <button className="btn sm" type="button" onClick={() => { const el = document.querySelector('.search-media-viewer-content'); if (el && !document.fullscreenElement) void el.requestFullscreen?.(); else if (document.fullscreenElement) void document.exitFullscreen?.() }}>Pantalla completa</button>
+                <button className="btn sm" type="button" onClick={() => { setActiveImage(null); setActiveVideo(null); setMediaZoom(1) }} aria-label="Cerrar visor">✕</button>
+              </div>
+            </header>
+            <div className="search-media-viewer-content">
+              {activeImage ? <img src={activeImage.url} alt={activeImage.description} style={{ transform: 'scale(' + mediaZoom + ')' }} /> :
+                activeVideo ? <iframe src={videoEmbedUrl(activeVideo.url)} title={activeVideo.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen /> : null}
+            </div>
+            <footer>{activeImage?.pageUrl && <a href={activeImage.pageUrl} target="_blank" rel="noopener noreferrer">Página original de la imagen ↗</a>}{activeVideo?.source && <span>{activeVideo.source}</span>}</footer>
+          </section>
+        </div>}
         <footer className="search-footer">Las búsquedas se realizan desde el servidor de Cut-real, sin enviar tu IP directamente al índice. Los sitios abiertos en esta vista pueden recibir tu IP y aplicar sus propias cookies o rastreadores. El historial se guarda localmente y podés borrarlo cuando quieras.</footer>
       </main>
     </div>

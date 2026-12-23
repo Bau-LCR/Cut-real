@@ -24,6 +24,11 @@ contextBridge.exposeInMainWorld('cutRealDesktop', {
     ipcRenderer.on('browser:load-error', listener)
     return () => ipcRenderer.removeListener('browser:load-error', listener)
   },
+  onBlockedNavigation: (callback) => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('browser:blocked-navigation', listener)
+    return () => ipcRenderer.removeListener('browser:blocked-navigation', listener)
+  },
   onDownload: (callback) => {
     const listener = (_event, data) => callback(data)
     ipcRenderer.on('browser:download', listener)
