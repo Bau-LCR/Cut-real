@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('cutRealDesktop', {
   back: () => ipcRenderer.invoke('browser:back'),
   forward: () => ipcRenderer.invoke('browser:forward'),
   reload: () => ipcRenderer.invoke('browser:reload'),
+  getPageContent: () => ipcRenderer.invoke('browser:get-page-content'),
   setBlocking: (enabled) => ipcRenderer.invoke('browser:set-blocking', enabled),
   setPrivateMode: (enabled) => ipcRenderer.invoke('browser:set-private-mode', enabled),
   clearData: () => ipcRenderer.invoke('browser:clear-data'),
