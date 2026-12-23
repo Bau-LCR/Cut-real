@@ -1,10 +1,14 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Sidebar } from '../components/Sidebar'
 import { MicSession, micErrorMessage, transcribe } from '../voice/recorder'
 
 type Result = { title: string; url: string; snippet: string; source?: string }
+type ImageResult = { url: string; pageUrl: string; description: string }
+type VideoResult = { url: string; title: string; description: string; thumbnail: string; duration?: string; source?: string }
+type VisitRecord = { kind: 'search' | 'page'; title: string; url?: string; query?: string; visitedAt: string }
+type SearchMode = 'web' | 'images' | 'videos'
 function safeUrl(value: string): string | null {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.toString() : null } catch { return null }
 }
@@ -38,13 +42,28 @@ export function SearchPage() {
   const [transcribing, setTranscribing] = useState(false)
   const [frameFailed, setFrameFailed] = useState(false)
   const [address, setAddress] = useState('')
-  const [history, setHistory] = useState<string[]>([])
+  const [navHistory, setNavHistory] = useState<string[]>([])
   const [historyIndex, setHistoryIndex] = useState(-1)
+  const [visitHistory, setVisitHistory] = useState<VisitRecord[]>([])
+  const [showHistory, setShowHistory] = useState(false)
+  const [searchMode, setSearchMode] = useState<SearchMode>('web')
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [images, setImages] = useState<ImageResult[]>([])
+  const [videos, setVideos] = useState<VideoResult[]>([])
   const [frameVersion, setFrameVersion] = useState(0)
   const recorderRef = useRef<{ stop: () => void } | null>(null)
   const micRef = useRef<MicSession | null>(null)
   const selectedUrl = useMemo(() => selected ? safeUrl(selected.url) : null, [selected])
   const canSearch = query.trim().length > 0 && !loading
+
+  useEffect(() => {
+    try { const saved = localStorage.getItem('cut-real-search-history-v1'); if (saved) setVisitHistory(JSON.parse(saved).slice(0, 300)) } catch { localStorage.removeItem('cut-real-search-history-v1') }
+  }, [])
+  useEffect(() => { try { localStorage.setItem('cut-real-search-history-v1', JSON.stringify(visitHistory.slice(0, 300))) } catch { /* almacenamiento del navegador no disponible */ } }, [visitHistory])
+  function recordVisit(record: Omit<VisitRecord, 'visitedAt'>) {
+    setVisitHistory(items => [{ ...record, visitedAt: new Date().toISOString() }, ...items].slice(0, 300))
+  }
 
   function navigateTo(value: string, title?: string, push = true) {
     const url = safeUrl(value)
@@ -55,7 +74,8 @@ export function SearchPage() {
     setFrameFailed(false)
     setError('')
     if (push) {
-      setHistory((items) => [...items.slice(0, historyIndex + 1), url])
+      setNavHistory((items) => [...items.slice(0, historyIndex + 1), url])
+      recordVisit({ kind: 'page', title: title || host, url })
       setHistoryIndex((index) => index + 1)
     }
   }
@@ -67,26 +87,32 @@ export function SearchPage() {
   }
   function moveHistory(delta: number) {
     const next = historyIndex + delta
-    if (next < 0 || next >= history.length) return
-    const url = history[next]
+    if (next < 0 || next >= navHistory.length) return
+    const url = navHistory[next]
     setHistoryIndex(next)
     setAddress(url)
     setSelected({ title: new URL(url).hostname, url, snippet: 'Página del historial de navegación.' })
     setFrameFailed(false)
   }
-  async function runSearchQuery(q: string) {
+  async function runSearchQuery(q: string, mode: SearchMode = searchMode, nextPage = 0) {
     const term = q.trim()
     if (!term || loading) return
     const pastedUrl = directUrl(term)
     if (pastedUrl) { navigateTo(pastedUrl); setSubmitted(''); setResults([]); return }
-    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([])
+    setLoading(true); setError(''); setSubmitted(term); setSelected(null); setAddress(''); setFrameFailed(false); setResults([]); setImages([]); setVideos([]); setPage(nextPage)
+    if (nextPage === 0) recordVisit({ kind: 'search', title: term, query: term })
     try {
       // Esta función consulta únicamente el proveedor web; no llama a ningún modelo de lenguaje.
-      const { data, error: invokeError } = await supabase.functions.invoke('search', { body: { query: term } })
+      const { data, error: invokeError } = await supabase.functions.invoke('search', { body: { query: term, mode, page: nextPage } })
       if (invokeError) throw invokeError
       if (!Array.isArray(data?.results)) throw new Error('El servidor devolvió una respuesta de búsqueda inválida.')
-      const safeResults = data.results.filter((item: Result) => item && typeof item.title === 'string' && !!safeUrl(item.url) && typeof item.snippet === 'string')
-      setResults(safeResults)
+      if (mode === 'images') setImages(data.results.filter((item: ImageResult) => item && !!safeUrl(item.url)))
+      else if (mode === 'videos') setVideos(data.results.filter((item: VideoResult) => item && typeof item.title === 'string' && !!safeUrl(item.url)))
+      else {
+        const safeResults = data.results.filter((item: Result) => item && typeof item.title === 'string' && !!safeUrl(item.url) && typeof item.snippet === 'string')
+        setResults(safeResults)
+      }
+      setHasMore(!!data.hasMore)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo completar la búsqueda.')
     } finally { setLoading(false) }
@@ -126,20 +152,22 @@ export function SearchPage() {
       <Sidebar />
       <main className="search-page search-page-pro">
         <header className="search-header">
-          <div><span className="search-eyebrow">CUT-REAL · EXPLORAR</span><h1>Buscador</h1><p>Buscá información y abrí sitios directamente desde Cut-real.</p></div>
-          <div className="search-header-meta"><span>WEB EN VIVO</span><span>·</span><span>Sin tokens de chat</span></div>
+          <div><span className="search-eyebrow">CUT-REAL · EXPLORAR</span><h1>Buscador</h1><p>Encontrá páginas, imágenes y vídeos en la web.</p></div>
+          <div className="search-header-meta"><button className="btn sm" type="button" onClick={() => setShowHistory(v => !v)}>◷ Historial</button></div>
         </header>
         <form className="search-form search-form-pro" onSubmit={runSearch}>
           <span aria-hidden="true">⌕</span>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscá en la web o pegá una dirección (ej. youtube.com)…" aria-label="Buscar en Internet" maxLength={300} />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar en Internet o escribir una dirección…" aria-label="Buscar en Internet" maxLength={300} />
           <button className={'btn search-mic' + (recording ? ' recording' : '')} type="button" onClick={() => void toggleVoiceSearch()} disabled={transcribing} aria-label={recording ? 'Detener dictado' : 'Buscar por voz'} title={recording ? 'Detener dictado' : 'Buscar por voz'}>{recording ? '■' : '🎙'}</button>
           <button className="btn primary" type="submit" disabled={!canSearch}>{loading ? 'Buscando…' : 'Buscar'}</button>
         </form>
+        <nav className="search-mode-tabs" aria-label="Tipo de búsqueda">{(['web','images','videos'] as SearchMode[]).map(mode => <button key={mode} type="button" className={searchMode === mode ? 'active' : ''} onClick={() => { setSearchMode(mode); if (submitted) void runSearchQuery(submitted, mode, 0) }}>{mode === 'web' ? '⌕ Todo' : mode === 'images' ? '▧ Imágenes' : '▷ Vídeos'}</button>)}</nav>
+        {showHistory && <section className="search-history-panel"><header><b>Historial de navegación</b><button type="button" className="btn sm danger" onClick={() => { setVisitHistory([]); localStorage.removeItem('cut-real-search-history-v1') }}>Borrar historial</button></header>{visitHistory.length ? visitHistory.map((item, i) => <button type="button" className="search-history-item" key={item.visitedAt + i} onClick={() => { setShowHistory(false); if (item.kind === 'search' && item.query) { setQuery(item.query); void runSearchQuery(item.query, 'web', 0) } else if (item.url) navigateTo(item.url, item.title) }}><span>{item.kind === 'search' ? '⌕' : '↗'}</span><span><b>{item.title}</b><small>{item.url || 'Búsqueda'} · {new Date(item.visitedAt).toLocaleString()}</small></span></button>) : <p className="search-history-empty">Todavía no hay actividad guardada.</p>}</section>}
         {(recording || transcribing) && <div className="search-voice-status" role="status"><span className="search-voice-pulse" />{recording ? 'Escuchando… hablá con naturalidad. Tocá ■ para detener.' : 'Transcribiendo el audio…'}</div>}
         {voiceError && <div className="notice error" role="alert">{voiceError}</div>}
         {error && <div className="notice error" role="alert">{error.includes('search_not_configured') ? 'El buscador todavía no está configurado. El administrador debe activar un proveedor web en Supabase.' : error}</div>}
         {loading && <div className="search-loading"><span className="startup-loader" />Buscando resultados globales relevantes…</div>}
-        {!loading && submitted && !error && results.length === 0 && <div className="search-empty">No encontramos resultados para “{submitted}”. Probá con otras palabras.</div>}
+        {!loading && submitted && !error && ((searchMode === 'web' && results.length === 0) || (searchMode === 'images' && images.length === 0) || (searchMode === 'videos' && videos.length === 0)) && <div className="search-empty">No encontramos resultados para “{submitted}”. Probá con otras palabras.</div>}
         {selected && selectedUrl ? (
           <section className="search-browser search-browser-pro" aria-label="Navegador integrado">
             <div className="search-browser-toolbar">
@@ -159,6 +187,10 @@ export function SearchPage() {
               <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-read; clipboard-write" allowFullScreen onError={() => setFrameFailed(true)} />}
             <p className="search-preview-note">La compatibilidad depende de cada sitio. Las páginas que prohíben la inserción requieren un navegador de escritorio integrado con motor propio.</p>
           </section>
+        ) : searchMode === 'images' && images.length > 0 ? (
+          <section className="search-media-grid">{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
+        ) : searchMode === 'videos' && videos.length > 0 ? (
+          <section className="search-video-list">{videos.map((item, i) => <article className="search-video-card" key={item.url + i}><button type="button" onClick={() => navigateTo(item.url, item.title)}>{item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <span className="search-video-placeholder">▶</span>}<span className="search-video-info"><b>{item.title}</b><small>{item.source || new URL(item.url).hostname}{item.duration ? ' · ' + item.duration : ''}</small><span>{item.description}</span></span></button></article>)}</section>
         ) : results.length > 0 ? (
           <div className="search-results-list search-results-pro">
             <div className="search-result-count"><span>{results.length} resultados</span><span>para <b>{submitted}</b></span></div>
@@ -173,8 +205,9 @@ export function SearchPage() {
               </article>
             })}
           </div>
-        ) : !submitted ? <div className="search-welcome"><div className="search-orb">⌕</div><h2>Explorá toda la web</h2><p>Resultados web ordenados por relevancia, en cualquier idioma. Pegá una URL para navegar directamente.</p><div className="search-suggestions"><span>Documentación</span><span>Noticias</span><span>Videos</span><span>Investigación</span></div></div> : null}
-        <footer className="search-footer">Las búsquedas usan el proveedor web configurado en Cut-real. No ejecutan una generación de GPT/Groq ni reservan tokens del chat; el proveedor externo puede tener sus propios límites o costos.</footer>
+        ) : !submitted ? <div className="search-welcome"><div className="search-orb">⌕</div><h2>¿Qué estás buscando?</h2><p>Explorá páginas, imágenes y vídeos.</p><div className="search-suggestions"><span>Web</span><span>Imágenes</span><span>Vídeos</span></div></div> : null}
+        {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados"><button className="btn sm" disabled={page === 0} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Anterior</button><span>Página {page + 1}</span><button className="btn sm" disabled={!hasMore} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button></nav>}
+        <footer className="search-footer">Las búsquedas se realizan mediante un índice web externo. El historial se guarda localmente en este navegador y podés borrarlo cuando quieras.</footer>
       </main>
     </div>
   )
