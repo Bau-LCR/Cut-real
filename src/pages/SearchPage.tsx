@@ -10,7 +10,7 @@ function safeUrl(value: string): string | null {
   try { const url = new URL(value); return url.protocol === 'https:' ? url.toString() : null } catch { return null }
 }
 
-function embeddedUrl(value: string): string {
+function isFrameRestricted(value: string): boolean {\n  try { const url = new URL(value); return /(^|\\.)youtube\\.com$/i.test(url.hostname) && (url.pathname === '/' || url.pathname === '/results') } catch { return false }\n}\n\nfunction embeddedUrl(value: string): string {
   try {
     const url = new URL(value)
     if (/(^|\.)youtube\.com$/i.test(url.hostname)) {
@@ -69,7 +69,7 @@ export function SearchPage() {
             <div className="search-browser-toolbar">
               <button className="btn sm" onClick={() => { setSelected(null); setFrameFailed(false) }} type="button">← Resultados</button>
               <div className="search-browser-address"><span>◉</span><span>{new URL(selectedUrl).hostname}</span></div>
-              <a className="btn sm" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir afuera ↗</a>
+              <button className="btn sm" type="button" onClick={() => setFrameFailed(true)}>¿No carga?</button><a className="btn sm" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir afuera ↗</a>
             </div>
             <div className="search-browser-title"><b>{selected.title}</b><small>{selectedUrl}</small></div>
             {frameFailed ? <div className="search-frame-fallback"><h2>Este sitio no permite la vista integrada</h2><p>Algunos servicios bloquean que otras aplicaciones muestren sus páginas. No es un error de Cut-real; abrilo en una pestaña segura del navegador.</p><a className="btn primary" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir sitio ↗</a></div> :
@@ -84,7 +84,7 @@ export function SearchPage() {
               const host = new URL(url).hostname.replace(/^www\./, '')
               return <article className="search-result" key={url + index}>
                 <div className="search-result-host">{host}</div>
-                <button className="search-result-title" type="button" onClick={() => { setSelected(result); setFrameFailed(false) }}>{result.title}</button>
+                <button className="search-result-title" type="button" onClick={() => { setSelected(result); setFrameFailed(isFrameRestricted(result.url)) }}>{result.title}</button>
                 <p>{result.snippet}</p>
                 <button className="search-open-inline" type="button" onClick={() => { setSelected(result); setFrameFailed(false) }}>Abrir dentro de Cut-real →</button>
               </article>
