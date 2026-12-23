@@ -263,7 +263,7 @@ async function generate(req: Request, ctx: AuthContext, b: Body): Promise<Respon
       }
       if (isPrivileged || reservationId) {
         send({ type: 'status', status: 'generating' })
-        for await (const ev of streamFromProvider({ provider, apiKey, model, messages, maxTokens: maxOutputTokens, signal: abort.signal })) {
+        for await (const ev of streamFromProvider({ provider, apiKey, model, messages, maxTokens: maxOutputTokens, signal: abort.signal, onRateLimitWait: (retryInSeconds) => send({ type: 'status', status: 'waiting_rate_limit', retryInSeconds }) })) {
           if (ev.delta) {
             full += ev.delta
             send({ type: 'delta', text: ev.delta })

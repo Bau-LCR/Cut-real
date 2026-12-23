@@ -10,6 +10,12 @@ const TRACKER_HOSTS = [
   'googletagmanager.com', 'connect.facebook.net', 'analytics.tiktok.com',
   'hotjar.com', 'segment.io', 'segment.com', 'clarity.ms',
   'adnxs.com', 'scorecardresearch.com', 'quantserve.com',
+  'adform.net', 'adsrvr.org', 'advertising.com', 'adroll.com', 'criteo.com',
+  'taboola.com', 'outbrain.com', 'zedo.com', 'rubiconproject.com', 'pubmatic.com',
+  'openx.net', 'casalemedia.com', 'bidswitch.net', 'sharethrough.com',
+  'moatads.com', 'branch.io', 'appsflyer.com', 'adjust.com', 'amplitude.com',
+  'mixpanel.com', 'fullstory.com', 'mouseflow.com', 'crazyegg.com', 'luckyorange.com',
+  'newrelic.com', 'sentry.io', 'bugsnag.com',
 ]
 let mainWindow
 let browserView
@@ -108,6 +114,8 @@ function createBrowserView(bounds) {
   mainWindow.contentView.addChildView(browserView)
   browserView.setBounds(bounds)
   const contents = browserView.webContents
+  // Hide Electron's product token to improve compatibility with sites that reject embedded Chromium user agents.
+  contents.setUserAgent(contents.getUserAgent().replace(/\sElectron\/[\d.]+/gi, ''))
   contents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) contents.loadURL(url).catch(() => {})
     return { action: 'deny' }
