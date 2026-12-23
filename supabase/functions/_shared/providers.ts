@@ -7,7 +7,7 @@ export interface ProviderRow { id: string; slug: string; name: string; kind: str
 export interface ModelRow { id: string; provider_id: string; model_key: string; display_name: string; enabled: boolean; supports_vision: boolean; context_window: number | null; max_output_tokens: number | null; user_rpm_limit: number }
 export type ChatPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string | ChatPart[] }
-export interface StreamArgs { provider: ProviderRow; apiKey: string; model: ModelRow; messages: ChatMessage[]; maxTokens?: number; temperature?: number; signal: AbortSignal }
+export interface StreamArgs { provider: ProviderRow; apiKey: string; model: ModelRow; messages: ChatMessage[]; maxTokens?: number; temperature?: number; signal: AbortSignal; onRateLimitWait?: (retryInSeconds: number) => void }
 
 export interface ProviderAdapter { stream(a: StreamArgs): AsyncGenerator<StreamEvent> }
 
@@ -78,7 +78,7 @@ async function retryDelay(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-async function fetchProviderResponse(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
+async function fetchProviderResponse(url: string, init: RequestInit, signal: AbortSignal, onRateLimitWait?: (retryInSeconds: number) => void): Promise<Response> {
   let rateRetries = 0
   let transientRetries = 0
   while (true) {
@@ -97,6 +97,7 @@ async function fetchProviderResponse(url: string, init: RequestInit, signal: Abo
     const waitMs = providerRetryDelay(res, rawBody)
     if (waitMs !== null && rateRetries < 4 && waitMs <= 120_000) {
       rateRetries++
+      onRateLimitWait?.(Math.ceil(waitMs / 1000))
       await retryDelay(Math.max(1000, waitMs) + 250, signal)
       continue
     }
@@ -110,7 +111,7 @@ async function fetchProviderResponse(url: string, init: RequestInit, signal: Abo
 }
 
 const openAICompatible: ProviderAdapter = {
-  async *stream({ provider, apiKey, model, messages, maxTokens, temperature, signal }) {
+  async *stream({ provider, apiKey, model, messages, maxTokens, temperature, signal, onRateLimitWait }) {
     const res = await fetchProviderResponse(`${provider.base_url.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -119,7 +120,7 @@ const openAICompatible: ProviderAdapter = {
         max_tokens: Math.min(maxTokens ?? model.max_output_tokens ?? 4096, model.max_output_tokens ?? 4096),
         temperature: temperature ?? 0.7,
       }),
-    }, signal)
+    }, signal, onRateLimitWait)
     yield* parseOpenAIStream(res.body!)
   },
 }
