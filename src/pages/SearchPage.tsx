@@ -369,7 +369,8 @@ export function SearchPage() {
         {!selected && submitted && !loading && (hasMore || page > 0) && <nav className="search-pagination" aria-label="Páginas de resultados">
           <button className="btn sm" type="button" disabled={page === 0 || loading} onClick={() => void runSearchQuery(submitted, searchMode, page - 1)}>← Página anterior</button>
           <span><b>Página {page + 1}</b><small>{searchMode === 'web' ? results.length : searchMode === 'images' ? images.length : videos.length} resultados en esta página</small></span>
-          <button className="btn sm primary" type="button" disabled={!hasMore || loading} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Más resultados →</button>
+          <div className="search-page-number-list">{pageNumbers.map(number => <button key={number} className={'btn sm ' + (number === page ? 'primary' : '')} type="button" disabled={loading || (number > page && !hasMore)} aria-current={number === page ? 'page' : undefined} onClick={() => void runSearchQuery(submitted, searchMode, number)}>{number + 1}</button>)}</div>
+          <button className="btn sm primary" type="button" disabled={!hasMore || loading || page >= 9} onClick={() => void runSearchQuery(submitted, searchMode, page + 1)}>Siguiente →</button>
         </nav>}
         {(activeImage || activeVideo) && <div className="search-media-viewer-backdrop" role="presentation" onClick={() => { setActiveImage(null); setActiveVideo(null); setMediaZoom(1) }}>
           <section className="search-media-viewer" role="dialog" aria-modal="true" aria-label={activeImage ? 'Visor de imagen' : 'Reproductor de video'} onClick={event => event.stopPropagation()}>
