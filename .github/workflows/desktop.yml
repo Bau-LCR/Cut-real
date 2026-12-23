@@ -1,0 +1,43 @@
+name: Build Cut-real Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feat/chromium-desktop-browser]
+    paths:
+      - "desktop/**"
+      - "src/pages/SearchPage.tsx"
+      - "src/pages/ChatPage.tsx"
+      - "src/types/desktop.d.ts"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Validate Electron entry points
+        working-directory: desktop
+        run: |
+          node --check main.cjs
+          node --check preload.cjs
+      - name: Build Windows installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cut-real-desktop-windows
+          path: desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 14

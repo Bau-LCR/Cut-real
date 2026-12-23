@@ -6,3 +6,6 @@ supabase/functions/.env
 supabase/.temp
 *.log
 memory-task-secrets.env
+desktop/node_modules
+desktop/release
+desktop/dist

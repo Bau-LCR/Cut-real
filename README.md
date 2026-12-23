@@ -24,3 +24,14 @@ npx supabase secrets set --env-file memory-task-secrets.env
 ```
 
 Después actualizá el estado y ejecutá **Probar conexión**. El archivo contiene credenciales privadas: no lo subas a GitHub y eliminá la copia local una vez cargados los secretos. La clave privada nunca se registra en Memory Task; allí solo se almacena la clave pública.
+
+
+## Aplicación de escritorio con navegador Chromium
+
+La carpeta `desktop/` contiene el shell Windows de Cut-real 2. Usa Electron + Chromium `WebContentsView` para abrir sitios dentro de la interfaz sin depender de las restricciones de los iframes.
+
+- Desarrollo: `npm run desktop:install` y `npm run desktop:start`.
+- Instalador Windows: `npm run desktop:dist`.
+- Documentación, privacidad y límites: `desktop/README.md`.
+- El navegador se conecta a la misma cuenta de Cut-real; no crea una cuenta separada.
+- El índice de búsqueda lo proporciona Brave Search API desde el backend. La interfaz y la experiencia de búsqueda son propias de Cut-real.

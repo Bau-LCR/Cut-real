@@ -18,8 +18,20 @@ export function ChatPage() {
   const ephemeralCallId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (userId) void useChat.getState().init()
+    let cancelled = false
+    if (userId) void (async () => {
+      await useChat.getState().init()
+      const pending = sessionStorage.getItem('cutreal.pendingPrompt')
+      if (pending && !cancelled) {
+        sessionStorage.removeItem('cutreal.pendingPrompt')
+        const conversationId = await useChat.getState().createConversation()
+        if (cancelled) return
+        await useChat.getState().send(conversationId, pending, { attachments: [], webSearch: false, imageSearch: false })
+        if (!cancelled) nav('/c/' + conversationId, { replace: true })
+      }
+    })()
     return () => {
+      cancelled = true
       const callId = ephemeralCallId.current
       ephemeralCallId.current = null
       if (callId) void useChat.getState().remove(callId)
