@@ -51,7 +51,7 @@ export async function webSearch(query: string, signal?: AbortSignal, language: '
       if (url.protocol !== 'https:' || !item.title.trim() || seen.has(url.hostname + url.pathname)) return false
       seen.add(url.hostname + url.pathname)
       // Evita que una búsqueda configurada en español/inglés se llene de resultados CJK por errores del proveedor.
-      if (language === 'es' && /[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/.test(item.title + ' ' + item.snippet)) return false
+      if (/[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]/.test(item.title + ' ' + item.snippet)) return false
       return true
     } catch { return false }
   }).slice(0, 10)
