@@ -61,6 +61,7 @@ export function SearchPage() {
   const [desktopCanGoForward, setDesktopCanGoForward] = useState(false)
   const [blockingEnabled, setBlockingEnabled] = useState(true)
   const [privateMode, setPrivateMode] = useState(true)
+  const [securityPanelOpen, setSecurityPanelOpen] = useState(false)
   const [downloadNotice, setDownloadNotice] = useState('')
   const isDesktop = typeof window !== 'undefined' && !!window.cutRealDesktop?.isDesktop
   const micRef = useRef<MicSession | null>(null)
@@ -69,7 +70,16 @@ export function SearchPage() {
 
   useEffect(() => {
     try { const saved = localStorage.getItem('cut-real-search-history-v1'); if (saved) setVisitHistory(JSON.parse(saved).slice(0, 300)) } catch { localStorage.removeItem('cut-real-search-history-v1') }
+    try {
+      const prefs = JSON.parse(localStorage.getItem('cutreal-security-preferences-v1') || '{}')
+      if (typeof prefs.blockingEnabled === 'boolean') setBlockingEnabled(prefs.blockingEnabled)
+      if (typeof prefs.privateMode === 'boolean') setPrivateMode(prefs.privateMode)
+    } catch { localStorage.removeItem('cutreal-security-preferences-v1') }
   }, [])
+  useEffect(() => {
+    try { localStorage.setItem('cutreal-security-preferences-v1', JSON.stringify({ blockingEnabled, privateMode })) } catch { /* preferencias locales no disponibles */ }
+    if (isDesktop) void window.cutRealDesktop?.setBlocking(blockingEnabled)
+  }, [blockingEnabled, privateMode, isDesktop])
   useEffect(() => { try { localStorage.setItem('cut-real-search-history-v1', JSON.stringify(visitHistory.slice(0, 300))) } catch { /* almacenamiento del navegador no disponible */ } }, [visitHistory])
   function recordVisit(record: Omit<VisitRecord, 'visitedAt'>) {
     setVisitHistory(items => [{ ...record, visitedAt: new Date().toISOString() }, ...items].slice(0, 300))
@@ -264,6 +274,7 @@ export function SearchPage() {
               </form>
               <button className="btn sm" type="button" onClick={() => isDesktop ? void window.cutRealDesktop?.reload() : (setFrameFailed(false), setFrameVersion(v=>v+1))} aria-label="Recargar página">↻</button>
               {isDesktop && <>
+                <button className={'btn sm' + (securityPanelOpen ? ' active' : '')} type="button" onClick={() => setSecurityPanelOpen(v => !v)} aria-expanded={securityPanelOpen}>♧ Seguridad</button>
                 <button className={'btn sm' + (blockingEnabled ? ' active' : '')} type="button" onClick={() => { const next = !blockingEnabled; setBlockingEnabled(next); void window.cutRealDesktop?.setBlocking(next) }} title="Filtro básico de anuncios y rastreadores">Filtro {blockingEnabled ? 'ON' : 'OFF'}</button>
                 <button className={'btn sm' + (privateMode ? ' active' : '')} type="button" onClick={() => { const next = !privateMode; setPrivateMode(next); void window.cutRealDesktop?.setPrivateMode(next) }} title="La sesión privada no conserva cookies al cerrar">Privado {privateMode ? 'ON' : 'OFF'}</button>
                 <button className="btn sm" type="button" onClick={() => { if (window.confirm('¿Borrar cookies, caché y datos de los sitios guardados en Cut-real Browser?')) void window.cutRealDesktop?.clearData().then(() => setDownloadNotice('Datos del navegador eliminados.')) }}>Borrar datos</button>
@@ -272,12 +283,22 @@ export function SearchPage() {
 
               <a className="btn sm" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir afuera ↗</a>
             </div>
+            {isDesktop && securityPanelOpen && <section className="search-security-panel" aria-label="Centro de seguridad">
+              <header><div><b>Centro de seguridad</b><small>Preferencias guardadas en este dispositivo</small></div><span className="search-security-state">{blockingEnabled ? 'Protección web activada' : 'Protección web pausada'}</span></header>
+              <div className="search-security-grid">
+                <label><input type="checkbox" checked={blockingEnabled} onChange={e => setBlockingEnabled(e.target.checked)} /><span><b>Bloqueo de anuncios y rastreadores</b><small>Filtro por dominios conocidos en Chromium. Puede haber falsos positivos y no bloquea absolutamente todo.</small></span></label>
+                <label><input type="checkbox" checked={privateMode} onChange={e => { const next = e.target.checked; setPrivateMode(next); void window.cutRealDesktop?.setPrivateMode(next) }} /><span><b>Sesión privada</b><small>Usa una sesión separada; no equivale a anonimato y no oculta tu IP.</small></span></label>
+                <div className="search-security-item"><b>VPN / cambio de IP</b><span className="search-security-pending">No configurada</span><small>El navegador todavía no tiene un túnel WireGuard ni un servidor VPN gratuito verificado. No se mostrará como conectada hasta comprobar el túnel y la IP pública.</small></div>
+                <div className="search-security-item"><b>Protección contra fugas</b><span className="search-security-pending">Pendiente de VPN</span><small>El kill switch y la protección DNS/IPv6 deben aplicarse en Windows mediante el túnel completo; un filtro web no puede garantizarlo.</small></div>
+              </div>
+              <p>Importante: ninguna configuración garantiza anonimato total. Las cuentas, cookies y huellas del navegador todavía pueden identificarte.</p>
+            </section>}
             <div className="search-browser-title"><b>{selected.title}</b><small>{selectedUrl}</small></div>
             {frameFailed ? <div className="search-frame-fallback"><div className="search-fallback-icon">↗</div><h2>No se pudo cargar esta página</h2><p>El navegador no pudo completar la navegación. Podés reintentar o abrir el sitio original.</p><button className="btn primary" type="button" onClick={() => { setFrameFailed(false); setError('') }}>Reintentar</button><a className="btn" href={selectedUrl} target="_blank" rel="noopener noreferrer">Abrir sitio ↗</a></div> :
               isDesktop ? <div ref={browserSlotRef} className="search-native-browser-slot" aria-label="Página web abierta en Chromium" /> :
               <iframe key={selectedUrl + ':' + frameVersion} title={'Vista de ' + selected.title} src={embeddedUrl(selectedUrl)} referrerPolicy="no-referrer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen onError={() => setFrameFailed(true)} />}
             {downloadNotice && <div className="search-voice-status" role="status">{downloadNotice}<button type="button" className="btn sm" onClick={() => setDownloadNotice('')}>Cerrar</button></div>}
-            <p className="search-preview-note">{isDesktop ? 'Navegación mediante Chromium integrado. El filtro de rastreadores es básico y no sustituye una VPN ni un antivirus.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
+            <p className="search-preview-note">{isDesktop ? 'Navegación mediante Chromium integrado. El Centro de seguridad muestra el estado real de cada protección; VPN aún no configurada.' : 'La vista web de la versión de navegador está limitada por las políticas de cada sitio. Instalá Cut-real Desktop para usar el motor Chromium integrado.'}</p>
           </section>
         ) : searchMode === 'images' && images.length > 0 ? (
           <section className="search-media-grid">{images.map((item, i) => <a key={item.url + i} href={item.pageUrl || item.url} target="_blank" rel="noopener noreferrer" className="search-image-card"><img src={item.url} loading="lazy" alt={item.description} /><span>{item.description}</span></a>)}</section>
