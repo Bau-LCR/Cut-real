@@ -76,10 +76,10 @@ export function SearchPage() {
       if (bridge?.isDesktop) {
         void bridge.setSecurityMode(securityMode)
         void bridge.setBlocking(securityMode)
-        if (securityMode && !privateMode) { setPrivateMode(true); void bridge.setPrivateMode(true) }
+        if (privateMode !== securityMode) { setPrivateMode(securityMode); void bridge.setPrivateMode(securityMode) }
       }
     } catch { /* preferencias no disponibles */ }
-  }, [securityMode])
+  }, [securityMode, privateMode])
 
   useEffect(() => {
     try { const saved = localStorage.getItem('cut-real-search-history-v1'); if (saved) setVisitHistory(JSON.parse(saved).slice(0, 300)) } catch { localStorage.removeItem('cut-real-search-history-v1') }
