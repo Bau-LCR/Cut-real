@@ -12,15 +12,16 @@ export function searchProvider(): 'google' | 'brave' | 'tavily' | null {
 
 const searchCache = new Map<string, { expiresAt: number; results: SearchResult[]; hasMore: boolean }>()
 
-export async function webSearch(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchResult[]; hasMore: boolean }> {
+export async function webSearch(query: string, signal?: AbortSignal, page = 0): Promise<{ results: SearchResult[]; hasMore: boolean; maxPage: number }> {
   const provider = searchProvider()
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
-  if (!q) return { results: [], hasMore: false }
-  const offset = Math.max(0, Math.min(9, Math.floor(page)))
+  if (!q) return { results: [], hasMore: false, maxPage }
+  const maxPage = provider === 'tavily' ? 2 : 10
+  const offset = Math.max(0, Math.min(maxPage - 1, Math.floor(page)))
   const cacheKey = provider + ':' + q.toLocaleLowerCase() + ':' + offset
   const cached = searchCache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) return { results: cached.results, hasMore: cached.hasMore }
+  if (cached && cached.expiresAt > Date.now()) return { results: cached.results, hasMore: cached.hasMore, maxPage }
   if (cached) searchCache.delete(cacheKey)
 
   let results: SearchResult[] = []
@@ -67,7 +68,7 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
     if (!response.ok) throw new Error('search_http_' + response.status)
     const payload = await response.json()
     const allTavilyResults = (payload.results ?? [])
-    hasMore = allTavilyResults.length > (offset + 1) * 10 && offset < 9
+    hasMore = allTavilyResults.length > (offset + 1) * 10 && offset < maxPage - 1
     results = allTavilyResults.slice(offset * 10, offset * 10 + 10).map((item: any) => ({
       title: String(item.title ?? item.url ?? 'Resultado'),
       url: String(item.url ?? ''),
@@ -99,18 +100,22 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
       if (host.includes(term)) score += 5
       if (snippet.includes(term)) score += 1
     }
-    if (!wantsDefinitions && /(^|\.)((es\.)?wikipedia\.org|wiktionary\.org|dictionary\.com|thefreedictionary\.com)$/.test(host)) score -= 5
-    if (!wantsDefinitions && /\b(definicion|definition|meaning|que es|qué es)\b/i.test(item.title + ' ' + item.snippet)) score -= 3
+    const dictionaryHost = /(^|\.)(wiktionary\.org|dictionary\.com|thefreedictionary\.com|wordreference\.com|merriam-webster\.com)$/.test(host)
+    if (!wantsDefinitions && dictionaryHost) score -= 100
+    if (!wantsDefinitions && /\b(definicion|definition|meaning|que es|qué es|diccionario)\b/i.test(item.title + ' ' + item.snippet)) score -= 8
+    if (host === q.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]) score += 18
+    if (title.startsWith(q.toLocaleLowerCase())) score += 8
     return { item, score, index }
   }).sort((a, b) => b.score - a.score || a.index - b.index).map(entry => entry.item)
-  clean.splice(0, clean.length, ...ranked.slice(0, 20))
+  const nonDictionaryResults = wantsDefinitions ? ranked : ranked.filter(item => !/(^|\.)(wiktionary\.org|dictionary\.com|thefreedictionary\.com|wordreference\.com|merriam-webster\.com)$/.test(new URL(item.url).hostname.toLowerCase()))
+  clean.splice(0, clean.length, ...(nonDictionaryResults.length ? nonDictionaryResults : ranked).slice(0, 20))
 
   searchCache.set(cacheKey, { expiresAt: Date.now() + 180_000, results: clean, hasMore })
   if (searchCache.size > 500) {
     const oldest = searchCache.keys().next().value
     if (oldest) searchCache.delete(oldest)
   }
-  return { results: clean, hasMore }
+  return { results: clean, hasMore, maxPage }
 }
 
 export interface SearchImageResult { url: string; pageUrl: string; description: string }
