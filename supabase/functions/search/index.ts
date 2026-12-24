@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
     await rateLimit(ctx.db, 'web-search:' + ctx.userId, 30, 60)
     if (mode === 'images') {
       const resultPage = await imageSearchPage(query, undefined, page)
-      return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
+      return json(req, { query, mode, page, maxPage: 10, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
     }
     if (mode === 'videos') {
       const resultPage = await videoSearch(query, undefined, page)
