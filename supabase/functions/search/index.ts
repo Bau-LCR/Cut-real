@@ -22,10 +22,10 @@ Deno.serve(async (req) => {
     }
     if (mode === 'videos') {
       const resultPage = await videoSearch(query, undefined, page)
-      return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
+      return json(req, { query, mode, page, maxPage: searchProvider() === 'tavily' ? 2 : 10, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
     }
     const resultPage = await webSearch(query, undefined, page)
-    return json(req, { query, mode, page, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
+    return json(req, { query, mode, page, maxPage: resultPage.maxPage, results: resultPage.results, count: resultPage.results.length, hasMore: resultPage.hasMore })
   } catch (error) {
     if (error instanceof Error && /^(?:video_search|archive_video|image_search|commons_image)_http_/.test(error.message)) {
       console.error('search_provider_error', error.message)
