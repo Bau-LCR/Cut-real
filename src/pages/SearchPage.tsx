@@ -319,7 +319,7 @@ export function SearchPage() {
           <button className={'btn search-mic' + (recording ? ' recording' : '')} type="button" onClick={() => void toggleVoiceSearch()} disabled={transcribing} aria-label={recording ? 'Detener dictado' : 'Buscar por voz'} title={recording ? 'Detener dictado' : 'Buscar por voz'}>{recording ? '■' : '🎙'}</button>
           <button className="btn primary" type="submit" disabled={!canSearch}>{loading ? 'Buscando…' : 'Buscar'}</button>
         </form>
-        {showSecurity && <section className={'security-center expanded ' + (securityMode ? 'enabled' : '')} aria-label="Centro de seguridad">
+        {showSecurity && !selected && <section className={'security-center expanded ' + (securityMode ? 'enabled' : '')} aria-label="Centro de seguridad">
           <div className="security-center-head">
             <div><span className="security-eyebrow">CUT-REAL PROTECT</span><h2>Modo Seguridad</h2><p>Protección del navegador y privacidad persistente.</p></div>
             <div className="security-center-actions"><button type="button" className={'btn sm ' + (securityMode ? 'primary' : '')} aria-pressed={securityMode} onClick={() => setSecurityMode(v => !v)}>{securityMode ? '● Activado' : '○ Desactivado'}</button><button type="button" className="btn sm" onClick={() => setShowSecurity(false)}>Cerrar ✕</button></div>
