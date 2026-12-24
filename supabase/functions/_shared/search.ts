@@ -16,8 +16,8 @@ export async function webSearch(query: string, signal?: AbortSignal, page = 0): 
   const provider = searchProvider()
   if (!provider) throw new Error('search_not_configured')
   const q = query.trim().slice(0, 400)
-  if (!q) return { results: [], hasMore: false, maxPage }
   const maxPage = provider === 'tavily' ? 2 : 10
+  if (!q) return { results: [], hasMore: false, maxPage }
   const offset = Math.max(0, Math.min(maxPage - 1, Math.floor(page)))
   const cacheKey = provider + ':' + q.toLocaleLowerCase() + ':' + offset
   const cached = searchCache.get(cacheKey)
