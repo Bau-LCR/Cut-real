@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves, isPromotionMove, offerMultiDraw } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -57,5 +57,41 @@ describe('multiplayer bot strategy', () => {
     const candidate = chooseMoisesMove(state, 0)
     expect(candidate).not.toBeNull()
     expect(getLegalMoves(state, 0)).toContainEqual(candidate)
+  })
+})
+
+describe('multiplayer special chess rules', () => {
+  it('allows castling when the king and rook have not moved and the path is clear', () => {
+    const initial = createMultiGame(4)
+    const king = initial.pieces.find(p => p.seat === 0 && p.kind === 'king')!
+    const rook = initial.pieces.filter(p => p.seat === 0 && p.kind === 'rook').sort((a,b) => b.x-a.x)[0]
+    const state = { ...initial, pieces: [king, rook], turn: 0 as const }
+    const castle = getLegalMoves(state, 0).find(m => m.from.x === king.x && m.from.y === king.y && Math.abs(m.to.x-king.x) === 2)
+    expect(castle).toBeDefined()
+    const next = applyMultiMove(state, 0, castle!)
+    expect(next.pieces.find(p => p.kind === 'king' && p.seat === 0)).toMatchObject({ x: king.x+2, y: king.y, hasMoved: true })
+    expect(next.pieces.find(p => p.kind === 'rook' && p.seat === 0)).toMatchObject({ x: king.x+1, y: king.y, hasMoved: true })
+  })
+
+  it('lets a pawn promote to the selected piece at the far edge', () => {
+    const initial = createMultiGame(4)
+    const pawn = { x: 5, y: 12, seat: 0 as const, kind: 'pawn' as const, hasMoved: true }
+    const state = { ...initial, pieces: [pawn], turn: 0 as const }
+    const destination = { x: 5, y: 13 }
+    expect(isPromotionMove(state, 0, pawn, destination)).toBe(true)
+    expect(getLegalMoves(state, 0)).toContainEqual({ from: pawn, to: destination })
+    const next = applyMultiMove(state, 0, { from: pawn, to: destination, promotion: 'knight' })
+    expect(next.pieces.find(p => p.seat === 0 && p.x === 5 && p.y === 13)?.kind).toBe('knight')
+  })
+
+  it('requires an agreed draw from every remaining seat', () => {
+    const initial = createMultiGame(4)
+    const offered = offerMultiDraw(initial, 0)
+    expect(offered.drawn).toBe(false)
+    const second = acceptMultiDraw(offered, 1)
+    const third = acceptMultiDraw(second, 2)
+    const accepted = acceptMultiDraw(third, 3)
+    expect(accepted.drawn).toBe(true)
+    expect(accepted.drawReason).toBe('Tablas acordadas')
   })
 })
