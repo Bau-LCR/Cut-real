@@ -92,23 +92,50 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
     })
     return {major,pawns}
   }
+  // Five- and six-seat boards use a regular polygon footprint. Build each
+  // player's complete back rank from eight distinct cells on their own edge,
+  // then place a parallel pawn rank toward the center. This avoids sparse or
+  // duplicated placements caused by sampling a short/diagonal edge.
   const center=(size-1)/2, radius=center-0.15
   const a1=-Math.PI/2+seat*2*Math.PI/players, a2=-Math.PI/2+(seat+1)*2*Math.PI/players
   const p1={x:center+Math.cos(a1)*radius,y:center+Math.sin(a1)*radius}
   const p2={x:center+Math.cos(a2)*radius,y:center+Math.sin(a2)*radius}
   const dx=p2.x-p1.x,dy=p2.y-p1.y,len2=dx*dx+dy*dy
-  const edge=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=Math.max(0,Math.min(1,((x-p1.x)*dx+(y-p1.y)*dy)/len2));const ex=p1.x+t*dx,ey=p1.y+t*dy;return {x,y,d:Math.hypot(x-ex,y-ey),t}}).filter(p=>p.d<1.15&&p.t>0.08&&p.t<0.92&&!occupied.has(key(p))).sort((a,b)=>a.t-b.t)
-  const chosen=Array.from({length:8},(_,i)=>edge[Math.round(i*(edge.length-1)/7)]).filter(Boolean)
+  const edge=[...cells].map(s=>{
+    const [x,y]=s.split(',').map(Number)
+    const t=((x-p1.x)*dx+(y-p1.y)*dy)/len2
+    const ex=p1.x+t*dx,ey=p1.y+t*dy
+    return {x,y,t,d:Math.hypot(x-ex,y-ey)}
+  }).filter(p=>p.t>0.055&&p.t<0.945&&p.d<1.05&&!occupied.has(key(p)))
+    .sort((a,b)=>a.t-b.t||a.d-b.d)
+  const major:Array<Cell>=[]
+  for(let i=0;i<8;i++){
+    const targetT=0.09+i*0.82/7
+    const candidate=edge.filter(p=>!major.some(q=>same(q,p)))
+      .sort((a,b)=>Math.abs(a.t-targetT)-Math.abs(b.t-targetT)||a.d-b.d)[0]
+    if(candidate)major.push({x:candidate.x,y:candidate.y})
+  }
+  // If a polygon raster edge is unusually short, fill missing back-rank
+  // positions from the closest unused boundary cells instead of duplicating.
+  if(major.length<8){
+    const fallback=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=((x-p1.x)*dx+(y-p1.y)*dy)/len2;const ex=p1.x+t*dx,ey=p1.y+t*dy;return {x,y,t,d:Math.hypot(x-ex,y-ey)}})
+      .filter(p=>p.t>0.04&&p.t<0.96&&p.d<1.8&&!occupied.has(key(p))&&!major.some(q=>same(q,p)))
+      .sort((a,b)=>a.d-b.d||a.t-b.t)
+    for(const p of fallback){if(major.length===8)break;major.push({x:p.x,y:p.y})}
+  }
+  major.sort((a,b)=>((a.x-p1.x)*dx+(a.y-p1.y)*dy)-((b.x-p1.x)*dx+(b.y-p1.y)*dy))
+  major.forEach(p=>occupied.add(key(p)))
   const ux=center-(p1.x+p2.x)/2,uy=center-(p1.y+p2.y)/2,ul=Math.hypot(ux,uy)||1
   const inward={x:ux/ul,y:uy/ul}
-  const major=chosen.map(p=>({x:p.x,y:p.y}))
-  major.forEach(p=>occupied.add(key(p)))
-  const pawns=chosen.map(p=>{
-    const candidates=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=Math.max(0,Math.min(1,((x-p1.x)*dx+(y-p1.y)*dy)/len2));const ex=p1.x+t*dx,ey=p1.y+t*dy;const d=Math.hypot(x-ex,y-ey);const ideal={x:p.x+inward.x*1.6,y:p.y+inward.y*1.6};return {x,y,t,d,score:Math.hypot(x-ideal.x,y-ideal.y)+Math.abs(t-p.t)*3+Math.abs(d-1.6)*0.4}}).filter(q=>!occupied.has(key(q))&&q.d>0.65&&q.d<2.8&&Math.abs(q.t-p.t)<0.14).sort((a,b)=>a.score-b.score)
+  const pawns:Cell[]=[]
+  for(const back of major){
+    const ideal={x:back.x+inward.x*1.65,y:back.y+inward.y*1.65}
+    const candidates=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=((x-p1.x)*dx+(y-p1.y)*dy)/len2;const ex=p1.x+t*dx,ey=p1.y+t*dy;return {x,y,t,d:Math.hypot(x-ex,y-ey),score:Math.hypot(x-ideal.x,y-ideal.y)}})
+      .filter(p=>!occupied.has(key(p))&&!pawns.some(q=>same(q,p))&&p.t>0.035&&p.t<0.965&&p.d>0.7&&p.d<3.1)
+      .sort((a,b)=>a.score-b.score)
     const best=candidates[0]
-    if(!best)return p
-    const pawn={x:best.x,y:best.y};occupied.add(key(pawn));return pawn
-  })
+    if(best){const pawn={x:best.x,y:best.y};pawns.push(pawn);occupied.add(key(pawn))}
+  }
   return {major,pawns}
 }
 function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
