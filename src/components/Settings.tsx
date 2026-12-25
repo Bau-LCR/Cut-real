@@ -26,6 +26,10 @@ export function Settings() {
   const [appearanceSaving, setAppearanceSaving] = useState(false)
   const [chessUnlocked, setChessUnlocked] = useState(false)
   const [chessStats, setChessStats] = useState({ wins: 0, losses: 0, draws: 0 })
+  const [chessNickname, setChessNickname] = useState('')
+  const [chessAvatar, setChessAvatar] = useState<string | null>(null)
+  const [chessProfileSaving, setChessProfileSaving] = useState(false)
+  const [chessAvatarSaving, setChessAvatarSaving] = useState(false)
 
   const changeAppearance = async (value: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian', label: string) => {
     if (appearanceSaving || value === appearance) return
@@ -57,6 +61,41 @@ export function Settings() {
     })
   }
   useEffect(() => { void loadGrants().catch((e) => toast('error', (e as Error).message)) }, [])
+  useEffect(() => { if (me?.userId) void supabase.from('cr_chess_player_stats').select('display_name,avatar_url').eq('user_id', me.userId).maybeSingle().then(({ data }) => { setChessNickname(data?.display_name ?? ''); setChessAvatar(data?.avatar_url ?? null) }) }, [me?.userId])
+  const saveChessProfile = async () => {
+    if (!me?.userId) return
+    const clean = chessNickname.trim().replace(/\\s+/g, ' ')
+    if (clean.length < 2 || clean.length > 20) { toast('error', 'El apodo debe tener entre 2 y 20 caracteres.'); return }
+    setChessProfileSaving(true)
+    try {
+      const { error } = await supabase.from('cr_chess_player_stats').upsert({ user_id: me.userId, display_name: clean, avatar_url: chessAvatar }, { onConflict: 'user_id' })
+      if (error) throw error
+      try { localStorage.setItem('cutreal.chess.profile.' + me.userId, JSON.stringify({ nickname: clean, avatarUrl: chessAvatar })) } catch {}
+      window.dispatchEvent(new Event('cutreal:chess-profile-updated'))
+      toast('info', 'Perfil de ajedrez guardado.')
+    } catch (error) { toast('error', (error as Error).message || 'No se pudo guardar el perfil de ajedrez.') }
+    finally { setChessProfileSaving(false) }
+  }
+  const uploadChessAvatar = async (file: File) => {
+    if (!me?.userId) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { toast('error', 'Elegí una imagen JPG, PNG o WebP de hasta 2 MB.'); return }
+    setChessAvatarSaving(true)
+    try {
+      const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp'
+      const path = me.userId + '/avatar-' + Date.now() + '.' + ext
+      const { error: uploadError } = await supabase.storage.from('cr-chess-avatars').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' })
+      if (uploadError) throw uploadError
+      const { data } = supabase.storage.from('cr-chess-avatars').getPublicUrl(path)
+      setChessAvatar(data.publicUrl)
+      const currentName = chessNickname.trim() || ('Jugador-' + me.userId.slice(0, 6))
+      const { error } = await supabase.from('cr_chess_player_stats').upsert({ user_id: me.userId, display_name: currentName, avatar_url: data.publicUrl }, { onConflict: 'user_id' })
+      if (error) throw error
+      try { localStorage.setItem('cutreal.chess.profile.' + me.userId, JSON.stringify({ nickname: currentName, avatarUrl: data.publicUrl })) } catch {}
+      window.dispatchEvent(new Event('cutreal:chess-profile-updated'))
+      toast('info', 'Fotografía de ajedrez actualizada.')
+    } catch (error) { toast('error', (error as Error).message || 'No se pudo subir la fotografía.') }
+    finally { setChessAvatarSaving(false) }
+  }
   useEffect(() => { if (me?.userId) void supabase.from('cr_chess_games').select('result').eq('user_id', me.userId).not('result','is',null).then(({ data }) => { const rows=data??[]; setChessUnlocked(rows.length >= 2); setChessStats({wins:rows.filter((r:any)=>r.result==='white').length,losses:rows.filter((r:any)=>r.result==='black'||r.result==='resigned').length,draws:rows.filter((r:any)=>r.result==='draw').length}) }) }, [me?.userId])
   useEffect(() => {
     let active = true
@@ -136,6 +175,17 @@ export function Settings() {
           <button className="btn" disabled={!name.trim() || name === me?.display_name} onClick={() => guard(updateProfile(name).then(() => toast('info', 'Nombre actualizado.')))}>Guardar</button>
         </div>
 
+        </section>
+        <section className="settings-section">
+          <div className="settings-section-heading"><h3>Perfil de ajedrez</h3><span className="settings-section-tag">AJEDREZ</span></div>
+          <p className="hint">Tu apodo y fotografía se muestran en las salas y en la clasificación de ajedrez.</p>
+          <div className="row" style={{ alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {chessAvatar ? <img src={chessAvatar} alt="Fotografía del perfil de ajedrez" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover' }} /> : <span className="games-page-art chess-art">♟</span>}
+            <label className="btn sm" style={{ cursor: 'pointer' }}>{chessAvatarSaving ? 'Subiendo…' : 'Elegir fotografía'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={chessAvatarSaving} style={{ display: 'none' }} onChange={e => { const file = e.target.files?.[0]; if (file) void uploadChessAvatar(file); e.currentTarget.value = '' }} /></label>
+          </div>
+          <label className="lbl" htmlFor="chess-nickname">Apodo</label>
+          <input id="chess-nickname" className="field" value={chessNickname} maxLength={20} onChange={e => setChessNickname(e.target.value)} placeholder="Tu apodo de ajedrez" />
+          <button className="btn primary" disabled={chessProfileSaving || chessNickname.trim().length < 2 || chessNickname.trim().length > 20} onClick={() => void saveChessProfile()}>{chessProfileSaving ? 'Guardando…' : 'Guardar perfil de ajedrez'}</button>
         </section>
         {chessUnlocked && <section className="settings-section"><div className="settings-section-heading"><h3>Estadísticas de ajedrez</h3><span className="settings-section-tag">MOISÉS</span></div><p className="hint">Estadísticas disponibles después de completar dos partidas.</p><div className="chess-settings-stats"><div><b>{chessStats.wins}</b><span>Victorias</span></div><div><b>{chessStats.losses}</b><span>Derrotas</span></div><div><b>{chessStats.draws}</b><span>Tablas</span></div></div></section>}
         <section className="settings-section"><div className="settings-section-heading"><h3>Modelo y búsqueda</h3><span className="settings-section-tag">PREFERENCIAS</span></div>
