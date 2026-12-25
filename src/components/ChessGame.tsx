@@ -40,7 +40,7 @@ const mod=await import('https://esm.sh/chess.js@1.4.0');const c=new mod.Chess();
    // No reemplazar una búsqueda fallida por una jugada aleatoria: conservar el tablero y avisar.
   }
   if(reply){
-   animatePiece(reply.from,reply.to,reply.color,reply.piece);
+   animatePiece(reply.from,reply.to,reply.color,reply.piece);playChessSound(reply.captured?'capture':'move');
    if(reply.captured)fireLaser(reply.to);
    const all=[...next,{from:reply.from,to:reply.to,san:reply.san,fen:c.fen(),color:'b'}];
    setRow(v=>v?{...v,fen:c.fen(),moves:all}:v);setGame(c);void persist(c,all);
@@ -54,7 +54,7 @@ const mod=await import('https://esm.sh/chess.js@1.4.0');const c=new mod.Chess();
  };
  w.postMessage('position fen '+c.fen());
  w.postMessage('go movetime '+thinkBudgetMs());
-});}catch{setSelected(null);setTargets([]);setBusy(false)}}
+});}catch{setSelected(null);setTargets([]);setBusy(false);setStatus('No se pudo completar el cálculo de Moisés. El tablero quedó sin movimientos aleatorios.');toast('error','El motor de ajedrez no respondió. Reintentá la jugada.')}}
  async function runAdminBot(){
   if(autoPilotRef.current){autoPilotRef.current=false;setAutoPilot(false);setStatus('El asistente terminará el cálculo actual y se detendrá. La partida sigue disponible.');return}
   if(!row||row.status!=='active'||!chess.current)return;
