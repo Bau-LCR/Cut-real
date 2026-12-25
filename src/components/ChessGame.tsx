@@ -13,7 +13,8 @@ const GLYPHS:Record<string,string>={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘'
 const piece=(p:any)=>p?GLYPHS[p.color+p.type]: ''
 const LOCAL_NICKNAME_KEY=(userId:string)=>'cutreal.chess.nickname.'+userId
 const LOCAL_GAMES_KEY=(userId:string)=>'cutreal.chess.games.'+userId
-const isBrilliantChessMove=(move:any)=>!!(move?.promotion||(move?.captured&&({p:1,n:3,b:3,r:5,q:9}[move.captured]??0)>=5&&({p:1,n:3,b:3,r:5,q:9}[move.piece]??0)<=3))
+const CHESS_PIECE_VALUES:Record<string,number>={p:1,n:3,b:3,r:5,q:9}
+const isBrilliantChessMove=(move:any)=>!!(move?.promotion||(move?.captured&&(CHESS_PIECE_VALUES[String(move.captured)]??0)>=5&&(CHESS_PIECE_VALUES[String(move.piece)]??0)<=3))
 function readLocalGames(userId:string):GameRow[]{try{return JSON.parse(localStorage.getItem(LOCAL_GAMES_KEY(userId))||'[]') as GameRow[]}catch{return []}}
 function writeLocalGames(userId:string,games:GameRow[]){try{localStorage.setItem(LOCAL_GAMES_KEY(userId),JSON.stringify(games))}catch{}}
 export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBackToChats}:{conversationId?:string;onExit:()=>void;onNewGame:()=>void;onBackToChats?:()=>void}){
