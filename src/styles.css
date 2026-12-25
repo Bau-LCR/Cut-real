@@ -2611,3 +2611,69 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .side-search .field{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:12px}
 .conv-group{padding-top:9px}
 @media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Arcade independiente: el catálogo y los paneles aprovechan el ancho disponible. */
+.app{grid-template-columns:290px minmax(0,1fr)}
+.side-actions{gap:8px;padding:8px 12px}
+.side-actions>.btn,.side-categories>summary{min-height:38px;padding:8px 14px;font-size:14px}
+.categories-menu{gap:8px;padding:8px;margin-top:6px}
+.categories-menu>.btn{min-height:38px;padding:8px 12px;font-size:13px}
+.side-search .field{min-height:40px;padding:9px 12px 9px 34px;font-size:14px}
+.conv-group{padding-top:14px}
+.games-page{height:100%;min-height:0;overflow:auto;padding:clamp(18px,3vw,38px);display:flex;flex-direction:column;gap:24px}
+.games-page-head{display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:1440px;width:100%;margin:0 auto}
+.games-page-head h1{font-size:clamp(28px,3vw,42px);margin:4px 0}
+.games-page-head p{color:var(--muted);font-size:14px}
+.games-page-grid{width:100%;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.games-page-card{min-width:0;min-height:190px;padding:22px;border:1px solid var(--line-strong);border-radius:18px;background:linear-gradient(145deg,#1a1d24,#11151b);display:grid;grid-template-columns:64px minmax(0,1fr) 18px;align-items:center;gap:16px;text-align:left;transition:transform .18s,border-color .18s,box-shadow .18s}
+.games-page-card:hover{transform:translateY(-3px);border-color:#5478c9;box-shadow:0 14px 34px #0005}
+.games-page-card>span:nth-child(2){display:grid;gap:8px}
+.games-page-card b{font:700 21px var(--display)}
+.games-page-card small{color:var(--muted);font-size:13px;line-height:1.5}
+.games-page-card i{color:var(--blue-bright);font-size:22px;font-style:normal}
+.games-page-art{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:35px;background:#1d2c48;color:#a9c5ff}
+.games-page-art.mines-art{background:#183527;color:#9fe2b7}
+.games-page-art.lastzone-art{background:#39271b;color:#ffcf91}
+.chess-setup{width:min(100%,1240px);max-width:1240px;margin:0 auto;padding:clamp(20px,2.5vw,34px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:start;gap:16px 22px;border:1px solid var(--line-strong);border-radius:20px;background:linear-gradient(135deg,#171a20,#111419);box-shadow:0 18px 60px #0004}
+.chess-setup>h2{grid-column:1/-1;font-size:clamp(24px,2.2vw,32px);padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.chess-setup>.chess-nickname-field{grid-column:1;grid-row:2}
+.chess-setup>.chess-global-stats{grid-column:2;grid-row:2}
+.chess-setup>.chess-player-stats{grid-column:2;grid-row:3}
+.chess-setup>.chess-leaderboard-trigger{grid-column:2;grid-row:4;justify-self:start}
+.chess-setup>.chess-check{grid-column:1;grid-row:auto;min-height:60px;margin:0}
+.chess-setup>.chess-time{grid-column:1}
+.chess-setup>button.btn.primary{grid-column:1;min-height:48px;font-size:15px}
+.chess-setup>.chess-saved-games{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:360px;overflow:auto;padding:18px 2px 2px}
+.chess-setup>.chess-saved-games>.chess-saved-head{grid-column:1/-1}
+.chess-setup>.chess-saved-games>.chess-saved-empty{grid-column:1/-1}
+.chess-setup>.chess-new-game{grid-column:1/-1}
+.chess-global-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px;border:1px solid #2e5140;border-radius:14px;background:linear-gradient(120deg,#14241c,#192b21)}
+.chess-global-stats>b{grid-column:1/-1;color:#b8e7c5;font-size:14px}
+.chess-global-stats>span{padding:9px 7px;border-radius:9px;background:#ffffff0a;text-align:center;font-size:12px}
+.chess-leaderboard-row{grid-template-columns:34px 38px minmax(0,1fr);padding:12px 14px;border-color:#ffffff20;background:linear-gradient(100deg,#202b3d,#171d28)}
+.chess-rank{grid-row:span 2;color:#f7d77b;font-size:18px;text-shadow:0 0 12px #e9b94970}
+.chess-rank-avatar,.mines-rank-avatar{width:34px;height:34px;overflow:hidden;display:grid;place-items:center;border-radius:50%;background:#263b68;color:#dce8ff;font-weight:750}
+.chess-rank-avatar img,.mines-rank-avatar img{width:100%;height:100%;object-fit:cover}
+.chess-leaderboard-row>b{font-size:14px;align-self:end}
+.chess-leaderboard-row small{grid-column:3}
+.terms-gate-backdrop{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:18px;background:#05070bdc;backdrop-filter:blur(10px)}
+.terms-gate{width:min(640px,100%);max-height:90dvh;overflow:auto;padding:clamp(22px,4vw,34px);display:grid;gap:16px;border:1px solid #53617a;border-radius:20px;background:#151a23;box-shadow:0 24px 90px #000b}
+.terms-gate h2{font-size:clamp(23px,3vw,30px)}
+.terms-gate p{color:#c1c8d5;line-height:1.6;font-size:14px}
+.terms-gate>a{color:#9fc1ff}
+.terms-gate-check{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--line-strong);border-radius:12px;background:#ffffff08;font-size:13px}
+.terms-gate-check input{width:18px;height:18px;accent-color:var(--blue-bright);flex:none}
+.terms-gate-error{color:#ff9a91!important}
+.terms-gate>.btn{min-height:46px}
+.mines-ranking{width:min(100%,560px);margin:18px auto;padding:18px;border:1px solid var(--line-strong);border-radius:16px;background:#141a22;display:grid;gap:10px}
+.mines-ranking header{display:grid;gap:4px;margin-bottom:4px}
+.mines-ranking h2{font-size:21px}
+.mines-ranking p,.mines-ranking-empty{color:var(--muted);font-size:12px}
+.mines-rank-row{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:9px;border-radius:10px;background:#ffffff08}
+.mines-rank-number{color:#f2d27e}
+.mines-rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mines-rank-row>span:not(.mines-rank-avatar){font-size:11px;color:var(--muted)}
+.mines-rank-row>strong{font:700 12px var(--mono);color:#a9d7ff}
+@media(max-width:900px){.games-page-grid{grid-template-columns:1fr}.games-page-card{min-height:125px}.chess-setup{grid-template-columns:1fr}.chess-setup>*{grid-column:1!important;grid-row:auto!important}.chess-setup>.chess-saved-games{grid-template-columns:1fr}.chess-setup>.chess-saved-games>.chess-saved-head,.chess-setup>.chess-saved-games>.chess-saved-empty{grid-column:1}}
+@media(max-width:700px){.games-page{padding:14px;gap:16px}.games-page-head{align-items:flex-start;flex-direction:column}.games-page-card{padding:16px;grid-template-columns:52px minmax(0,1fr) 18px}.games-page-art{width:52px;height:52px}.chess-setup{padding:16px;border-radius:14px}.mines-ranking{padding:12px}.mines-rank-row{grid-template-columns:22px 30px minmax(0,1fr) auto}.mines-rank-row>strong{grid-column:4}.mines-rank-avatar{width:30px;height:30px}}
