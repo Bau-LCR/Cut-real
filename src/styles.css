@@ -2737,3 +2737,88 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-admin-reopen{right:10px;top:auto;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.chess-piece-travel{animation-duration:.01ms!important}}
+
+
+/* Chess redesign: spacious Chess.com-inspired board, no enclosing green card. */
+.chess-wrap{
+  display:grid!important;
+  grid-template-columns:minmax(0, min(1fr, 820px)) minmax(290px, 350px);
+  grid-template-rows:auto auto auto auto;
+  align-items:start;align-content:start;gap:14px 22px;
+  width:100%!important;max-width:1600px!important;min-height:0;
+  margin:0 auto!important;padding:0 0 20px!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  overflow:visible!important;isolation:isolate;position:relative;
+}
+.chess-wrap>.chess-head{grid-column:1/-1;grid-row:1;margin:0 0 2px;padding:12px 18px;min-height:104px}
+.chess-head .moises-avatar.small{width:92px!important;height:100px!important}
+.chess-head .chess-elo{display:grid;gap:4px;justify-items:end;padding:10px 14px;border:1px solid #8ab99a55;border-radius:12px;background:linear-gradient(145deg,#203b2b,#15251c);color:#d9f3df;font-size:12px;letter-spacing:.04em}
+.chess-head .chess-elo b{font-size:13px;color:#eaffee}
+.chess-head .chess-elo small{font-size:11px;color:#a9cbb1}
+.chess-wrap>.chess-board{grid-column:1;grid-row:2;justify-self:center;align-self:start;
+  width:min(100%,min(78vh,760px))!important;max-width:760px!important;
+  margin:0!important;border:0!important;border-radius:4px!important;
+  box-shadow:0 10px 26px #0005,0 0 0 1px #ffffff24!important;
+}
+.chess-wrap>.chess-result{grid-column:1;grid-row:3;width:100%;margin:0}
+.chess-wrap>.chess-controls{grid-column:2;grid-row:2;width:100%;align-self:start;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  gap:12px;padding:16px;border:1px solid #343b43;border-radius:13px;
+  background:#171a20;box-shadow:0 8px 24px #0003;text-align:left
+}
+.chess-wrap>.chess-controls>span{flex:initial;text-align:left;padding:10px 12px;border-radius:9px;background:#20252d;color:#e7eaf0;font-size:14px;line-height:1.45}
+.chess-wrap>.chess-controls .btn{width:100%;min-height:42px}
+.chess-wrap>.chess-history{grid-column:2;grid-row:3;width:100%;align-self:start;margin:0;background:#171a20;border-color:#343b43}
+.chess-wrap>.chess-admin-panel{
+  grid-column:2;grid-row:4;position:relative!important;inset:auto!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0;padding:14px;border:1px solid #4b6853;border-radius:13px;
+  background:linear-gradient(145deg,#19271e,#121a15);box-shadow:0 10px 28px #0004;
+  display:grid;gap:10px;resize:vertical;overflow:auto;max-height:52vh
+}
+.chess-wrap>.chess-admin-panel.is-floating{
+  position:fixed!important;z-index:10000!important;width:min(360px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;resize:both;box-shadow:0 18px 60px #000b
+}
+.chess-wrap>.chess-admin-panel .chess-admin-drag{cursor:grab;touch-action:none}
+.chess-wrap>.chess-admin-panel .chess-admin-drag:active{cursor:grabbing}
+.chess-wrap>.chess-admin-panel .chess-admin-drag small{margin-left:auto}
+.chess-wrap>.chess-admin-panel .btn{width:100%;min-height:38px}
+.chess-wrap>.chess-admin-panel .chess-admin-drag .btn{width:auto;min-height:30px}
+.chess-wrap>.chess-admin-reopen{grid-column:2;grid-row:4;position:relative;inset:auto;width:100%;box-shadow:none}
+.chess-wrap>.chess-note{grid-column:1/-1;grid-row:5;width:100%;max-width:none;margin:0;text-align:center}
+.chess-piece-travel{
+  z-index:15!important;display:grid!important;place-items:center;
+  font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif!important;
+  font-size:clamp(34px,5.8vw,68px)!important;line-height:1!important;
+  font-weight:400!important;text-shadow:0 1px 2px #0008!important;
+  filter:drop-shadow(0 3px 2px #0006)!important;
+  will-change:left,top,transform;animation:chess-piece-glide .34s cubic-bezier(.18,.72,.22,1) forwards!important
+}
+.chess-piece-travel.white-piece{color:#fffaf0!important}
+.chess-piece-travel.black-piece{color:#202720!important}
+@keyframes chess-piece-glide{
+  0%{transform:translate3d(0,0,0) scale(1.03);opacity:1}
+  55%{transform:translate3d(0,-5px,0) scale(1.08);opacity:1}
+  100%{left:var(--to-left);top:var(--to-top);transform:translate3d(0,0,0) scale(1);opacity:1}
+}
+@media(max-width:980px){
+ .chess-wrap{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ .chess-wrap>.chess-head,.chess-wrap>.chess-board,.chess-wrap>.chess-result,
+ .chess-wrap>.chess-controls,.chess-wrap>.chess-history,.chess-wrap>.chess-admin-panel,
+ .chess-wrap>.chess-admin-reopen,.chess-wrap>.chess-note{grid-column:1!important;grid-row:auto!important}
+ .chess-wrap>.chess-board{width:min(100%,min(72vh,720px))!important;justify-self:center}
+ .chess-wrap>.chess-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chess-wrap>.chess-controls>span{grid-column:1/-1}
+ .chess-wrap>.chess-admin-panel{max-height:38vh}
+}
+@media(max-width:560px){
+ .chess-wrap>.chess-head{grid-template-columns:54px minmax(0,1fr);padding:9px;gap:9px}
+ .chess-wrap>.chess-head .moises-avatar.small{width:54px!important;height:58px!important}
+ .chess-wrap>.chess-head>.chess-elo{grid-column:1/-1;justify-self:start;justify-items:start}
+ .chess-wrap>.chess-board{width:min(100%,calc(100vw - 22px))!important}
+ .chess-wrap>.chess-controls{grid-template-columns:1fr}
+ .chess-wrap>.chess-controls>span{grid-column:1}
+}
+@media(prefers-reduced-motion:reduce){.chess-piece-travel{animation-duration:.01ms!important}}
