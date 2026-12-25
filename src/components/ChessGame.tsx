@@ -20,7 +20,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame}:{co
  const [game,setGame]=useState<any>(null),[row,setRow]=useState<GameRow|null>(null),[ready,setReady]=useState(false),[selected,setSelected]=useState<string|null>(null),[targets,setTargets]=useState<string[]>([]),[busy,setBusy]=useState(false),[face,setFace]=useState<'think'|'calm'|'mad'>('calm'),[setup,setSetup]=useState(false),[status,setStatus]=useState('Moisés está observando el tablero.')
  const engine=useRef<MoisesEngine|null>(null), adminEngine=useRef<MoisesEngine|null>(null), autoPilotRef=useRef(false), dragRef=useRef<{x:number;y:number;left:number;top:number}|null>(null), chess=useRef<any>(null),wrapRef=useRef<HTMLDivElement|null>(null),avatarRef=useRef<HTMLImageElement|null>(null),laserTimer=useRef<number|null>(null),moveAnimTimer=useRef<number|null>(null),engineReady=useRef(false),audioContext=useRef<AudioContext|null>(null)
 
- const thinkBudgetMs=(assistant=false)=>{const mobile=window.matchMedia('(max-width: 760px)').matches;return mobile?7600:8800}
+ 
  const [loading,setLoading]=useState(true),[nickname,setNickname]=useState(''),[savedGames,setSavedGames]=useState<GameRow[]>([]),[stats,setStats]=useState({wins:0,losses:0,draws:0}),[playerStats,setPlayerStats]=useState({wins:0,losses:0,draws:0,games:0}),[leaderboard,setLeaderboard]=useState<Array<{player_name:string;avatar_url:string|null;wins:number;losses:number;draws:number;games:number}>>([]),[autoPilot,setAutoPilot]=useState(false),[botMoves,setBotMoves]=useState<string[]>([]),[panelPos,setPanelPos]=useState({x:0,y:0}),[panelReady,setPanelReady]=useState(false),[panelVisible,setPanelVisible]=useState(true),[panelMinimized,setPanelMinimized]=useState(false),[chaosMode,setChaosMode]=useState(false),[promotionPending,setPromotionPending]=useState<{from:string;to:string}|null>(null),[leaderboardOpen,setLeaderboardOpen]=useState(false),[laser,setLaser]=useState<{width:number;height:number;x1:number;y1:number;x2:number;y2:number;x3:number;y3:number;key:number}|null>(null),[lastMoveAnim,setLastMoveAnim]=useState<{from:string;to:string;glyph:string;color:'w'|'b';key:number}|null>(null)
  useEffect(()=>{let live=true;const localName=localStorage.getItem(LOCAL_NICKNAME_KEY(user.userId))||'';if(localName)setNickname(localName);const localGames=readLocalGames(user.userId);setSavedGames(localGames);(async()=>{try{const {data:profile}=await supabase.from('cr_chess_player_stats').select('display_name').eq('user_id',user.userId).maybeSingle();if(!live)return;if(profile?.display_name){setNickname(profile.display_name);localStorage.setItem(LOCAL_NICKNAME_KEY(user.userId),profile.display_name)}const {data:allGames}=await supabase.from('cr_chess_games').select('id,created_at,updated_at,pgn,status,result,is_test,is_admin_win,fen,moves').eq('user_id',user.userId).eq('is_test',false).eq('is_admin_win',false).order('updated_at',{ascending:false});if(live&&allGames){const merged=[...localGames,...(allGames as GameRow[]).filter(g=>!localGames.some(l=>l.id===g.id))];setSavedGames(merged);writeLocalGames(user.userId,merged)}void refreshGlobalStats()}catch(error){console.warn('[ChessGame] Modo local: no se pudo sincronizar el perfil o las partidas.',error)}finally{if(live){setSetup(true);setLoading(false)}}})();return()=>{live=false}} ,[])
  useEffect(()=>{
@@ -129,7 +129,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame}:{co
    }
    setBusy(true);setFace('think');setStatus('Moisés está calculando su respuesta…');
    const client=await getEngine();
-   const best=await client.search(c.fen(),thinkBudgetMs());
+   const best=await client.search(c.fen());
    const reply=best!=='(none)'?c.move({from:best.slice(0,2),to:best.slice(2,4),promotion:best[4]??'q'}):null;
    if(!reply){
     setStatus('Stockfish no devolvió una jugada legal. El tablero quedó intacto; podés reintentar.');
@@ -183,7 +183,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame}:{co
      if(guard>=20){setStatus('El asistente completó 20 rondas en Modo Locura.');break}
      continue;
     }
-    const best=await client.search(current.fen(),thinkBudgetMs(true));
+    const best=await client.search(current.fen());
     if(!autoPilotRef.current)break;
     if(!best||best==='(none)')break;
     const mv=current.move({from:best.slice(0,2),to:best.slice(2,4),promotion:best[4]??'q'});
