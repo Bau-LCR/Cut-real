@@ -2696,3 +2696,61 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-laser-overlay line{stroke:#ff1717!important;stroke-width:4.2!important;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff2525) drop-shadow(0 0 8px #ff1010) drop-shadow(0 0 17px #e00000)!important}
 .chess-laser-overlay line+line{stroke:#ff7777!important;stroke-width:2.5!important;filter:drop-shadow(0 0 4px #ff2222) drop-shadow(0 0 12px #ff0909)!important}
 @media(max-width:700px){.chess-saved-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}.chess-delete-game{font-size:11px;padding:7px}}
+
+
+/* Chess setup: full-width layout; prevent the setup panel from being squeezed
+   into the right-hand game column or forcing text into one-character lines. */
+.chess-wrap.chess-setup-screen{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;max-width:1480px!important;min-width:0!important;
+  margin:0 auto!important;padding:clamp(12px,2vw,24px)!important;
+  gap:18px!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+.chess-setup-screen>.chess-hero{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  box-sizing:border-box;flex:none;display:flex;align-items:center;gap:24px;
+}
+.chess-setup-screen>.chess-setup{
+  display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;
+  align-items:start;gap:16px 22px;width:100%!important;max-width:1240px!important;
+  min-width:0!important;margin:0 auto!important;padding:clamp(18px,2.5vw,32px)!important;
+  box-sizing:border-box;overflow:visible;
+}
+.chess-setup-screen>.chess-setup>*{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box;
+  overflow-wrap:break-word;word-break:normal;
+}
+.chess-setup-screen .chess-global-stats,
+.chess-setup-screen .chess-player-stats{
+  position:static!important;inset:auto!important;transform:none!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  white-space:normal!important;overflow-wrap:break-word!important;
+}
+.chess-setup-screen .chess-global-stats{grid-column:2!important;grid-row:2!important}
+.chess-setup-screen .chess-player-stats{grid-column:2!important;grid-row:3!important}
+.chess-setup-screen .chess-nickname-field{grid-column:1!important;grid-row:2!important}
+.chess-setup-screen .chess-save-nickname{grid-column:1!important;justify-self:start;max-width:100%}
+.chess-setup-screen .chess-leaderboard-trigger{grid-column:2!important;grid-row:4!important;justify-self:start;white-space:normal!important}
+.chess-setup-screen .chess-check{grid-column:1!important;grid-row:auto!important}
+.chess-setup-screen>.btn.primary{grid-column:1!important;grid-row:auto!important}
+.chess-setup-screen .chess-saved-games,
+.chess-setup-screen .chess-new-game{grid-column:1/-1!important}
+.chess-setup-screen .chess-player-stats span{display:block;white-space:normal!important}
+.chess-setup-screen .chess-global-stats>span{min-width:0;white-space:normal}
+@media(max-width:900px){
+ .chess-setup-screen>.chess-setup{grid-template-columns:minmax(0,1fr)!important}
+ .chess-setup-screen .chess-nickname-field,
+ .chess-setup-screen .chess-global-stats,
+ .chess-setup-screen .chess-player-stats,
+ .chess-setup-screen .chess-leaderboard-trigger,
+ .chess-setup-screen .chess-check,
+ .chess-setup-screen>.chess-setup>.btn.primary,
+ .chess-setup-screen .chess-saved-games,
+ .chess-setup-screen .chess-new-game{grid-column:1!important;grid-row:auto!important}
+}
+@media(max-width:560px){
+ .chess-setup-screen>.chess-hero{gap:12px;padding:12px}
+ .chess-setup-screen>.chess-hero .moises-avatar{width:104px!important;height:124px!important}
+ .chess-setup-screen>.chess-setup{padding:14px!important}
+}
