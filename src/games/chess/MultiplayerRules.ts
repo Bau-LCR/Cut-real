@@ -186,8 +186,10 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
   for(const move of legal){
     const target=state.pieces.find(p=>same(p,move.to))
     const moving=state.pieces.find(p=>same(p,move.from))!
-    const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)).concat({...moving,...move.to})
-    const next={...state,pieces:nextPieces}
+    const captured=state.pieces.find(p=>same(p,move.to))
+    const eliminated=captured?.kind==='king'?[...state.eliminated,captured.seat]:state.eliminated
+    const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)&&!eliminated.includes(p.seat)).concat({...moving,...move.to})
+    const next={...state,pieces:nextPieces,eliminated}
     let score=(target?VALUE[target.kind]+(target.kind==='king'?20000:0):0)-VALUE[moving.kind]*.035
     let exposure=0
     const ownPieces=nextPieces.filter(p=>p.seat===seat)
