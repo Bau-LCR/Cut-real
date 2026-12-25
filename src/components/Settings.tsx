@@ -64,7 +64,7 @@ export function Settings() {
   useEffect(() => { if (me?.userId) void supabase.from('cr_chess_player_stats').select('display_name,avatar_url').eq('user_id', me.userId).maybeSingle().then(({ data }) => { setChessNickname(data?.display_name ?? ''); setChessAvatar(data?.avatar_url ?? null) }) }, [me?.userId])
   const saveChessProfile = async () => {
     if (!me?.userId) return
-    const clean = chessNickname.trim().replace(/\\s+/g, ' ')
+    const clean = chessNickname.trim().replace(/\s+/g, ' ')
     if (clean.length < 2 || clean.length > 20) { toast('error', 'El apodo debe tener entre 2 y 20 caracteres.'); return }
     setChessProfileSaving(true)
     try {
