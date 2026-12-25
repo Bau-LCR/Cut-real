@@ -123,7 +123,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const handlePeerMessage=(raw:string,peerId:string)=>{
     try{
       const packet=JSON.parse(raw) as EventPayload
-      if(packet.kind==='game-state'&&packet.state&&!hostRef.current){setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state)}
+      if(packet.kind==='game-state'&&packet.state&&!hostRef.current&&peerId===roomRef.current?.hostId){setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state)}
       if(packet.kind==='move-request'&&packet.move&&hostRef.current){
         const current=roomRef.current,game=stateRef.current,player=current?.players.find(p=>p.userId===peerId)
         if(!current||!game||!player||game.turn!==player.seat)return
@@ -136,7 +136,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const signal=(packet:EventPayload & {sdp?:RTCSessionDescriptionInit;candidate?:RTCIceCandidateInit})=>{
     if(packet.to!==user.userId)return
     void (async()=>{
-      if(packet.kind==='offer'&&packet.sdp){
+      if(packet.kind==='offer'&&packet.sdp&&packet.from===roomRef.current?.hostId){
         const pc=setupPeer(packet.from,false);await pc.setRemoteDescription(packet.sdp);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send({kind:'answer',from:user.userId,to:packet.from,...({sdp:answer} as any)})
       }else if(packet.kind==='answer'&&packet.sdp){
         await peerRef.current.get(packet.from)?.setRemoteDescription(packet.sdp)
@@ -154,7 +154,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
       if(['offer','answer','ice'].includes(packet.kind)){signal(packet as any);return}
       if(packet.kind==='join-request'&&host){
         const current=roomRef.current;if(!current||current.started||current.players.length>=current.capacity-(current.includeMoises?1:0))return
-        const p=packet.player as Omit<Player,'online'>|undefined;if(!p||current.players.some(x=>x.userId===p.userId))return
+        const p=packet.player as Omit<Player,'online'>|undefined;if(!p||p.userId!==packet.from||current.players.some(x=>x.userId===p.userId))return
         const seat=current.players.length as Seat
         const joined:Player={...p,seat,online:true,host:false}
         const next={...current,players:[...current.players,joined]}
@@ -164,11 +164,13 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         void pc.createOffer().then(async offer=>{await pc.setLocalDescription(offer);await send({kind:'offer',from:user.userId,to:p.userId,...({sdp:offer} as any)})}).catch(error=>console.warn('[Chess multiplayer] No se pudo abrir P2P:',error))
       }
       if(packet.kind==='room-state'&&packet.room&&!host){
+        if(packet.room.hostId!==packet.from||packet.room.code!==roomRef.current?.code)return
         setRoom(packet.room);roomRef.current=packet.room;setPlayers(packet.room.players)
         const own=packet.room.players.find(p=>p.userId===user.userId);if(own){setMySeat(own.seat);mySeatRef.current=own.seat}
         if(packet.room.started&&packet.room.state){setState(packet.room.state);setScreen('game')}
       }
       if(packet.kind==='start'&&packet.room&&!host){
+        if(packet.room.hostId!==packet.from||packet.room.code!==roomRef.current?.code)return
         setRoom(packet.room);roomRef.current=packet.room;setState(packet.room.state);stateRef.current=packet.room.state;setPlayers(packet.room.players);setScreen('game')
       }
       if(packet.kind==='move-request'&&host&&packet.move){
@@ -177,8 +179,8 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         if(!current||!game||!player||game.turn!==player.seat)return
         try{const next=applyMultiMove(game,player.seat,packet.move);void broadcastState(next);if(next.winner===null&&current.includeMoises&&next.turn===current.capacity-1)window.setTimeout(()=>playMoises(next,current),80)}catch(error){console.warn('[Chess multiplayer] Movimiento rechazado:',error)}
       }
-      if(packet.kind==='game-state'&&packet.state&&!host){setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state);if(packet.state.winner!==null)setScreen('game')}
-      if(packet.kind==='host-left'&&!host){toast('error','El anfitrión abandonó la sala. La partida terminó.');void leaveRoom(false)}
+      if(packet.kind==='game-state'&&packet.state&&!host){if(packet.from!==roomRef.current?.hostId)return;setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state);if(packet.state.winner!==null)setScreen('game')}
+      if(packet.kind==='host-left'&&!host&&packet.from===roomRef.current?.hostId){toast('error','El anfitrión abandonó la sala. La partida terminó.');void leaveRoom(false)}
     })
     channel.on('presence',{event:'sync'},()=>{
       const presence=channel.presenceState() as Record<string,Array<any>>
