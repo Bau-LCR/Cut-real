@@ -305,7 +305,7 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
       piecesNow=piecesNow.filter(p=>p.seat!==currentTurn)
       const remaining=state.seats.filter(s=>!eliminatedNow.includes(s))
       if(remaining.length<=1){
-        next={...next,pieces:piecesNow,eliminated:eliminatedNow,drawnSeats,winner:remaining[0]??null,turn:remaining[0]??currentTurn}
+        next={...next,pieces:piecesNow,eliminated:eliminatedNow,drawnSeats,winner:remaining[0]??null,drawn:remaining.length===0,drawReason:remaining.length===0?'Sin jugadores activos':null,turn:remaining[0]??currentTurn}
         break
       }
       const start=state.seats.indexOf(currentTurn)
