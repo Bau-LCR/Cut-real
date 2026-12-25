@@ -25,9 +25,10 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
   const opponentName=opponent==='rufus'?'Rufus':'Moisés'
   const opponentAsset=opponent==='rufus'?'rufus.svg':'moises.svg'
   const [game,setGame]=useState<any>(null),[row,setRow]=useState<GameRow|null>(null),[ready,setReady]=useState(false),[selected,setSelected]=useState<string|null>(null),[targets,setTargets]=useState<string[]>([]),[busy,setBusy]=useState(false),[face,setFace]=useState<'think'|'calm'|'mad'>('calm'),[setup,setSetup]=useState(false),[status,setStatus]=useState('Moisés está observando el tablero.')
- const pendingCloudInsert=useRef<Map<string,Promise<GameRow>>>(new Map()), persistQueue=useRef<Promise<void>>(Promise.resolve()), engine=useRef<MoisesEngine|RufusEngine|null>(null), adminEngine=useRef<MoisesEngine|null>(null), autoPilotRef=useRef(false), dragRef=useRef<{x:number;y:number;left:number;top:number}|null>(null), chess=useRef<any>(null),wrapRef=useRef<HTMLDivElement|null>(null),avatarRef=useRef<HTMLImageElement|null>(null),laserTimer=useRef<number|null>(null),moveAnimTimer=useRef<number|null>(null),engineReady=useRef(false),audioContext=useRef<AudioContext|null>(null),botBattleStop=useRef(false)
+ const pendingCloudInsert=useRef<Map<string,Promise<GameRow>>>(new Map()), persistQueue=useRef<Promise<void>>(Promise.resolve()), engine=useRef<MoisesEngine|RufusEngine|null>(null), adminEngine=useRef<MoisesEngine|null>(null), autoPilotRef=useRef(false), dragRef=useRef<{x:number;y:number;left:number;top:number}|null>(null), chess=useRef<any>(null),rowRef=useRef<GameRow|null>(null),wrapRef=useRef<HTMLDivElement|null>(null),avatarRef=useRef<HTMLImageElement|null>(null),laserTimer=useRef<number|null>(null),moveAnimTimer=useRef<number|null>(null),engineReady=useRef(false),audioContext=useRef<AudioContext|null>(null),botBattleStop=useRef(false)
 
  
+ useEffect(()=>{rowRef.current=row},[row]);
  const [profileAvatar,setProfileAvatar]=useState<string|null>(null),[profileSaved,setProfileSaved]=useState(false),[avatarUploading,setAvatarUploading]=useState(false)
  const [loading,setLoading]=useState(true),[nickname,setNickname]=useState(''),[savedGames,setSavedGames]=useState<GameRow[]>([]),[stats,setStats]=useState({wins:9,losses:0,draws:6}),[playerStats,setPlayerStats]=useState({wins:0,losses:0,draws:0,games:0}),[leaderboard,setLeaderboard]=useState<Array<{player_name:string;avatar_url:string|null;wins:number;losses:number;draws:number;games:number;elo_rating:number;moises_wins:number}>>([]),[autoPilot,setAutoPilot]=useState(false),[botMoves,setBotMoves]=useState<string[]>([]),[panelPos,setPanelPos]=useState({x:0,y:0}),[panelReady,setPanelReady]=useState(false),[panelVisible,setPanelVisible]=useState(true),[panelMinimized,setPanelMinimized]=useState(false),[chaosMode,setChaosMode]=useState(false),[promotionPending,setPromotionPending]=useState<{from:string;to:string}|null>(null),[brilliantSquare,setBrilliantSquare]=useState<string|null>(null),[leaderboardOpen,setLeaderboardOpen]=useState(false),[laser,setLaser]=useState<{width:number;height:number;x1:number;y1:number;x2:number;y2:number;x3:number;y3:number;key:number}|null>(null),[lastMoveAnim,setLastMoveAnim]=useState<{from:string;to:string;glyph:string;color:'w'|'b';key:number}|null>(null),[elapsedSeconds,setElapsedSeconds]=useState(0)
  useEffect(()=>{const refreshProfile=()=>{try{const p=JSON.parse(localStorage.getItem('cutreal.chess.profile.'+user.userId)||'{}');if(p.nickname){setNickname(p.nickname);setProfileSaved(p.nickname.length>=2&&!p.nickname.startsWith('Jugador-'))}setProfileAvatar(p.avatarUrl??null)}catch{}};window.addEventListener('cutreal:chess-profile-updated',refreshProfile);return()=>window.removeEventListener('cutreal:chess-profile-updated',refreshProfile)},[user.userId])
@@ -61,48 +62,50 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
  const board=useMemo(()=>{if(!game)return[];const b=game.board();return b.flatMap((r:any[],ri:number)=>r.map((p:any,ci:number)=>({sq:FILES[ci]+(8-ri),p,light:(ri+ci)%2===0})))},[game, row?.fen, busy]);const inCheck=!!game&&game.isCheck();const checkAttackers=useMemo(()=>{if(!game||!game.isCheck())return[];const side=game.turn();const king=board.find((cell:any)=>cell.p?.type==='k'&&cell.p.color===side);return king?game.attackers(king.sq,side==='w'?'b':'w'):[]},[game,board]);const durationLabel=`${String(Math.floor(elapsedSeconds/3600)).padStart(2,'0')}:${String(Math.floor((elapsedSeconds%3600)/60)).padStart(2,'0')}:${String(elapsedSeconds%60).padStart(2,'0')}`;const canCastleShort=!!game&&game.turn()==='w'&&game.moves({square:'e1',verbose:true}).some((m:any)=>String(m.flags).includes('k'));const canCastleLong=!!game&&game.turn()==='w'&&game.moves({square:'e1',verbose:true}).some((m:any)=>String(m.flags).includes('q'))
  async function refreshGlobalStats(){const [globalResult,leaderboardResult,ownGamesResult]=await Promise.all([supabase.from('cr_chess_global_stats').select('moises_wins,moises_losses,draws').eq('id',true).maybeSingle(),supabase.from('cr_chess_leaderboard').select('player_name,avatar_url,wins,losses,draws,games,elo_rating,moises_wins').order('moises_wins',{ascending:false}).order('elo_rating',{ascending:false}).order('wins',{ascending:false}).limit(10),supabase.from('cr_chess_games').select('result').eq('user_id',user.userId).eq('status','completed').eq('is_test',false).eq('is_admin_win',false)]);if(!globalResult.error&&globalResult.data)setStats({wins:Number(globalResult.data.moises_wins??0),losses:Number(globalResult.data.moises_losses??0),draws:Number(globalResult.data.draws??0)});if(!leaderboardResult.error&&leaderboardResult.data)setLeaderboard(leaderboardResult.data.map((r:any)=>({player_name:r.player_name,avatar_url:r.avatar_url??null,wins:Number(r.wins??0),losses:Number(r.losses??0),draws:Number(r.draws??0),games:Number(r.games??0),elo_rating:Number(r.elo_rating??1200),moises_wins:Number(r.moises_wins??0)})));if(!ownGamesResult.error){const results=(ownGamesResult.data??[]).map((r:any)=>r.result);setPlayerStats({wins:results.filter((v:string)=>v==='white').length,losses:results.filter((v:string)=>v==='black'||v==='resigned').length,draws:results.filter((v:string)=>v==='draw').length,games:results.length})}}
  async function persist(c:any,moves:Move[],statusValue=row?.status??'active',result=row?.result??null,isTestValue=row?.is_test??false,isAdminWin=row?.is_admin_win??false,opponentLabel?:string){
-  if(!row)return;
+  const baseRow=rowRef.current??row;if(!baseRow)return;
   const operation=persistQueue.current.then(async()=>{
   const fen=c.fen(),isBotBattle=botBattle||opponentLabel==='Moisés vs Rufus',pgn='[Opponent "'+(opponentLabel??(botBattle?'Moisés vs Rufus':opponent==='rufus'?'Rufus':'Moisés'))+'"]\\n'+(isBotBattle?'[Mode "Bot Battle"]\\n':chaosMode?'[Mode "Locura"]\\n':'')+c.pgn(),updated_at=new Date().toISOString();
   const patch={fen,pgn,moves,status:statusValue,result,is_test:isTestValue,is_admin_win:isAdminWin,updated_at,ended_at:statusValue==='active'?null:updated_at};
-  let target=row;
+  let target=baseRow;
   if(target.id.startsWith('local-')){
    const pending=pendingCloudInsert.current.get(target.id);
-   if(pending){
-    try{
-     const cloud=await pending;
-     target=cloud;
-     pendingCloudInsert.current.delete(row.id);
-    }catch(error){console.warn('[ChessGame] La partida seguirá en el dispositivo; no se pudo sincronizar.',error)}
-   }
+   if(pending){try{const cloud=await pending;target=cloud;pendingCloudInsert.current.delete(baseRow.id)}catch(error){console.warn('[ChessGame] La partida seguirá en el dispositivo; no se pudo sincronizar.',error)}}
   }
   if(target.id.startsWith('local-')){
    const updated={...target,...patch};
-   const local=readLocalGames(user.userId).filter(g=>g.id!==row.id&&g.id!==target.id);
-   writeLocalGames(user.userId,[updated,...local]);
-   setSavedGames(v=>[updated,...v.filter(g=>g.id!==row.id&&g.id!==target.id)]);
+   const local=readLocalGames(user.userId).filter(g=>g.id!==baseRow.id&&g.id!==target.id);
+   writeLocalGames(user.userId,[updated,...local]);rowRef.current=updated;
+   setSavedGames(v=>[updated,...v.filter(g=>g.id!==baseRow.id&&g.id!==target.id)]);
    setRow(updated);return;
   }
   try{
    const {data,error}=await supabase.from('cr_chess_games').update(patch).eq('id',target.id).eq('user_id',user.userId).select('*').single();
    if(error)throw error;
    const saved={...target,...(data??patch)} as GameRow;
-   const local=readLocalGames(user.userId).filter(g=>g.id!==row.id&&g.id!==target.id);
-   writeLocalGames(user.userId,[saved,...local]);
-   setSavedGames(v=>[saved,...v.filter(g=>g.id!==row.id&&g.id!==target.id)]);
-   setRow(v=>!v||v.id===row.id||v.id===target.id?saved:v);
+   const local=readLocalGames(user.userId).filter(g=>g.id!==baseRow.id&&g.id!==target.id);
+   writeLocalGames(user.userId,[saved,...local]);rowRef.current=saved;
+   setSavedGames(v=>[saved,...v.filter(g=>g.id!==baseRow.id&&g.id!==target.id)]);
+   setRow(v=>!v||v.id===baseRow.id||v.id===target.id?saved:v);
   }catch(error){
    console.error('[ChessGame] No se pudo sincronizar el resultado; se conserva localmente.',error);
    const localRow={...target,...patch,id:target.id.startsWith('local-')?target.id:'local-'+target.id};
-   writeLocalGames(user.userId,[localRow,...readLocalGames(user.userId).filter(g=>g.id!==row.id&&g.id!==target.id)]);
-   setSavedGames(v=>[localRow,...v.filter(g=>g.id!==row.id&&g.id!==target.id)]);
+   writeLocalGames(user.userId,[localRow,...readLocalGames(user.userId).filter(g=>g.id!==baseRow.id&&g.id!==target.id)]);
+   rowRef.current=localRow;setSavedGames(v=>[localRow,...v.filter(g=>g.id!==baseRow.id&&g.id!==target.id)]);
    setRow(localRow);toast('info','Resultado guardado en este dispositivo; la sincronización se reintentará más tarde.');
   }
   });
   persistQueue.current=operation.then(()=>undefined,()=>undefined);
   await operation;
  }
- async function finish(result:'white'|'black'|'draw'|'resigned',message:string,movesOverride?:Move[],testMode=false,adminWin=false,opponentLabel?:string){if(!row||row.status!=='active')return;setRow(v=>v?{...v,status:'completed',result,is_test:testMode||v.is_test,is_admin_win:adminWin||v.is_admin_win}:v);setStatus(message);await persist(chess.current,movesOverride??row.moves,'completed',result,testMode||!!row.is_test,adminWin||!!row.is_admin_win,opponentLabel);if(!testMode)await refreshGlobalStats();if(result==='white'&&!testMode){try{await useAuth.getState().saveSettings({appearance:'chess'});toast('info','¡Desbloqueaste la apariencia secreta de ajedrez!')}catch{toast('error','Ganaste, pero no se pudo guardar la apariencia desbloqueada.')}}setFace(result==='black'?'happy' as any:'calm');autoPilotRef.current=false;setAutoPilot(false);adminEngine.current?.destroy();adminEngine.current=null;window.dispatchEvent(new Event('cutreal:chess-updated'))}
+ async function finish(result:'white'|'black'|'draw'|'resigned',message:string,movesOverride?:Move[],testMode=false,adminWin=false,opponentLabel?:string){
+  const currentRow=rowRef.current??row;if(!currentRow||currentRow.status!=='active')return;
+  rowRef.current={...currentRow,status:'completed',result};
+  setRow(v=>v?{...v,status:'completed',result}:v);setStatus(message);
+  await persist(chess.current,movesOverride??currentRow.moves,'completed',result,testMode||!!currentRow.is_test,adminWin||!!currentRow.is_admin_win,opponentLabel);
+  if(!testMode)await refreshGlobalStats();
+  if(result==='white'&&!testMode){try{await useAuth.getState().saveSettings({appearance:'chess'});toast('info','¡Desbloqueaste la apariencia secreta de ajedrez!')}catch{toast('error','Ganaste, pero no se pudo guardar la apariencia desbloqueada.')}}
+  setFace(result==='black'?'happy' as any:'calm');autoPilotRef.current=false;setAutoPilot(false);adminEngine.current?.destroy();adminEngine.current=null;window.dispatchEvent(new Event('cutreal:chess-updated'));
+ }
  async function saveNickname(showConfirmation=false){
   const cleanNickname=nickname.trim().replace(/\s+/g,' ');
   if(cleanNickname.length<2||cleanNickname.length>20){toast('error','El apodo debe tener entre 2 y 20 caracteres.');return false}
@@ -151,7 +154,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
    toast('info','Todas tus partidas fueron eliminadas.');
   }catch(error){console.error('[ChessGame] No se pudieron borrar las partidas.',error);toast('error','No se pudieron borrar las partidas.')}
  }
- async function openSavedGame(saved:GameRow){if(!await saveNickname())return;let selectedGame:GameRow;if(saved.id.startsWith('local-')){selectedGame=saved}else{try{const {data,error}=await supabase.from('cr_chess_games').select('*').eq('id',saved.id).eq('user_id',user.userId).single();if(error||!data)throw error??new Error('Partida no disponible');selectedGame=data as GameRow}catch{selectedGame=saved;toast('info','Partida abierta desde la copia local de este dispositivo.')}}setRow(selectedGame);setBotBattle(String(selectedGame.pgn??'').includes('[Mode "Bot Battle"]'));setOpponent(String(selectedGame.pgn??'').includes('[Opponent "Rufus"]')?'rufus':'moises');setChaosMode(String(selectedGame.pgn??'').includes('[Mode "Locura"]'));const c=new Chess();c.load(selectedGame.fen);chess.current=c;setGame(c);setReady(true);setSetup(false);setStatus(selectedGame.status==='active'?'Partida recuperada. Tu turno cuando estés listo.':selectedGame.result==='white'?'Esta partida terminó en victoria.':selectedGame.result==='draw'?'Esta partida terminó en tablas.':'Esta partida ya terminó.')}
+ async function openSavedGame(saved:GameRow){if(!await saveNickname())return;let selectedGame:GameRow;if(saved.id.startsWith('local-')){selectedGame=saved}else{try{const {data,error}=await supabase.from('cr_chess_games').select('*').eq('id',saved.id).eq('user_id',user.userId).single();if(error||!data)throw error??new Error('Partida no disponible');selectedGame=data as GameRow}catch{selectedGame=saved;toast('info','Partida abierta desde la copia local de este dispositivo.')}}rowRef.current=selectedGame;setRow(selectedGame);setBotBattle(String(selectedGame.pgn??'').includes('[Mode "Bot Battle"]'));setOpponent(String(selectedGame.pgn??'').includes('[Opponent "Rufus"]')?'rufus':'moises');setChaosMode(String(selectedGame.pgn??'').includes('[Mode "Locura"]'));const c=new Chess();c.load(selectedGame.fen);chess.current=c;setGame(c);setReady(true);setSetup(false);setStatus(selectedGame.status==='active'?'Partida recuperada. Tu turno cuando estés listo.':selectedGame.result==='white'?'Esta partida terminó en victoria.':selectedGame.result==='draw'?'Esta partida terminó en tablas.':'Esta partida ya terminó.')}
 
  async function startBotBattle(){
   if(busy)return;setBusy(true);botBattleStop.current=false;
@@ -160,7 +163,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
    const c=new Chess(),now=new Date().toISOString();
    const localGame:GameRow={id:'local-'+crypto.randomUUID(),created_at:now,updated_at:now,fen:c.fen(),pgn:'[Opponent "Moisés vs Rufus"]\\n[Mode "Bot Battle"]',moves:[],status:'active',result:null,is_test:true,is_admin_win:false};
    writeLocalGames(user.userId,[localGame,...readLocalGames(user.userId)]);
-   chess.current=c;setGame(c);setRow(localGame);setSavedGames(v=>[localGame,...v.filter(g=>g.id!==localGame.id)]);
+   chess.current=c;setGame(c);rowRef.current=localGame;setRow(localGame);setSavedGames(v=>[localGame,...v.filter(g=>g.id!==localGame.id)]);
    setOpponent('moises');setChaosMode(false);setBotBattle(true);setReady(true);setSetup(false);setSelected(null);setTargets([]);
    setStatus('Moisés (blancas) y Rufus (negras) están preparando la partida.');
    const moises=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`);
@@ -209,7 +212,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
    const c=new Chess(),now=new Date().toISOString();
    const localGame:GameRow={id:'local-'+crypto.randomUUID(),created_at:now,updated_at:now,fen:c.fen(),pgn:chaosMode?'[Mode "Locura"]':'',moves:[],status:'active',result:null,is_test:false,is_admin_win:false};
    writeLocalGames(user.userId,[localGame,...readLocalGames(user.userId)]);
-   chess.current=c;setGame(c);setRow(localGame);
+   chess.current=c;setGame(c);rowRef.current=localGame;setRow(localGame);
    setSavedGames(v=>[localGame,...v.filter(g=>g.id!==localGame.id)]);
    setReady(true);setSetup(false);setStatus(opponent==='rufus'?'Rufus acepta el desafío. El tablero está listo.':'Moisés: «Elegiste jugar. Interesante…»');
    // Create the cloud row immediately and retain its promise. If the game ends
