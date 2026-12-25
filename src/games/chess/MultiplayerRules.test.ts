@@ -8,6 +8,17 @@ describe('independent multiplayer chess rules', () => {
       expect(state.seats).toHaveLength(players)
       expect(new Set(state.cells).size).toBe(state.cells.length)
       expect(new Set(state.pieces.map(p => p.x + ',' + p.y)).size).toBe(state.pieces.length)
+      if (players === 3) {
+        expect(state.size).toBe(21)
+        expect(state.cells).toHaveLength(331)
+        expect(state.cells).toContain('10,0')
+        expect(state.cells).toContain('20,10')
+        expect(state.cells).toContain('0,10')
+        expect(state.cells.every(cell => {
+          const [x,y] = cell.split(',').map(Number)
+          return x >= 0 && y >= 0 && x < state.size && y < state.size
+        })).toBe(true)
+      }
       for (const seat of state.seats) {
         expect(state.pieces.filter(p => p.seat === seat && p.kind === 'king')).toHaveLength(1)
         expect(state.pieces.filter(p => p.seat === seat)).toHaveLength(16)
