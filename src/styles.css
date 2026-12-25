@@ -3522,3 +3522,33 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   opacity:0!important;
  }
 }
+
+
+/* Qt Real multiplayer chess: centered setup flow and a compact responsive room layout. */
+.chess-multiplayer{width:100%;max-width:1120px;margin:0 auto;padding:clamp(18px,4vh,42px) clamp(12px,2vw,24px) 40px;min-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:16px}
+.chess-multiplayer>.panel{width:100%;max-width:700px;margin:clamp(8px,3vh,28px) auto 0;padding:clamp(18px,3vw,30px);box-sizing:border-box}
+.chess-multiplayer>.panel>h2{margin-top:0;text-align:center}
+.chess-multiplayer>.panel>.hint{text-align:center;line-height:1.55}
+.chess-multiplayer>.panel>.row{justify-content:center}
+.chess-multiplayer>.panel>.btn.primary,.chess-multiplayer>.panel>button.btn.primary{min-height:44px}
+.chess-multiplayer>.panel>.grid2{width:100%;margin:14px 0}
+.chess-multiplayer>.panel>div[style*="gridTemplateColumns"]{margin-left:auto;margin-right:auto}
+.chess-multiplayer .field{width:100%;box-sizing:border-box}
+.chess-multiplayer .lbl{display:block;margin:18px 0 7px}
+.chess-multiplayer .switch{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+.chess-multiplayer .panel .row{flex-wrap:wrap}
+.chess-multiplayer [style*="gridTemplateColumns:'repeat('"]{max-width:min(100%,760px);margin-left:auto;margin-right:auto}
+.chess-multiplayer [style*="overflowX:'auto'"]{width:100%;display:flex;justify-content:center}
+.chess-multiplayer [style*="overflowX:'auto'"]>div{width:max-content;max-width:100%}
+.chess-mode-picker{min-height:calc(100dvh - 90px);align-content:center;align-items:center;justify-items:center;grid-template-columns:repeat(2,minmax(0,1fr));max-width:980px;padding:clamp(18px,4vh,42px) 16px;margin:0 auto}
+.chess-mode-picker>.games-page-card{width:100%;min-height:190px}
+.chess-mode-picker>.btn{grid-column:1/-1;justify-self:center}
+.games-page-chess{min-height:100dvh!important;padding:0 clamp(8px,2vw,22px) 24px!important}
+@media(max-width:700px){
+ .chess-multiplayer{padding:12px 8px 24px;min-height:calc(100dvh - 12px)}
+ .chess-multiplayer>.panel{margin-top:8px;padding:16px}
+ .chess-mode-picker{min-height:calc(100dvh - 40px);grid-template-columns:1fr;padding:14px 8px;gap:12px}
+ .chess-mode-picker>.games-page-card{min-height:120px}
+ .chess-mode-picker>.btn{grid-column:1}
+ .chess-multiplayer [style*="overflowX:'auto'"]>div{min-width:0!important;width:100%}
+}
