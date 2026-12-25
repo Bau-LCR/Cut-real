@@ -63,7 +63,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
  async function persist(c:any,moves:Move[],statusValue=row?.status??'active',result=row?.result??null,isTestValue=row?.is_test??false,isAdminWin=row?.is_admin_win??false){
   if(!row)return;
   const operation=persistQueue.current.then(async()=>{
-  const fen=c.fen(),pgn=(chaosMode?'[Mode "Locura"]\\n':'')+c.pgn(),updated_at=new Date().toISOString();
+  const fen=c.fen(),pgn='[Opponent "'+(opponent==='rufus'?'Rufus':'Moisés')+'"]\\n'+(chaosMode?'[Mode "Locura"]\\n':'')+c.pgn(),updated_at=new Date().toISOString();
   const patch={fen,pgn,moves,status:statusValue,result,is_test:isTestValue,is_admin_win:isAdminWin,updated_at,ended_at:statusValue==='active'?null:updated_at};
   let target=row;
   if(target.id.startsWith('local-')){
@@ -151,7 +151,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
    toast('info','Todas tus partidas fueron eliminadas.');
   }catch(error){console.error('[ChessGame] No se pudieron borrar las partidas.',error);toast('error','No se pudieron borrar las partidas.')}
  }
- async function openSavedGame(saved:GameRow){if(!await saveNickname())return;let selectedGame:GameRow;if(saved.id.startsWith('local-')){selectedGame=saved}else{try{const {data,error}=await supabase.from('cr_chess_games').select('*').eq('id',saved.id).eq('user_id',user.userId).single();if(error||!data)throw error??new Error('Partida no disponible');selectedGame=data as GameRow}catch{selectedGame=saved;toast('info','Partida abierta desde la copia local de este dispositivo.')}}setRow(selectedGame);setChaosMode(String(selectedGame.pgn??'').includes('[Mode "Locura"]'));const c=new Chess();c.load(selectedGame.fen);chess.current=c;setGame(c);setReady(true);setSetup(false);setStatus(selectedGame.status==='active'?'Partida recuperada. Tu turno cuando estés listo.':selectedGame.result==='white'?'Esta partida terminó en victoria.':selectedGame.result==='draw'?'Esta partida terminó en tablas.':'Esta partida ya terminó.')}
+ async function openSavedGame(saved:GameRow){if(!await saveNickname())return;let selectedGame:GameRow;if(saved.id.startsWith('local-')){selectedGame=saved}else{try{const {data,error}=await supabase.from('cr_chess_games').select('*').eq('id',saved.id).eq('user_id',user.userId).single();if(error||!data)throw error??new Error('Partida no disponible');selectedGame=data as GameRow}catch{selectedGame=saved;toast('info','Partida abierta desde la copia local de este dispositivo.')}}setRow(selectedGame);setOpponent(String(selectedGame.pgn??'').includes('[Opponent "Rufus"]')?'rufus':'moises');setChaosMode(String(selectedGame.pgn??'').includes('[Mode "Locura"]'));const c=new Chess();c.load(selectedGame.fen);chess.current=c;setGame(c);setReady(true);setSetup(false);setStatus(selectedGame.status==='active'?'Partida recuperada. Tu turno cuando estés listo.':selectedGame.result==='white'?'Esta partida terminó en victoria.':selectedGame.result==='draw'?'Esta partida terminó en tablas.':'Esta partida ya terminó.')}
 
  async function start(){
   if(busy)return;
