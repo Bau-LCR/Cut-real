@@ -3552,3 +3552,18 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-mode-picker>.btn{grid-column:1}
  .chess-multiplayer [style*="overflowX:'auto'"]>div{min-width:0!important;width:100%}
 }
+
+
+/* Three-player chess: seamless staggered honeycomb cells (no square-grid gaps). */
+.multi-hex-board{max-width:980px;margin:0 auto;box-sizing:border-box}
+.hex-board-row{display:flex;justify-content:center;align-items:center;gap:0;height:clamp(17px,3.3vw,38px);margin-top:0}
+.hex-board-row+.hex-board-row{margin-top:clamp(-9px,-0.8vw,-4px)}
+.hex-board-cell{position:relative;flex:0 0 clamp(18px,3.8vw,44px);width:clamp(18px,3.8vw,44px);height:clamp(17px,3.3vw,38px);margin:0 -0.5px;padding:0;border:0;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);display:grid;place-items:center;font-size:clamp(13px,2.5vw,27px);line-height:1;font-weight:800;cursor:pointer;filter:drop-shadow(0 0 1px #26313c);transition:filter .12s,transform .12s}
+.hex-board-cell:hover{filter:brightness(1.13) drop-shadow(0 0 2px #17202a);z-index:1}
+.hex-board-cell:focus-visible{outline:2px solid #fff;outline-offset:-4px;z-index:2}
+.multi-hex-board{overflow:visible!important}
+@media(max-width:560px){
+ .hex-board-row{height:clamp(17px,4.7vw,27px)}
+ .hex-board-row+.hex-board-row{margin-top:clamp(-7px,-1vw,-3px)}
+ .hex-board-cell{flex-basis:clamp(18px,5vw,28px);width:clamp(18px,5vw,28px);height:clamp(17px,4.7vw,27px);font-size:clamp(12px,3.6vw,20px)}
+}
