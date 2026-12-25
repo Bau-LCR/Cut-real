@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ChessGame } from '../components/ChessGame'
 import { MinesweeperGame } from '../components/MinesweeperGame'
 import { LastZoneGame } from '../games/last-zone'
@@ -6,6 +7,7 @@ import { LastZoneGame } from '../games/last-zone'
 type Game = 'chess' | 'minesweeper' | 'lastzone' | null
 
 export function GamesPage() {
+  const navigate = useNavigate()
   const [selected, setSelected] = useState<Game>(null)
   const [instance, setInstance] = useState(0)
   const back = () => setSelected(null)
@@ -13,7 +15,7 @@ export function GamesPage() {
   return <main className="games-page">
     <header className="games-page-head">
       <div><span className="chess-kicker">CUT-REAL ARCADE</span><h1>{selected ? 'Zona de juegos' : 'Elegí tu juego'}</h1><p>Las partidas se guardan en tu biblioteca de juegos, no en el historial de conversaciones.</p></div>
-      {selected && <button className="btn" onClick={back}>← Todos los juegos</button>}
+      <div className="games-page-nav">{selected && <button className="btn" onClick={back}>← Todos los juegos</button>}<button className="btn" onClick={() => navigate('/')}>← Volver a los chats</button></div>
     </header>
     {!selected ? <section className="games-page-grid">
       <button className="games-page-card" onClick={() => setSelected('chess')}><span className="games-page-art chess-art">♟</span><span><b>Ajedrez</b><small>Jugá contra Moisés, elegí dificultad y recuperá tus partidas.</small></span><i>→</i></button>
