@@ -3034,7 +3034,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-wrap:not(.chess-setup-screen){
  display:grid!important;
  grid-template-columns:minmax(190px,230px) minmax(0,1fr) minmax(190px,230px)!important;
- grid-template-rows:auto minmax(0,1fr) auto!important;
+ grid-template-rows:auto minmax(0,1fr) auto auto!important;
  align-items:start!important;
  column-gap:clamp(12px,1.4vw,22px)!important;
  row-gap:10px!important;
@@ -3076,7 +3076,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  box-sizing:border-box!important;overflow:auto!important;
 }
 .chess-wrap:not(.chess-setup-screen)>.chess-controls{
- grid-column:2!important;grid-row:3!important;
+ grid-column:2!important;grid-row:4!important;
  display:flex!important;flex-wrap:wrap!important;
  justify-content:center!important;align-items:center!important;
  gap:8px!important;width:100%!important;min-width:0!important;
