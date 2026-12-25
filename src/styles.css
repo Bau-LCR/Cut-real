@@ -3130,3 +3130,101 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   max-height:24dvh!important;
  }
 }
+
+
+/* Chess desktop composition: each region owns a grid cell; no floating layers. */
+@media (min-width: 1051px) {
+ .chess-wrap:not(.chess-setup-screen) {
+  display:grid!important;
+  grid-template-columns:minmax(205px,235px) minmax(0,620px) minmax(205px,235px)!important;
+  grid-template-rows:auto minmax(0,auto) auto!important;
+  justify-content:center!important;
+  align-items:start!important;
+  column-gap:clamp(14px,1.6vw,26px)!important;
+  row-gap:14px!important;
+  width:100%!important;max-width:1500px!important;
+  min-height:0!important;height:auto!important;
+  margin:0 auto!important;padding:14px 18px 24px!important;
+  overflow:visible!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head {
+  grid-column:1/-1!important;grid-row:1!important;
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:100%!important;min-height:0!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen {
+  grid-column:1!important;grid-row:2!important;
+  position:relative!important;inset:auto!important;transform:none!important;
+  align-self:start!important;justify-self:stretch!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;z-index:1!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel .chess-admin-drag {
+  cursor:default!important;touch-action:auto!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-board {
+  grid-column:2!important;grid-row:2!important;
+  position:relative!important;inset:auto!important;transform:none!important;
+  justify-self:center!important;align-self:start!important;
+  width:min(100%,min(58vw,calc(100dvh - 360px),620px))!important;
+  max-width:620px!important;max-height:none!important;
+  height:auto!important;aspect-ratio:1/1!important;
+  margin:0 auto!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-history {
+  grid-column:3!important;grid-row:2!important;
+  position:relative!important;inset:auto!important;transform:none!important;
+  align-self:start!important;justify-self:stretch!important;
+  width:100%!important;max-width:none!important;
+  max-height:min(65dvh,650px)!important;
+  margin:0!important;overflow:auto!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls,
+ .chess-wrap:not(.chess-setup-screen)>.chess-result {
+  grid-column:2!important;grid-row:3!important;
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:100%!important;max-width:620px!important;
+  justify-self:center!important;margin:0!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls {
+  display:flex!important;flex-wrap:wrap!important;
+  justify-content:center!important;align-items:center!important;gap:8px!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head .chess-player-stats {display:none!important}
+}
+@media (min-width:701px) and (max-width:1050px) {
+ .chess-wrap:not(.chess-setup-screen) {
+  display:grid!important;
+  grid-template-columns:minmax(180px,220px) minmax(0,620px)!important;
+  grid-template-rows:auto auto auto auto!important;
+  justify-content:center!important;align-items:start!important;
+  gap:12px!important;max-width:100%!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head {grid-column:1/-1!important;grid-row:1!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen {
+  grid-column:1!important;grid-row:2!important;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-board {
+  grid-column:2!important;grid-row:2!important;position:relative!important;inset:auto!important;transform:none!important;
+  width:min(100%,calc(100dvh - 350px),620px)!important;max-width:620px!important;margin:0 auto!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-history {grid-column:1/-1!important;grid-row:3!important;position:relative!important;max-height:220px!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls,
+ .chess-wrap:not(.chess-setup-screen)>.chess-result {grid-column:1/-1!important;grid-row:4!important}
+}
+@media (max-width:700px) {
+ .chess-wrap:not(.chess-setup-screen)>.chess-board {
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:min(94vw,calc(100dvh - 350px))!important;
+  max-width:560px!important;max-height:none!important;
+  aspect-ratio:1/1!important;margin:0 auto!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen,
+ .chess-wrap:not(.chess-setup-screen)>.chess-history {
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+ }
+}
