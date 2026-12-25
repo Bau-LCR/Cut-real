@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../store/auth'
+import { useUi } from '../../store/ui'
+import { applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves, type MultiState, type Seat, type VariantPlayers } from './MultiplayerRules'
+
+type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean }
+type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null }
+type EventPayload = { kind:string; from:string; to?:string; player?:Omit<Player,'online'>; room?:RoomMeta; state?:MultiState; move?:{from:{x:number;y:number};to:{x:number;y:number}} }
+const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const code=()=>Array.from({length:6},()=>ALPHABET[crypto.getRandomValues(new Uint8Array(1))[0]%26]).join('')
+const glyph:Record<string,string>={king:'♚',queen:'♛',rook:'♜',bishop:'♝',knight:'♞',pawn:'♟'}
+const seatNames=['Norte','Este','Sur','Oeste','Noreste','Suroeste']
+const roomTopic=(value:string)=>'qt-chess-'+value.toUpperCase()
+const profileKey=(id:string)=>'cutreal.chess.profile.'+id
+
+export function MultiplayerChess({onExit}:{onExit:()=>void}) {
+  const user=useAuth(s=>s.me)!
+  const toast=useUi(s=>s.toast)
+  const [screen,setScreen]=useState<'home'|'create'|'join'|'waiting'|'game'>('home')
+  const [roomName,setRoomName]=useState('Sala de ajedrez')
+  const [capacity,setCapacity]=useState<VariantPlayers>(4)
+  const [includeMoises,setIncludeMoises]=useState(false)
+  const [joinCode,setJoinCode]=useState('')
+  const [room,setRoom]=useState<RoomMeta|null>(null)
+  const [players,setPlayers]=useState<Player[]>([])
+  const [mySeat,setMySeat]=useState<Seat|null>(null)
+  const [state,setState]=useState<MultiState|null>(null)
+  const [selected,setSelected]=useState<{x:number;y:number}|null>(null)
+  const [legal,setLegal]=useState<Array<{x:number;y:number}>>([])
+  const [busy,setBusy]=useState(false)
+  const channelRef=useRef<any>(null)
+  const hostRef=useRef(false)
+  const roomRef=useRef<RoomMeta|null>(null)
+  const peerRef=useRef<Map<string,RTCPeerConnection>>(new Map())
+  const dataRef=useRef<Map<string,RTCDataChannel>>(new Map())
+  const stateRef=useRef<MultiState|null>(null)
+  const profile=useMemo(()=>{try{return JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}')}catch{return {}}},[user.userId])
+  const myName=String(profile.nickname||user.display_name||'Jugador').trim().slice(0,20)||'Jugador'
+  const myAvatar=(profile.avatarUrl||user.avatar_url||null) as string|null
+  const moisesSeat=room?.includeMoises?((room.capacity-1) as Seat):null
+
+  useEffect(()=>{roomRef.current=room},[room])
+  useEffect(()=>{stateRef.current=state},[state])
+  useEffect(()=>()=>{void leaveRoom(false)},[])
+
+  const send = async (payload:EventPayload) => {
+    const channel=channelRef.current
+    if(channel) await channel.send({type:'broadcast',event:'chess-room',payload})
+  }
+  const broadcastState = async (next:MultiState) => {
+    setState(next);stateRef.current=next
+    const packet={kind:'game-state',from:user.userId,state:next} as EventPayload
+    await send(packet)
+    for(const dc of dataRef.current.values())if(dc.readyState==='open')dc.send(JSON.stringify(packet))
+  }
+  const closePeer = (id:string) => {
+    dataRef.current.get(id)?.close();dataRef.current.delete(id)
+    peerRef.current.get(id)?.close();peerRef.current.delete(id)
+  }
+  const setupPeer = (peerId:string,offerer:boolean) => {
+    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+    peerRef.current.set(peerId,pc)
+    pc.onicecandidate=e=>{if(e.candidate)void send({kind:'ice',from:user.userId,to:peerId,player:undefined,room:undefined,state:undefined,move:undefined,...({candidate:e.candidate} as any)})}
+    pc.ondatachannel=e=>{const dc=e.channel;dataRef.current.set(peerId,dc);dc.onmessage=event=>handlePeerMessage(String(event.data))}
+    if(offerer){const dc=pc.createDataChannel('qt-chess-state',{ordered:true});dataRef.current.set(peerId,dc);dc.onmessage=e=>handlePeerMessage(String(e.data))}
+    return pc
+  }
+  const handlePeerMessage=(raw:string)=>{try{const packet=JSON.parse(raw) as EventPayload;if(packet.kind==='game-state'&&packet.state&&!hostRef.current){setState(packet.state);stateRef.current=packet.state}}catch{}}
+  const signal=(packet:EventPayload & {sdp?:RTCSessionDescriptionInit;candidate?:RTCIceCandidateInit})=>{
+    if(packet.to!==user.userId)return
+    void (async()=>{
+      if(packet.kind==='offer'&&packet.sdp){
+        const pc=setupPeer(packet.from,false);await pc.setRemoteDescription(packet.sdp);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send({kind:'answer',from:user.userId,to:packet.from,...({sdp:answer} as any)})
+      }else if(packet.kind==='answer'&&packet.sdp){
+        await peerRef.current.get(packet.from)?.setRemoteDescription(packet.sdp)
+      }else if(packet.kind==='ice'&&packet.candidate){
+        await peerRef.current.get(packet.from)?.addIceCandidate(packet.candidate)
+      }
+    })().catch(error=>console.warn('[Chess multiplayer] Señal WebRTC:',error))
+  }
+  const attachChannel=(codeValue:string,host:boolean)=>{
+    const channel=supabase.channel(roomTopic(codeValue),{config:{private:false,presence:{key:user.userId},broadcast:{ack:true}}})
+    channelRef.current=channel
+    channel.on('broadcast',{event:'chess-room'},({payload}:any)=>{
+      const packet=payload as EventPayload
+      if(packet.from===user.userId)return
+      if(['offer','answer','ice'].includes(packet.kind)){signal(packet as any);return}
+      if(packet.kind==='join-request'&&host){
+        const current=roomRef.current;if(!current||current.started||current.players.length>current.capacity-(current.includeMoises?1:0)-1)return
+        const p=packet.player as Omit<Player,'online'>|undefined;if(!p||current.players.some(x=>x.userId===p.userId))return
+        const seat=current.players.length as Seat
+        const joined:Player={...p,seat,online:true,host:false}
+        const next={...current,players:[...current.players,joined]}
+        setRoom(next);roomRef.current=next;setPlayers(next.players)
+        void send({kind:'room-state',from:user.userId,room:next})
+        const pc=setupPeer(p.userId,true)
+        void pc.createOffer().then(async offer=>{await pc.setLocalDescription(offer);await send({kind:'offer',from:user.userId,to:p.userId,...({sdp:offer} as any)})}).catch(error=>console.warn('[Chess multiplayer] No se pudo abrir P2P:',error))
+      }
+      if(packet.kind==='room-state'&&packet.room&&!host){
+        setRoom(packet.room);roomRef.current=packet.room;setPlayers(packet.room.players)
+        const own=packet.room.players.find(p=>p.userId===user.userId);if(own)setMySeat(own.seat)
+        if(packet.room.started&&packet.room.state){setState(packet.room.state);setScreen('game')}
+      }
+      if(packet.kind==='start'&&packet.room&&!host){
+        setRoom(packet.room);roomRef.current=packet.room;setState(packet.room.state);stateRef.current=packet.room.state;setPlayers(packet.room.players);setScreen('game')
+      }
+      if(packet.kind==='move-request'&&host&&packet.move){
+        const current=roomRef.current,game=stateRef.current
+        const player=current?.players.find(p=>p.userId===packet.from)
+        if(!current||!game||!player||game.turn!==player.seat)return
+        try{const next=applyMultiMove(game,player.seat,packet.move);void broadcastState(next);if(next.winner===null&&current.includeMoises&&next.turn===current.capacity-1)window.setTimeout(()=>playMoises(next,current),80)}catch(error){console.warn('[Chess multiplayer] Movimiento rechazado:',error)}
+      }
+      if(packet.kind==='game-state'&&packet.state&&!host){setState(packet.state);stateRef.current=packet.state;if(packet.state.winner!==null)setScreen('game')}
+      if(packet.kind==='host-left'&&!host){toast('error','El anfitrión abandonó la sala. La partida terminó.');void leaveRoom(false)}
+    })
+    channel.on('presence',{event:'sync'},()=>{
+      const presence=channel.presenceState() as Record<string,Array<any>>
+      const onlineIds=new Set(Object.values(presence).flat().map(x=>String(x.userId||'')))
+      setPlayers(old=>old.map(p=>({...p,online:onlineIds.has(p.userId)})))
+      if(host&&!onlineIds.has(user.userId)){void leaveRoom(false)}
+    })
+    channel.subscribe(async(status:string)=>{
+      if(status!=='SUBSCRIBED')return
+      await channel.track({userId:user.userId,name:myName,avatarUrl:myAvatar,online:true})
+      if(!host)await send({kind:'join-request',from:user.userId,player:{userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:false}})
+    })
+    return channel
+  }
+  const playMoises=(current:MultiState,currentRoom:RoomMeta)=>{
+    if(!hostRef.current||!currentRoom.includeMoises||current.turn!==currentRoom.capacity-1)return
+    const move=chooseMoisesMove(current,current.turn)
+    if(!move)return
+    try{const next=applyMultiMove(current,current.turn,move);void broadcastState(next)}catch(error){console.warn('[Moisés Multiplayer] Movimiento rechazado:',error)}
+  }
+  const createRoom=()=>{
+    const clean=roomName.trim().replace(/\s+/g,' ').slice(0,36)
+    if(!clean){toast('error','Escribí un nombre para la sala.');return}
+    const roomCode=code(),human:Player={userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:true,online:true}
+    const meta:RoomMeta={code:roomCode,name:clean,capacity,includeMoises,hostId:user.userId,players:[human],started:false,state:null}
+    hostRef.current=true;setRoom(meta);roomRef.current=meta;setPlayers(meta.players);setMySeat(0);attachChannel(roomCode,true);setScreen('waiting')
+  }
+  const joinRoom=()=>{
+    const normalized=joinCode.trim().toUpperCase()
+    if(!/^[A-Z]{6}$/.test(normalized)){toast('error','El código debe tener seis letras mayúsculas.');return}
+    hostRef.current=false;setRoom({code:normalized,name:'Sala',capacity:3,includeMoises:false,hostId:'',players:[],started:false,state:null});setScreen('waiting');attachChannel(normalized,false)
+    window.setTimeout(()=>{if(!roomRef.current?.hostId)toast('info','Buscando al anfitrión de la sala…')},800)
+  }
+  const startGame=()=>{
+    const current=roomRef.current
+    if(!current||current.hostId!==user.userId||current.players.length+(current.includeMoises?1:0)!==current.capacity){toast('error','La sala todavía no está completa.');return}
+    const initial=createMultiGame(current.capacity)
+    const nextRoom={...current,started:true,state:initial}
+    setRoom(nextRoom);roomRef.current=nextRoom;setState(initial);stateRef.current=initial;setScreen('game')
+    void send({kind:'start',from:user.userId,room:nextRoom})
+    if(current.includeMoises&&initial.turn===current.capacity-1)window.setTimeout(()=>playMoises(initial,nextRoom),100)
+  }
+  const requestMove=(to:{x:number;y:number})=>{
+    if(!state||!selected||mySeat===null||busy)return
+    const move={from:selected,to}
+    if(hostRef.current){
+      if(state.turn!==mySeat)return
+      try{const next=applyMultiMove(state,mySeat,move);setSelected(null);setLegal([]);void broadcastState(next);if(next.winner===null&&room?.includeMoises&&next.turn===room.capacity-1)window.setTimeout(()=>playMoises(next,room),120)}catch(e){toast('error',(e as Error).message)}
+    }else void send({kind:'move-request',from:user.userId,move})
+  }
+  const selectCell=(cell:{x:number;y:number})=>{
+    if(!state||state.winner!==null||state.turn!==mySeat)return
+    const piece=state.pieces.find(p=>p.x===cell.x&&p.y===cell.y)
+    if(selected){if(legal.some(c=>c.x===cell.x&&c.y===cell.y)){requestMove(cell);return}}
+    if(piece?.seat===mySeat){setSelected(cell);setLegal(getLegalMoves(state,mySeat).filter(m=>m.from.x===cell.x&&m.from.y===cell.y).map(m=>m.to))}else{setSelected(null);setLegal([])}
+  }
+  const leaveRoom=async(notify=true)=>{
+    const current=roomRef.current
+    if(notify&&hostRef.current&&current)await send({kind:'host-left',from:user.userId})
+    if(channelRef.current){await channelRef.current.untrack?.();await supabase.removeChannel(channelRef.current);channelRef.current=null}
+    for(const id of [...peerRef.current.keys()])closePeer(id)
+    hostRef.current=false;roomRef.current=null;stateRef.current=null;setRoom(null);setPlayers([]);setState(null);setMySeat(null);setSelected(null);setLegal([]);setScreen('home')
+  }
+  const cellSet=useMemo(()=>new Set(state?.cells??[]),[state?.cells])
+  const boardRows=useMemo(()=>{if(!state)return[];const rows:Array<Array<{x:number;y:number}>>=[];for(let y=0;y<state.size;y++){const row=[];for(let x=0;x<state.size;x++)if(cellSet.has(x+','+y))row.push({x,y});rows.push(row)}return rows},[state?.size,cellSet])
+  const canStart=!!room&&room.hostId===user.userId&&room.players.length+(room.includeMoises?1:0)===room.capacity&&!room.started
+
+  return <section className="chess-multiplayer">
+    <div className="row" style={{alignItems:'center',gap:10,marginBottom:16}}><button className="btn sm" onClick={()=>screen==='home'?onExit():void leaveRoom()}>← Volver</button><span className="chess-kicker">AJEDREZ · MULTIPLAYER</span></div>
+    {screen==='home'&&<div className="panel"><h2>Multiplayer</h2><p className="hint">Creá una sala privada con código o uníte a una partida existente. El anfitrión mantiene la autoridad del tablero.</p><div className="row" style={{gap:10,flexWrap:'wrap'}}><button className="btn primary" onClick={()=>setScreen('create')}>Crear sala</button><button className="btn" onClick={()=>setScreen('join')}>Unirse a una sala</button></div></div>}
+    {screen==='create'&&<div className="panel"><h2>Crear sala</h2><label className="lbl">Nombre de la sala</label><input className="field" value={roomName} maxLength={36} onChange={e=>setRoomName(e.target.value)}/><label className="lbl">Cantidad de jugadores</label><select className="field" value={capacity} onChange={e=>setCapacity(Number(e.target.value) as VariantPlayers)}>{[3,4,5,6].map(n=><option key={n} value={n}>{n} jugadores</option>)}</select><label className="switch"><span>Incluir a Moisés<br/><small className="hint">Moisés ocupa un lugar de la sala.</small></span><input type="checkbox" checked={includeMoises} onChange={e=>setIncludeMoises(e.target.checked)}/></label><button className="btn primary" onClick={createRoom}>Crear sala</button></div>}
+    {screen==='join'&&<div className="panel"><h2>Unirse a una sala</h2><label className="lbl">Código de seis letras</label><input className="field" autoCapitalize="characters" maxLength={6} value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g,''))} placeholder="ABCDEF"/><button className="btn primary" onClick={joinRoom}>Buscar sala</button></div>}
+    {screen==='waiting'&&room&&<div className="panel"><h2>{room.name}</h2><p className="hint">Código de sala</p><div className="row" style={{alignItems:'center',gap:10}}><strong style={{fontSize:26,letterSpacing:5}}>{room.code}</strong><button className="btn sm" onClick={()=>{void navigator.clipboard.writeText(room.code);toast('info','Código copiado.')}}>Copiar código</button></div><p className="hint">{room.players.length+(room.includeMoises?1:0)} / {room.capacity} lugares ocupados</p><div className="grid2">{room.players.map(p=><div className="panel" key={p.userId}><div className="row" style={{alignItems:'center',gap:9}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:40,height:40,borderRadius:'50%',objectFit:'cover'}}/>:<span className="games-page-art">♟</span>}<div><b>{p.name}</b><small className="hint" style={{display:'block'}}>{p.host?'Anfitrión':seatNames[p.seat]||'Jugador'} · {p.online?'Conectado':'Desconectado'}</small></div></div></div>)}{room.includeMoises&&<div className="panel"><div className="row" style={{alignItems:'center',gap:9}}><img src={import.meta.env.BASE_URL+'brand/moises.svg'} alt="" style={{width:40,height:40}}/><b>Moisés</b></div></div>}{Array.from({length:Math.max(0,room.capacity-room.players.length-(room.includeMoises?1:0))},(_,i)=><div className="panel hint" key={'empty'+i}>Espacio disponible</div>)}</div>{room.hostId===user.userId?<button className="btn primary" disabled={!canStart} onClick={startGame}>Iniciar juego</button>:<p className="hint">Esperando a que el anfitrión inicie la partida…</p>}</div>}
+    {screen==='game'&&state&&room&&<div className="panel"><div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div><h2>{room.name}</h2><p className="hint">Turno: {state.turn===moisesSeat?'Moisés':players.find(p=>p.seat===state.turn)?.name||'Jugador'} · {state.winner===null?'Partida en curso':'Ganador: '+(players.find(p=>p.seat===state.winner)?.name||'Moisés')}</p></div><button className="btn sm" onClick={()=>void leaveRoom()}>Salir</button></div><div className="row" style={{gap:8,flexWrap:'wrap'}}>{players.map(p=><div className="row" key={p.userId} style={{alignItems:'center',gap:5,border:'1px solid var(--border)',borderRadius:12,padding:6}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:26,height:26,borderRadius:'50%'}}/>:null}<small>{p.name}{state.turn===p.seat?' · turno':''}</small></div>)}</div><div style={{display:'grid',gridTemplateColumns:'repeat('+state.size+',minmax(0,1fr))',gap:1,marginTop:14,overflowX:'auto',background:'var(--border)',padding:2,borderRadius:10}}>{state.pieces.slice(0,0).map(()=>null)}{boardRows.flatMap((row,y)=>Array.from({length:state.size},(_,x)=>{const c={x,y},valid=cellSet.has(x+','+y),p=state.pieces.find(q=>q.x===x&&q.y===y);return valid?<button key={x+','+y} aria-label={p?glyph[p.kind]+' '+seatNames[p.seat]:x+','+y} onClick={()=>selectCell(c)} style={{aspectRatio:'1',minWidth:0,padding:0,border:0,background:selected&&selected.x===x&&selected.y===y?'#d9a441':legal.some(q=>q.x===x&&q.y===y)?'#6cae83':(x+y)%2?'#9aa9b8':'#e2e7ec',color:p?['#1d2935','#193b69','#65401b','#4d286d','#1b5946','#713c38'][p.seat]:'#263442',fontSize:'clamp(10px,2.2vw,22px)',fontWeight:800,cursor:'pointer'}}>{p?glyph[p.kind]:''}</button>:<span key={x+','+y} style={{aspectRatio:'1'}}/>})))}</div><p className="hint">Tablero de {room.capacity} jugadores · coordenadas geométricas {state.size}×{state.size}. Seleccioná una pieza y luego su destino. {state.winner!==null?'Partida finalizada.':''}</p></div>}
+  </section>
+}
