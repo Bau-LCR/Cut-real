@@ -3759,3 +3759,19 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   .multi-board-stage>.multi-square-board{min-width:0!important;width:100%!important}
   .multi-turn-banner{position:static!important}
 }
+
+
+@media (min-width:1180px) {
+  .chess-wrap:not(.chess-setup-screen) {
+    grid-template-areas:"profile board turn" "profile board turn" "history board admin"!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-controls {grid-area:turn!important}
+  .chess-wrap:not(.chess-setup-screen)>.chess-board {grid-area:board!important;grid-row:auto!important}
+  .chess-wrap:not(.chess-setup-screen)>.chess-check-alert,
+  .chess-wrap:not(.chess-setup-screen)>.chess-brilliant-alert {grid-column:3!important;align-self:start}
+  .chess-wrap:not(.chess-setup-screen)>.chess-result {grid-column:3!important;align-self:start}
+}
+@media (min-width:1180px) {
+  .multi-board-stage {position:sticky;top:14px;align-self:start}
+  .chess-multiplayer>.panel.multi-game-panel {min-height:0}
+}
