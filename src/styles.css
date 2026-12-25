@@ -2867,3 +2867,8 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-wrap .chess-elo small{color:var(--ok);font-weight:600}
 .chess-wrap .chess-admin-panel{z-index:20;max-width:min(360px,calc(100vw - 24px));max-height:min(70vh,620px);overflow:auto}
 @media(max-width:760px){.chess-setup-screen>.chess-hero{grid-template-columns:76px minmax(0,1fr)!important;gap:12px!important;min-height:76px!important}.chess-setup-screen>.chess-hero .moises-avatar{width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important}.chess-setup-screen .chess-global-stats{grid-template-columns:1fr}.chess-setup-screen .chess-global-stats>b{grid-column:1}.chess-wrap .chess-head{grid-template-columns:58px minmax(0,1fr)!important;gap:10px!important}.chess-wrap .chess-head .moises-avatar.small{width:58px!important;height:58px!important;min-width:58px}.chess-wrap .chess-elo{grid-column:1/-1;justify-items:start;text-align:left}}
+
+/* Elo label uses Stockfish UCI reference scale, not a FIDE rating. */
+.chess-wrap .chess-elo small{font-size:11px;letter-spacing:.01em}
+.chess-setup-screen>.chess-hero .moises-avatar img{pointer-events:none}
+.chess-setup-screen>.chess-hero{isolation:isolate}
