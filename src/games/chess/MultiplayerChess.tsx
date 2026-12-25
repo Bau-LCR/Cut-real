@@ -230,7 +230,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     if(current.includeMoises&&initial.turn===current.capacity-1)window.setTimeout(()=>playMoises(initial,nextRoom),100)
   }
   const requestMove=(to:{x:number;y:number})=>{
-    if(!state||!selected||mySeat===null||busy)return
+    if(!state||!selected||mySeat===null)return
     const move={from:selected,to}
     if(hostRef.current){
       if(state.turn!==mySeat)return
