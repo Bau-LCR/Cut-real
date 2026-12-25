@@ -156,7 +156,7 @@ export function Settings() {
             { id: 'cybercore', name: 'Cybercore', desc: 'Cromo, neón y futurismo Y2K', swatch: 'appearance-swatch-cyber' },
             { id: 'vento-grid', name: 'Vento Grid', desc: 'Glass claro, blanco perla y azul suave', swatch: 'appearance-swatch-vento' },
             { id: 'obsidian', name: 'Obsidian', desc: 'Grafito mineral, violeta tenue y paneles profundos', swatch: 'appearance-swatch-obsidian' },
-            { id: 'pirate-gold', name: 'Tienda Pirata', desc: 'Oro metálico, amarillo brillante y blanco perlado', swatch: 'appearance-swatch-pirate' },
+            { id: 'pirate-gold', name: 'Token', desc: 'Oro metálico, amarillo brillante y blanco perlado', swatch: 'appearance-swatch-pirate' },
             ...(chessUnlocked ? [{ id: 'chess' as const, name: 'Ajedrez', desc: 'Desbloqueado al vencer a Moisés', swatch: 'appearance-swatch-chess' }] : []),
           ] as const).map((style) => (
             <button key={style.id} type="button" className={`appearance-option ${appearance === style.id ? 'selected' : ''}`} aria-pressed={appearance === style.id}
