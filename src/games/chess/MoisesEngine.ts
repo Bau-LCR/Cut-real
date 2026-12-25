@@ -33,7 +33,7 @@ export class MoisesEngine {
     const cores = Number(navigator.hardwareConcurrency || 0)
     this.lowMemoryDevice = memory > 0 ? memory <= 4 : cores > 0 && cores <= 4
     this.hashSizeMb = this.lowMemoryDevice ? 32 : 128
-    this.searchDepth = this.lowMemoryDevice ? 17 : 99
+    this.searchDepth = 99
   }
 
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
