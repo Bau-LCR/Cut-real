@@ -156,7 +156,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         const current=roomRef.current;if(!current||current.started)return
         const p=packet.player as Omit<Player,'online'>|undefined;if(!p||p.userId!==packet.from)return
         const existing=current.players.find(x=>x.userId===p.userId)
-        if(existing?.online)return
+        if(existing?.online&&peerRef.current.get(p.userId)?.connectionState==='connected')return
         if(!existing&&current.players.length>=current.capacity-(current.includeMoises?1:0))return
         const joined:Player={...existing,...p,seat:existing?.seat??(current.players.length as Seat),online:true,host:false}
         const nextPlayers=existing?current.players.map(x=>x.userId===p.userId?joined:x):[...current.players,joined]
