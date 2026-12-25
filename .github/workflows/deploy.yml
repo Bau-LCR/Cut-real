@@ -20,10 +20,12 @@ jobs:
           mkdir -p public/engine /tmp/stockfish-package /tmp/stockfish-extract
           npm pack stockfish@19.0.1 --pack-destination /tmp/stockfish-package
           tar -xzf /tmp/stockfish-package/stockfish-19.0.1.tgz -C /tmp/stockfish-extract
-          cp /tmp/stockfish-extract/package/bin/stockfish-19-lite-single.js public/engine/
-          cp /tmp/stockfish-extract/package/bin/stockfish-19-lite-single.wasm public/engine/
-          test -s public/engine/stockfish-19-lite-single.js
-          test -s public/engine/stockfish-19-lite-single.wasm
+          cp /tmp/stockfish-extract/package/bin/stockfish-19-single.js public/engine/
+          cp /tmp/stockfish-extract/package/bin/stockfish-19-single.wasm public/engine/
+          cp /tmp/stockfish-extract/package/Copying.txt public/engine/Copying.txt
+          test -s public/engine/stockfish-19-single.js
+          test -s public/engine/stockfish-19-single.wasm
+          test -s public/engine/Copying.txt
       - run: npm run typecheck
       - run: npm test
       - name: Ruta base (repo de proyecto => /nombre/ ; usuario.github.io => /)

@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { MoisesEngine } from './MoisesEngine'
+
+class FakeWorker {
+  onmessage: ((event: MessageEvent) => void) | null = null
+  onerror: (() => void) | null = null
+  commands: string[] = []
+  terminated = false
+  constructor(private readonly answer = 'bestmove e2e4 ponder e7e5') {}
+  postMessage(command: string) {
+    this.commands.push(command)
+    if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
+    if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
+    if (command.startsWith('go movetime')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+  }
+  terminate() { this.terminated = true }
+}
+
+describe('MoisesEngine', () => {
+  it('completes the UCI handshake and returns a legal UCI move', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
+
+    await engine.start()
+    expect(engine.isReady).toBe(true)
+    expect(worker.commands).toContain('uci')
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+    expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
+    expect(worker.commands).toContain('isready')
+
+    const move = await engine.search('startpos', 8500)
+    expect(move).toBe('e2e4')
+    expect(worker.commands).toContain('position fen startpos')
+    expect(worker.commands).toContain('go movetime 8500')
+    expect(engine.isReady).toBe(true)
+    engine.destroy()
+    expect(worker.terminated).toBe(true)
+  })
+
+  it('reports no legal move explicitly instead of inventing one', async () => {
+    const worker = new FakeWorker('bestmove (none)')
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
+    await expect(engine.search('8/8/8/8/8/8/8/8 w - - 0 1', 1200)).resolves.toBe('(none)')
+    engine.destroy()
+  })
+
+  it('caps each search at nine seconds', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
+    await engine.search('startpos', 30000)
+    expect(worker.commands).toContain('go movetime 9000')
+    engine.destroy()
+  })
+})

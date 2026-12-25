@@ -1,0 +1,32 @@
+name: Verify chess engine rebuild
+on:
+  push:
+    branches: [ "rebuild/**" ]
+  pull_request:
+    branches: [ main ]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare full local Stockfish assets
+        run: |
+          mkdir -p public/engine /tmp/stockfish-package /tmp/stockfish-extract
+          npm pack stockfish@19.0.1 --pack-destination /tmp/stockfish-package
+          tar -xzf /tmp/stockfish-package/stockfish-19.0.1.tgz -C /tmp/stockfish-extract
+          cp /tmp/stockfish-extract/package/bin/stockfish-19-single.js public/engine/
+          cp /tmp/stockfish-extract/package/bin/stockfish-19-single.wasm public/engine/
+          cp /tmp/stockfish-extract/package/Copying.txt public/engine/Copying.txt
+          test -s public/engine/stockfish-19-single.js
+          test -s public/engine/stockfish-19-single.wasm
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:secrets
