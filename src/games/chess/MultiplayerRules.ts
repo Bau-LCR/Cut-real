@@ -74,8 +74,8 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
     const major=Array.from({length:8},(_,index)=>{
       const i=index+1
       if(seat===0)return {x:i+radius,y:0}
-      if(seat===1)return {x:2*radius,y:i}
-      return {x:i,y:radius-i}
+      if(seat===1)return {x:i+radius,y:2*radius-i}
+      return {x:0,y:i+radius}
     })
     major.forEach(p=>occupied.add(key(p)))
     const forward=forwardFor(players,seat,size)
