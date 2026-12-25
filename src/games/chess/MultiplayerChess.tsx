@@ -5,7 +5,7 @@ import { useUi } from '../../store/ui'
 import { applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves, type MultiState, type Seat, type VariantPlayers } from './MultiplayerRules'
 
 type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean }
-type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null }
+type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null; matchId?:string }
 type EventPayload = { kind:string; from:string; to?:string; player?:Omit<Player,'online'>; room?:RoomMeta; state?:MultiState; move?:{from:{x:number;y:number};to:{x:number;y:number}} }
 const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const code=()=>Array.from({length:6},()=>ALPHABET[crypto.getRandomValues(new Uint8Array(1))[0]%26]).join('')
@@ -39,19 +39,22 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const peerRef=useRef<Map<string,RTCPeerConnection>>(new Map())
   const dataRef=useRef<Map<string,RTCDataChannel>>(new Map())
   const stateRef=useRef<MultiState|null>(null)
+  const mySeatRef=useRef<Seat|null>(null)
+  const recordedMatchRef=useRef<string|null>(null)
   const storedProfile=useMemo(()=>{try{return JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}')}catch{return {}}},[user.userId])
   const myName=String(profile.nickname||storedProfile.nickname||user.display_name||'Jugador').trim().slice(0,20)||'Jugador'
   const myAvatar=(profile.avatarUrl||storedProfile.avatarUrl||user.avatar_url||null) as string|null
   const moisesSeat=room?.includeMoises?((room.capacity-1) as Seat):null
 
   useEffect(()=>{roomRef.current=room},[room])
-  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url,games,wins,losses,moises_wins').eq('user_id',user.userId).maybeSingle().then(({data})=>{
+  useEffect(()=>{mySeatRef.current=mySeat},[mySeat])
+  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url,games,wins,losses,moises_wins,multiplayer_games,multiplayer_wins,multiplayer_losses,multiplayer_moises_wins').eq('user_id',user.userId).maybeSingle().then(({data})=>{
     if(!active)return
     const candidate=data?.display_name&&!data.display_name.startsWith('Jugador-')?data.display_name:storedProfile.nickname
     const valid=!!candidate&&candidate.trim().length>=2&&candidate.trim().length<=20
     const next={nickname:valid?candidate:undefined,avatarUrl:data?.avatar_url??storedProfile.avatarUrl??user.avatar_url??null}
     setProfile(next);setProfileNameDraft(valid?candidate:'');setProfileReady(valid)
-    if(data)setProfileStats({games:Number(data.games??0),wins:Number(data.wins??0),losses:Number(data.losses??0),moisesWins:Number(data.moises_wins??0)})
+    if(data)setProfileStats({games:Number(data.games??0)+Number(data.multiplayer_games??0),wins:Number(data.wins??0)+Number(data.multiplayer_wins??0),losses:Number(data.losses??0)+Number(data.multiplayer_losses??0),moisesWins:Number(data.moises_wins??0)+Number(data.multiplayer_moises_wins??0)})
     try{localStorage.setItem(profileKey(user.userId),JSON.stringify(next))}catch{}
   });return()=>{active=false}},[user.userId])
   const saveChessProfile=async()=>{
@@ -83,12 +86,23 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   useEffect(()=>{stateRef.current=state},[state])
   useEffect(()=>()=>{void leaveRoom(false)},[])
 
+  const maybeRecordResult=(next:MultiState)=>{
+    const current=roomRef.current,seat=mySeatRef.current
+    if(!current?.matchId||seat===null||recordedMatchRef.current===current.matchId)return
+    let result:'win'|'loss'|null=null
+    if(next.winner!==null)result=next.winner===seat?'win':'loss'
+    else if(next.eliminated.includes(seat))result='loss'
+    if(!result)return
+    recordedMatchRef.current=current.matchId
+    void supabase.rpc('cr_record_chess_multiplayer_result',{p_match_id:current.matchId,p_result:result,p_moises_present:current.includeMoises})
+      .then(({error})=>{if(error){recordedMatchRef.current=null;console.warn('[Chess multiplayer] No se pudieron registrar las estadísticas:',error)}})
+  }
   const send = async (payload:EventPayload) => {
     const channel=channelRef.current
     if(channel) await channel.send({type:'broadcast',event:'chess-room',payload})
   }
   const broadcastState = async (next:MultiState) => {
-    setState(next);stateRef.current=next
+    setState(next);stateRef.current=next;maybeRecordResult(next)
     const packet={kind:'game-state',from:user.userId,state:next} as EventPayload
     await send(packet)
     for(const dc of dataRef.current.values())if(dc.readyState==='open')dc.send(JSON.stringify(packet))
@@ -108,7 +122,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const handlePeerMessage=(raw:string,peerId:string)=>{
     try{
       const packet=JSON.parse(raw) as EventPayload
-      if(packet.kind==='game-state'&&packet.state&&!hostRef.current){setState(packet.state);stateRef.current=packet.state}
+      if(packet.kind==='game-state'&&packet.state&&!hostRef.current){setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state)}
       if(packet.kind==='move-request'&&packet.move&&hostRef.current){
         const current=roomRef.current,game=stateRef.current,player=current?.players.find(p=>p.userId===peerId)
         if(!current||!game||!player||game.turn!==player.seat)return
@@ -150,7 +164,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
       }
       if(packet.kind==='room-state'&&packet.room&&!host){
         setRoom(packet.room);roomRef.current=packet.room;setPlayers(packet.room.players)
-        const own=packet.room.players.find(p=>p.userId===user.userId);if(own)setMySeat(own.seat)
+        const own=packet.room.players.find(p=>p.userId===user.userId);if(own){setMySeat(own.seat);mySeatRef.current=own.seat}
         if(packet.room.started&&packet.room.state){setState(packet.room.state);setScreen('game')}
       }
       if(packet.kind==='start'&&packet.room&&!host){
@@ -162,7 +176,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         if(!current||!game||!player||game.turn!==player.seat)return
         try{const next=applyMultiMove(game,player.seat,packet.move);void broadcastState(next);if(next.winner===null&&current.includeMoises&&next.turn===current.capacity-1)window.setTimeout(()=>playMoises(next,current),80)}catch(error){console.warn('[Chess multiplayer] Movimiento rechazado:',error)}
       }
-      if(packet.kind==='game-state'&&packet.state&&!host){setState(packet.state);stateRef.current=packet.state;if(packet.state.winner!==null)setScreen('game')}
+      if(packet.kind==='game-state'&&packet.state&&!host){setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state);if(packet.state.winner!==null)setScreen('game')}
       if(packet.kind==='host-left'&&!host){toast('error','El anfitrión abandonó la sala. La partida terminó.');void leaveRoom(false)}
     })
     channel.on('presence',{event:'sync'},()=>{
@@ -189,19 +203,19 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     if(!clean){toast('error','Escribí un nombre para la sala.');return}
     const roomCode=code(),human:Player={userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:true,online:true}
     const meta:RoomMeta={code:roomCode,name:clean,capacity,includeMoises,hostId:user.userId,players:[human],started:false,state:null}
-    hostRef.current=true;setRoom(meta);roomRef.current=meta;setPlayers(meta.players);setMySeat(0);attachChannel(roomCode,true);setScreen('waiting')
+    hostRef.current=true;setRoom(meta);roomRef.current=meta;setPlayers(meta.players);setMySeat(0);mySeatRef.current=0;recordedMatchRef.current=null;attachChannel(roomCode,true);setScreen('waiting')
   }
   const joinRoom=()=>{
     const normalized=joinCode.trim().toUpperCase()
     if(!/^[A-Z]{6}$/.test(normalized)){toast('error','El código debe tener seis letras mayúsculas.');return}
-    hostRef.current=false;setRoom({code:normalized,name:'Sala',capacity:3,includeMoises:false,hostId:'',players:[],started:false,state:null});setScreen('waiting');attachChannel(normalized,false)
+    hostRef.current=false;recordedMatchRef.current=null;setRoom({code:normalized,name:'Sala',capacity:3,includeMoises:false,hostId:'',players:[],started:false,state:null});setScreen('waiting');attachChannel(normalized,false)
     window.setTimeout(()=>{if(!roomRef.current?.hostId){toast('error','No se encontró una sala activa con ese código.');void leaveRoom(false)}},7000)
   }
   const startGame=()=>{
     const current=roomRef.current
     if(!current||current.hostId!==user.userId||current.players.length+(current.includeMoises?1:0)!==current.capacity){toast('error','La sala todavía no está completa.');return}
     const initial=createMultiGame(current.capacity)
-    const nextRoom={...current,started:true,state:initial}
+    const nextRoom={...current,started:true,state:initial,matchId:current.code+'-'+crypto.randomUUID()}
     setRoom(nextRoom);roomRef.current=nextRoom;setState(initial);stateRef.current=initial;setScreen('game')
     void send({kind:'start',from:user.userId,room:nextRoom})
     if(current.includeMoises&&initial.turn===current.capacity-1)window.setTimeout(()=>playMoises(initial,nextRoom),100)
