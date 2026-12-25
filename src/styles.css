@@ -3596,3 +3596,68 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   .multi-player-chip{min-height:42px;padding:7px 10px!important}
 }
 @media(prefers-reduced-motion:reduce){.multi-turn-banner.is-your-turn,.multi-turn-pulse{animation:none}}
+
+
+/* Pirate Gold — inspirado en la ficha del token de la Tienda Pirata de Fortnite */
+:root[data-theme="pirate-gold"]{
+  color-scheme:dark;
+  --carbon:#171309;--graphite:#211a0b;--slate:#30240c;--raised:#40300d;
+  --line:#604713;--line-strong:#9a7422;--navy:#5a3e08;--navy-line:#bd8e22;
+  --blue:#d6a52e;--blue-bright:#ffe18a;--platinum:#fff4cf;
+  --text:#fff9e9;--muted:#d8c89e;--faint:#a99569;--ok:#e8c65e;
+}
+:root[data-theme="pirate-gold"] body{
+  background:
+    radial-gradient(ellipse at 78% -8%,rgba(255,211,91,.19),transparent 38%),
+    radial-gradient(ellipse at 12% 100%,rgba(171,119,18,.12),transparent 42%),
+    var(--carbon);
+}
+:root[data-theme="pirate-gold"] .sidebar,
+:root[data-theme="pirate-gold"] .topbar,
+:root[data-theme="pirate-gold"] .modal,
+:root[data-theme="pirate-gold"] .panel,
+:root[data-theme="pirate-gold"] .settings-section,
+:root[data-theme="pirate-gold"] .composer-box,
+:root[data-theme="pirate-gold"] .neural-panel,
+:root[data-theme="pirate-gold"] .consciousness-entry,
+:root[data-theme="pirate-gold"] .consciousness-composer,
+:root[data-theme="pirate-gold"] .consciousness-forget{
+  background:linear-gradient(145deg,rgba(54,40,12,.97),rgba(27,21,9,.98));
+  border-color:rgba(204,158,48,.34);
+  box-shadow:inset 0 1px 0 rgba(255,244,207,.07),0 14px 34px rgba(0,0,0,.22);
+}
+:root[data-theme="pirate-gold"] .btn,
+:root[data-theme="pirate-gold"] .icon-btn,
+:root[data-theme="pirate-gold"] .appearance-option{
+  background:linear-gradient(145deg,#38290d,#241b0a);
+  border-color:#775719;color:var(--text);
+}
+:root[data-theme="pirate-gold"] .btn.primary,
+:root[data-theme="pirate-gold"] .send{
+  color:#211704;background:linear-gradient(135deg,#fff0b5 0%,#e9bd4c 48%,#b98116 100%);
+  border-color:#f5d77d;box-shadow:0 5px 20px rgba(226,174,54,.2),inset 0 1px 0 rgba(255,255,255,.7);
+}
+:root[data-theme="pirate-gold"] .field,
+:root[data-theme="pirate-gold"] input.field,
+:root[data-theme="pirate-gold"] textarea.field,
+:root[data-theme="pirate-gold"] select.field{
+  background:#1d170b;border-color:#72551a;color:#fff8e5;
+}
+:root[data-theme="pirate-gold"] .field:focus{border-color:#f0ca69;box-shadow:0 0 0 3px rgba(240,202,105,.14)}
+:root[data-theme="pirate-gold"] .bubble{
+  background:linear-gradient(145deg,#3b2c10,#2b210e);border-color:#76571a;
+}
+:root[data-theme="pirate-gold"] .brand b,
+:root[data-theme="pirate-gold"] .topbar .title,
+:root[data-theme="pirate-gold"] .modal h3{color:#ffe7a1;text-shadow:0 0 18px rgba(255,207,91,.15)}
+:root[data-theme="pirate-gold"] .conv.active{background:rgba(214,165,46,.16);border-left-color:#f5d77d}
+:root[data-theme="pirate-gold"] .appearance-option.selected{border-color:#f5d77d;box-shadow:0 0 0 1px #f5d77d,0 12px 28px rgba(214,165,46,.16)}
+:root[data-theme="pirate-gold"] .settings-appearance{background:linear-gradient(135deg,rgba(92,65,13,.42),rgba(35,26,9,.72))}
+:root[data-theme="pirate-gold"] .menu{background:rgba(39,29,11,.98);border-color:#80601c}
+:root[data-theme="pirate-gold"] .menu button:hover,
+:root[data-theme="pirate-gold"] .menu a:hover{background:rgba(255,220,132,.12)}
+.appearance-swatch-pirate{
+  background:linear-gradient(135deg,#fff6d9 0 18%,#e9c45f 18% 42%,#9d6a12 42% 66%,#352509 66%);
+  border-color:#c69a36;
+}
+.appearance-swatch-pirate i{background:linear-gradient(180deg,#fff5cc,#d9a72f 55%,#8e6014);box-shadow:0 1px 5px rgba(255,220,130,.3)}
