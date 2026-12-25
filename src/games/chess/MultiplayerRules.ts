@@ -218,6 +218,17 @@ function castleMoves(state:MultiState,king:MultiPiece):Cell[] {
 export function isPromotionMove(state:MultiState,seat:Seat,from:Cell,to:Cell):boolean {
   const pawn=state.pieces.find(p=>p.seat===seat&&p.kind==='pawn'&&same(p,from))
   if(!pawn)return false
+  if(state.variant===3){
+    if(seat===0)return to.x+to.y>=state.size-1
+    if(seat===1)return to.x<=0
+    return to.y<=0
+  }
+  if(state.variant===4){
+    if(seat===0)return to.y>=state.size-1
+    if(seat===1)return to.x<=0
+    if(seat===2)return to.y<=0
+    return to.x>=state.size-1
+  }
   const forward=forwardFor(state.variant,seat,state.size)
   const projections=state.cells.map(value=>{const [x,y]=value.split(',').map(Number);return (x-(state.size-1)/2)*forward.x+(y-(state.size-1)/2)*forward.y})
   const farthest=Math.max(...projections)
