@@ -1,17 +1,8 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
-
-type PendingSearch = {
-  resolve: (bestMove: string) => void
-  reject: (error: Error) => void
-}
-
+type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void }
 type WorkerFactory = (url: string) => Worker
 
-/**
- * A single, explicit UCI session with Stockfish.
- * The engine distribution is loaded directly as a classic Web Worker.
- * No CDN, nested worker, network API, or Supabase call is involved in search.
- */
+/** Stockfish 19 UCI worker. No movetime, clock, or search deadline is used. */
 export class MoisesEngine {
   private worker: Worker | null = null
   private startup: Promise<void> | null = null
@@ -20,27 +11,22 @@ export class MoisesEngine {
   private readonly workerUrl: string
   private readonly createWorker: WorkerFactory
   private startupTimer: ReturnType<typeof setTimeout> | null = null
-  private startupReject: ((error: Error) => void) | null = null
   private infoListener?: (info: EngineInfo) => void
-  private readonly hashSizeMb: number
-  private readonly searchDepth: number
+  private readonly hashSizeMb = 128
+  // Practical high-strength target; no wall-clock limit or movetime.
+  private readonly searchDepth = 26
 
   constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
-    this.hashSizeMb = 128
-    this.searchDepth = 99
   }
-
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
-
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
 
   start(): Promise<void> {
     if (this.state === 'ready' || this.state === 'searching') return Promise.resolve()
     if (this.startup) return this.startup
     if (this.state === 'destroyed') return Promise.reject(new Error('engine-destroyed'))
-
     this.state = 'starting'
     this.startup = new Promise<void>((resolve, reject) => {
       let settled = false
@@ -54,25 +40,21 @@ export class MoisesEngine {
           this.worker?.terminate()
           this.worker = null
           this.startup = null
-          this.startupReject = null
           reject(error)
         } else {
-          this.startupReject = null
           this.state = 'ready'
           resolve()
         }
       }
-
-      this.startupReject = reject
       try {
-        const resolvedWorkerUrl = new URL(this.workerUrl, document.baseURI).href
-        const worker = this.createWorker(resolvedWorkerUrl)
+        const base = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/'
+        const worker = this.createWorker(new URL(this.workerUrl, base).href)
         this.worker = worker
         worker.onmessage = event => {
-          const line = String(event.data ?? '').trim()
+          const data = event.data as unknown
+          const line = typeof data === 'string' ? data.trim() :
+            (data && typeof data === 'object' ? String((data as any).data ?? (data as any).line ?? '').trim() : '')
           if (line === 'uciok' && this.state === 'starting') {
-            // Stockfish 19 full, single-threaded build. Threads is intentionally
-            // not configured: this binary does not support shared-memory threads.
             worker.postMessage('setoption name Skill Level value 20')
             worker.postMessage('setoption name UCI_LimitStrength value false')
             worker.postMessage('setoption name Hash value ' + this.hashSizeMb)
@@ -80,19 +62,14 @@ export class MoisesEngine {
             worker.postMessage('isready')
             return
           }
-          if (line === 'readyok' && this.state === 'starting') {
-            finish()
-            return
-          }
+          if (line === 'readyok' && this.state === 'starting') { finish(); return }
           if (line.startsWith('info ')) {
             const depth = Number(line.match(/\bdepth (\d+)/)?.[1])
             const nodes = Number(line.match(/\bnodes (\d+)/)?.[1])
             const score = line.match(/\bscore (cp|mate) (-?\d+)/)
-            this.infoListener?.({
-              depth: Number.isFinite(depth) ? depth : undefined,
+            this.infoListener?.({ depth: Number.isFinite(depth) ? depth : undefined,
               nodes: Number.isFinite(nodes) ? nodes : undefined,
-              score: score ? (score[1] === 'mate' ? 'M' : '') + score[2] : undefined,
-            })
+              score: score ? (score[1] === 'mate' ? 'M' : '') + score[2] : undefined })
             return
           }
           if (line.startsWith('bestmove ')) {
@@ -101,23 +78,17 @@ export class MoisesEngine {
             this.pending = null
             const bestMove = line.split(/\s+/)[1] ?? '(none)'
             this.state = 'ready'
-            if (bestMove !== '(none)' && bestMove !== '0000' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestMove)) {
-              pending.resolve(bestMove)
-            } else {
-              pending.resolve('(none)')
-            }
+            pending.resolve(bestMove !== '(none)' && bestMove !== '0000' &&
+              /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestMove) ? bestMove : '(none)')
           }
         }
         worker.onerror = event => {
-          const detail = event instanceof ErrorEvent && event.message ? event.message : 'No se pudo ejecutar el motor local.'
+          const detail = (event as ErrorEvent).message || 'No se pudo ejecutar el motor local.'
           const error = new Error('stockfish-worker-error: ' + detail)
           if (this.state === 'starting') finish(error)
           if (this.pending) this.failSearch(error)
-          else {
-            this.state = 'failed'
-            worker.terminate()
-            this.worker = null
-            this.startup = null
+          else if (this.state !== 'destroyed') {
+            this.state = 'failed'; worker.terminate(); this.worker = null; this.startup = null
           }
         }
         worker.onmessageerror = () => {
@@ -125,13 +96,10 @@ export class MoisesEngine {
           if (this.state === 'starting') finish(error)
           else if (this.pending) this.failSearch(error)
         }
+        // Startup guard only; it never interrupts a search.
         this.startupTimer = setTimeout(() => finish(new Error('stockfish-start-timeout')), 120000)
-        // The official browser build is itself a Worker. Do not importScripts it
-        // from a wrapper: that changes its WASM base URL and message lifecycle.
         worker.postMessage('uci')
-      } catch (error) {
-        finish(error instanceof Error ? error : new Error(String(error)))
-      }
+      } catch (error) { finish(error instanceof Error ? error : new Error(String(error))) }
     })
     return this.startup
   }
@@ -140,52 +108,28 @@ export class MoisesEngine {
     await this.start()
     if (!this.worker || this.state !== 'ready') throw new Error('engine-not-ready')
     if (this.pending) throw new Error('engine-search-already-running')
-
     this.state = 'searching'
-
     return new Promise<string>((resolve, reject) => {
-      // No movetime or wall-clock deadline: keep iterative deepening until
-      // Stockfish completes the requested search depth.
       this.pending = { resolve, reject }
       try {
         this.worker!.postMessage('position fen ' + fen)
         this.worker!.postMessage('go depth ' + this.searchDepth)
       } catch (error) {
-        this.pending = null
-        this.state = 'failed'
-        this.startup = null
+        this.pending = null; this.state = 'failed'; this.startup = null
         reject(error instanceof Error ? error : new Error(String(error)))
       }
     })
   }
-
-  stop() {
-    if (this.state === 'searching' && this.worker) this.worker.postMessage('stop')
-  }
-
+  stop() { if (this.state === 'searching' && this.worker) this.worker.postMessage('stop') }
   destroy() {
     if (this.startupTimer !== null) clearTimeout(this.startupTimer)
     this.startupTimer = null
-    this.startupReject?.(new Error('engine-destroyed'))
-    this.startupReject = null
-    this.startup = null
-    if (this.pending) {
-      this.pending.reject(new Error('engine-destroyed'))
-      this.pending = null
-    }
-    this.worker?.terminate()
-    this.worker = null
-    this.state = 'destroyed'
+    if (this.pending) { this.pending.reject(new Error('engine-destroyed')); this.pending = null }
+    this.worker?.terminate(); this.worker = null; this.startup = null; this.state = 'destroyed'
   }
-
   private failSearch(error: Error) {
     if (!this.pending) return
-    const pending = this.pending
-    this.pending = null
-    this.state = 'failed'
-    this.worker?.terminate()
-    this.worker = null
-    this.startup = null
-    pending.reject(error)
+    const pending = this.pending; this.pending = null; this.state = 'failed'
+    this.worker?.terminate(); this.worker = null; this.startup = null; pending.reject(error)
   }
 }
