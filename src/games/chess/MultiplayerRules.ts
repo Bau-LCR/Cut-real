@@ -170,7 +170,10 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   if(!winner&&getLegalMoves(next,turn).length===0){
     const mateEliminated=[...next.eliminated,turn]
     const remaining=next.seats.filter(s=>!mateEliminated.includes(s))
-    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?remaining[0]:turn}
+    let following=turn
+    const start=next.seats.indexOf(turn)
+    for(let i=1;i<=next.seats.length;i++){const candidate=next.seats[(start+i)%next.seats.length];if(!mateEliminated.includes(candidate)){following=candidate;break}}
+    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?following:turn}
   }
   return next
 }
