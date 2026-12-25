@@ -436,7 +436,7 @@ export function chooseRufusMove(state:MultiState,seat:Seat):MultiMove|null {
   const ordered=legal.map(move=>{
     const victim=state.pieces.find(p=>same(p,move.to))
     return {move,priority:(victim?VALUE[victim.kind]+(victim.kind==='king'?50000:0):0)+(isPromotionMove(state,seat,move.from,move.to)?900:0)}
-  }).sort((a,b)=>b.priority-a.priority).slice(0,24)
+  }).sort((a,b)=>b.priority-a.priority).slice(0,12)
   let best:MultiMove|null=null,bestScore=-Infinity
   for(const candidate of ordered){
     const move=isPromotionMove(state,seat,candidate.move.from,candidate.move.to)?{...candidate.move,promotion:'queen' as const}:candidate.move
@@ -446,7 +446,7 @@ export function chooseRufusMove(state:MultiState,seat:Seat):MultiMove|null {
     if(after.winner===seat){best=move;break}
     for(const rival of state.seats){
       if(rival===seat||after.eliminated.includes(rival))continue
-      const replies=getLegalMoves({...after,turn:rival},rival)
+      const replies=getLegalMoves({...after,turn:rival},rival).sort((a,b)=>{const av=after.pieces.find(p=>same(p,a.to));const bv=after.pieces.find(p=>same(p,b.to));return (bv?VALUE[bv.kind]:0)-(av?VALUE[av.kind]:0)}).slice(0,8)
       let rivalBest=material(after)
       for(const reply of replies){
         try{
