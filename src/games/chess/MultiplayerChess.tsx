@@ -194,12 +194,25 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         const nextPlayers=current.players.map(p=>({...p,online:onlineIds.has(p.userId)}))
         setPlayers(nextPlayers);const nextRoom={...current,players:nextPlayers};setRoom(nextRoom);roomRef.current=nextRoom
       }else setPlayers(old=>old.map(p=>({...p,online:onlineIds.has(p.userId)})))
-      if(host&&!onlineIds.has(user.userId)){void leaveRoom(false)}
+      // Realtime can emit an initial empty presence sync before this client has
+      // completed channel.track(). Never interpret that initial snapshot as a
+      // host disconnect: it used to tear down a room immediately after creation.
     })
     channel.subscribe(async(status:string)=>{
-      if(status!=='SUBSCRIBED')return
-      await channel.track({userId:user.userId,name:myName,avatarUrl:myAvatar,online:true})
-      if(!host)await send({kind:'join-request',from:user.userId,player:{userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:false}})
+      if(status==='SUBSCRIBED'){
+        try{
+          await channel.track({userId:user.userId,name:myName,avatarUrl:myAvatar,online:true})
+          if(!host)await send({kind:'join-request',from:user.userId,player:{userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:false}})
+        }catch(error){
+          console.error('[Chess multiplayer] No se pudo registrar presencia:',error)
+          toast('error','La sala se creó, pero no se pudo registrar la conexión. Revisá tu conexión e intentá nuevamente.')
+        }
+        return
+      }
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+        console.error('[Chess multiplayer] Estado del canal:',status)
+        toast('error',status==='TIMED_OUT'?'La conexión con la sala agotó el tiempo. Revisá tu conexión.':'No se pudo mantener la conexión con la sala.')
+      }
     })
     return channel
   }
