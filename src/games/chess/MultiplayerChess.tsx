@@ -28,7 +28,8 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const [state,setState]=useState<MultiState|null>(null)
   const [selected,setSelected]=useState<{x:number;y:number}|null>(null)
   const [legal,setLegal]=useState<Array<{x:number;y:number}>>([])
-  const [busy,setBusy]=useState(false)\n  const [profile,setProfile]=useState<{nickname?:string;avatarUrl?:string|null}>({})
+  const [busy,setBusy]=useState(false)
+  const [profile,setProfile]=useState<{nickname?:string;avatarUrl?:string|null}>({})
   const channelRef=useRef<any>(null)
   const hostRef=useRef(false)
   const roomRef=useRef<RoomMeta|null>(null)
@@ -40,7 +41,8 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const myAvatar=(profile.avatarUrl||storedProfile.avatarUrl||user.avatar_url||null) as string|null
   const moisesSeat=room?.includeMoises?((room.capacity-1) as Seat):null
 
-  useEffect(()=>{roomRef.current=room},[room])\n  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url').eq('user_id',user.userId).maybeSingle().then(({data})=>{if(!active||!data)return;const next={nickname:data.display_name??storedProfile.nickname,avatarUrl:data.avatar_url??storedProfile.avatarUrl};setProfile(next);try{localStorage.setItem(profileKey(user.userId),JSON.stringify(next))}catch{}});return()=>{active=false}},[user.userId])
+  useEffect(()=>{roomRef.current=room},[room])
+  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url').eq('user_id',user.userId).maybeSingle().then(({data})=>{if(!active||!data)return;const next={nickname:data.display_name??storedProfile.nickname,avatarUrl:data.avatar_url??storedProfile.avatarUrl};setProfile(next);try{localStorage.setItem(profileKey(user.userId),JSON.stringify(next))}catch{}});return()=>{active=false}},[user.userId])
   useEffect(()=>{stateRef.current=state},[state])
   useEffect(()=>()=>{void leaveRoom(false)},[])
 
