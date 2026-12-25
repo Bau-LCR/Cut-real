@@ -26,6 +26,8 @@ export interface MultiState {
 const key = (c: Cell) => c.x + ',' + c.y
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y
 const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const
+const hexDirs = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]] as const
+const hexBishopDirs = [[1,1],[-1,-1],[2,-1],[-2,1],[-1,2],[1,-2]] as const
 const inside = (size: number, c: Cell) => c.x >= 0 && c.y >= 0 && c.x < size && c.y < size
 function pointInPolygon(x:number,y:number,poly:Array<[number,number]>) {
   let hit=false
@@ -43,6 +45,15 @@ function boardCells(players:VariantPlayers,size:number):string[] {
     }
     return out
   }
+  if(players===3){
+    // Compact axial hexagon: 15 staggered rows, 169 contiguous hex cells.
+    const radius=7
+    for(let r=-radius;r<=radius;r++){
+      const qMin=Math.max(-radius,-r-radius),qMax=Math.min(radius,-r+radius)
+      for(let q=qMin;q<=qMax;q++)out.push(key({x:q+radius,y:r+radius}))
+    }
+    return out
+  }
   const center=(size-1)/2, radius=center-0.15
   const poly=Array.from({length:players},(_,i)=>{
     const a=-Math.PI/2+i*2*Math.PI/players
@@ -57,6 +68,23 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
     if(seat===1)return {major:Array.from({length:8},(_,i)=>({x:size-1,y:i+3})),pawns:Array.from({length:8},(_,i)=>({x:size-2,y:i+3}))}
     if(seat===2)return {major:Array.from({length:8},(_,i)=>({x:size-1-(i+3),y:size-1})),pawns:Array.from({length:8},(_,i)=>({x:size-1-(i+3),y:size-2}))}
     return {major:Array.from({length:8},(_,i)=>({x:0,y:size-1-(i+3)})),pawns:Array.from({length:8},(_,i)=>({x:1,y:size-1-(i+3)}))}
+  }
+  if(players===3){
+    const radius=7
+    const major=Array.from({length:8},(_,i)=>{
+      if(seat===0)return {x:i+radius,y:0}
+      if(seat===1)return {x:2*radius,y:i}
+      return {x:radius-i,y:2*radius-i}
+    })
+    major.forEach(p=>occupied.add(key(p)))
+    const forward=forwardFor(players,seat,size)
+    const pawns=major.map(p=>{
+      const candidates=[{x:p.x+forward.x,y:p.y+forward.y},{x:p.x+forward.x*2,y:p.y+forward.y*2}]
+      const best=candidates.find(q=>cells.has(key(q))&&!occupied.has(key(q)))
+      if(!best)return p
+      occupied.add(key(best));return best
+    })
+    return {major,pawns}
   }
   const center=(size-1)/2, radius=center-0.15
   const a1=-Math.PI/2+seat*2*Math.PI/players, a2=-Math.PI/2+(seat+1)*2*Math.PI/players
@@ -79,6 +107,7 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
 }
 function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
   if(players===4)return seat===0?{x:0,y:1}:seat===1?{x:-1,y:0}:seat===2?{x:0,y:-1}:{x:1,y:0}
+  if(players===3)return seat===0?{x:0,y:1}:seat===1?{x:-1,y:0}:{x:1,y:0}
   const center=(size-1)/2,a=-Math.PI/2+(seat+.5)*2*Math.PI/players
   const vx=center-Math.cos(a)*(center-.15),vy=center-Math.sin(a)*(center-.15),l=Math.hypot(vx,vy)||1
   const dx=vx/l,dy=vy/l
@@ -86,7 +115,7 @@ function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
   return {x:0,y:Math.sign(dy)}
 }
 export function createMultiGame(players:VariantPlayers):MultiState {
-  const size=players===4?14:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
+  const size=players===4?14:players===3?15:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
   const order:PieceKind[]=['rook','knight','bishop','queen','king','bishop','knight','rook']
   for(let seat=0;seat<players;seat++){
     const ranks=edgeRanks(players,size,seat,cellSet,occupied)
@@ -108,6 +137,13 @@ function rayMoves(state:MultiState,p:MultiPiece,vectors:readonly (readonly [numb
 }
 function pseudoMoves(state:MultiState,p:MultiPiece):Cell[] {
   const orth=[[1,0],[-1,0],[0,1],[0,-1]] as const,diag=[[1,1],[1,-1],[-1,1],[-1,-1]] as const
+  if(state.variant===3){
+    if(p.kind==='rook')return rayMoves(state,p,[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]])
+    if(p.kind==='bishop')return rayMoves(state,p,hexBishopDirs)
+    if(p.kind==='queen')return [...rayMoves(state,p,hexDirs),...rayMoves(state,p,hexBishopDirs)]
+    if(p.kind==='king')return rayMoves(state,p,hexDirs,1)
+    if(p.kind==='knight')return [[2,1],[1,2],[-1,3],[-2,1],[-1,-2],[1,-3],[2,-1],[1,-2],[-1,-1],[-2,2],[-1,1],[2,-2]].map(([x,y])=>({x:p.x+x,y:p.y+y})).filter(c=>inside(state.size,c)&&state.cells.includes(key(c))&&state.pieces.every(q=>!same(q,c)||q.seat!==p.seat))
+  }
   if(p.kind==='rook')return rayMoves(state,p,orth)
   if(p.kind==='bishop')return rayMoves(state,p,diag)
   if(p.kind==='queen')return rayMoves(state,p,dirs)
