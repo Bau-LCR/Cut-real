@@ -34,7 +34,8 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.0",
     "remark-math": "^6.0.0",
-    "zustand": "^4.5.5"
+    "zustand": "^4.5.5",
+    "chess.js": "1.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
