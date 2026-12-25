@@ -21,6 +21,7 @@ export interface MultiState {
   eliminated: Seat[]
   ply: number
   lastMove: MultiMove | null
+  lastMoveQuality?: 'brilliant' | null
   winner: Seat | null
   drawn?: boolean
   drawReason?: string | null
@@ -208,6 +209,11 @@ function attacked(state:MultiState,target:Cell,bySeat:Seat):boolean {
     return pseudoMoves(state,p).some(c=>same(c,target))
   })
 }
+export function getCheckingPieces(state:MultiState,seat:Seat):MultiPiece[] {
+  const king=state.pieces.find(p=>p.seat===seat&&p.kind==='king')
+  if(!king)return []
+  return state.pieces.filter(p=>p.seat!==seat&&!state.eliminated.includes(p.seat)&&attacked(state,king,p.seat)&&pseudoMoves(state,p).some(square=>same(square,king)))
+}
 export function isKingInCheck(state:MultiState,seat:Seat):boolean {
   const king=state.pieces.find(p=>p.seat===seat&&p.kind==='king')
   return !!king&&state.pieces.some(p=>p.seat!==seat&&!state.eliminated.includes(p.seat)&&attacked(state,king,p.seat))
@@ -317,7 +323,9 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   const winner=active.length===1?active[0]:null
   let turn=seat
   if(!winner){const start=state.seats.indexOf(seat);for(let i=1;i<=state.seats.length;i++){const candidate=state.seats[(start+i)%state.seats.length];if(!eliminated.includes(candidate)){turn=candidate;break}}}
-  let next:MultiState={...state,pieces,seats:state.seats,turn,eliminated,ply:state.ply+1,lastMove:move,winner,drawOffer:null,drawVotes:[]}
+  const pieceValue:Record<PieceKind,number>={king:100,queen:9,rook:5,bishop:3,knight:3,pawn:1}
+  const brilliant=!!(moving.kind==='pawn'&&promoted!=='pawn' || captured&&pieceValue[captured.kind]>=5&&pieceValue[moving.kind]<=3)
+  let next:MultiState={...state,pieces,seats:state.seats,turn,eliminated,ply:state.ply+1,lastMove:move,lastMoveQuality:brilliant?'brilliant':null,winner,drawOffer:null,drawVotes:[]}
   if(!winner){
     let currentTurn=turn
     let eliminatedNow=[...eliminated]
