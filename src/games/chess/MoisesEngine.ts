@@ -32,7 +32,7 @@ export class MoisesEngine {
     const memory = Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0)
     const cores = Number(navigator.hardwareConcurrency || 0)
     this.lowMemoryDevice = memory > 0 ? memory <= 4 : cores > 0 && cores <= 4
-    this.hashSizeMb = this.lowMemoryDevice ? 32 : 128
+    this.hashSizeMb = this.lowMemoryDevice ? 16 : 128
     this.searchDepth = 99
   }
 
@@ -69,7 +69,8 @@ export class MoisesEngine {
 
       this.startupReject = reject
       try {
-        const worker = this.createWorker(this.workerUrl)
+        const resolvedWorkerUrl = new URL(this.workerUrl, document.baseURI).href
+        const worker = this.createWorker(resolvedWorkerUrl)
         this.worker = worker
         worker.onmessage = event => {
           const line = String(event.data ?? '').trim()
@@ -111,8 +112,9 @@ export class MoisesEngine {
             }
           }
         }
-        worker.onerror = () => {
-          const error = new Error('stockfish-worker-error')
+        worker.onerror = event => {
+          const detail = event instanceof ErrorEvent && event.message ? event.message : 'No se pudo ejecutar el motor local.'
+          const error = new Error('stockfish-worker-error: ' + detail)
           if (this.state === 'starting') finish(error)
           if (this.pending) this.failSearch(error)
           else {
@@ -122,7 +124,12 @@ export class MoisesEngine {
             this.startup = null
           }
         }
-        this.startupTimer = setTimeout(() => finish(new Error('stockfish-start-timeout')), 30000)
+        worker.onmessageerror = () => {
+          const error = new Error('stockfish-worker-message-error')
+          if (this.state === 'starting') finish(error)
+          else if (this.pending) this.failSearch(error)
+        }
+        this.startupTimer = setTimeout(() => finish(new Error('stockfish-start-timeout')), 120000)
         // The official browser build is itself a Worker. Do not importScripts it
         // from a wrapper: that changes its WASM base URL and message lifecycle.
         worker.postMessage('uci')
