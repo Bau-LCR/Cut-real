@@ -3567,3 +3567,32 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .hex-board-row+.hex-board-row{margin-top:clamp(-7px,-1vw,-3px)}
  .hex-board-cell{flex-basis:clamp(18px,5vw,28px);width:clamp(18px,5vw,28px);height:clamp(17px,4.7vw,27px);font-size:clamp(12px,3.6vw,20px)}
 }
+
+
+/* ---------- turnos y bots en ajedrez multijugador ---------- */
+.multi-turn-banner {
+  display:flex; align-items:center; gap:14px; margin:14px 0; padding:14px 16px;
+  border:1px solid rgba(138,168,237,.45); border-radius:14px;
+  background:linear-gradient(110deg,rgba(35,62,112,.28),rgba(18,22,31,.94));
+  box-shadow:0 8px 28px rgba(0,0,0,.18); transition:border-color .2s,box-shadow .2s;
+}
+.multi-turn-banner.is-your-turn {
+  border:2px solid #8eafff; background:linear-gradient(110deg,rgba(53,91,174,.42),rgba(22,29,48,.98));
+  box-shadow:0 0 0 3px rgba(112,153,255,.14),0 0 28px rgba(91,133,255,.28);
+  animation:multi-turn-attention 1.8s ease-in-out infinite;
+}
+.multi-turn-banner>div {display:grid;gap:3px;min-width:0}
+.multi-turn-banner small {font:700 10px var(--mono);letter-spacing:.14em;color:#a9c0ff}
+.multi-turn-banner strong {font:600 clamp(17px,2.8vw,22px) var(--display);color:var(--text)}
+.multi-turn-banner span:last-child {font-size:13px;color:var(--muted)}
+.multi-turn-pulse {width:13px;height:13px;flex:none;border-radius:50%;background:#91b2ff;box-shadow:0 0 0 0 rgba(145,178,255,.55);animation:multi-turn-pulse 1.35s infinite}
+.multi-player-chip {border:1px solid var(--line-strong);background:var(--graphite);transition:background .2s,border-color .2s,box-shadow .2s}
+.multi-player-chip.is-active {border:2px solid #91b2ff;background:rgba(65,99,171,.28);box-shadow:0 0 16px rgba(91,133,255,.2);font-weight:700}
+@keyframes multi-turn-pulse {70%{box-shadow:0 0 0 10px rgba(145,178,255,0)}100%{box-shadow:0 0 0 0 rgba(145,178,255,0)}}
+@keyframes multi-turn-attention {50%{box-shadow:0 0 0 4px rgba(112,153,255,.18),0 0 34px rgba(91,133,255,.38)}}
+@media(max-width:820px){
+  .multi-turn-banner{position:sticky;top:0;z-index:4;padding:13px 14px;margin:10px 0}
+  .multi-turn-banner.is-your-turn{border-width:2px}
+  .multi-player-chip{min-height:42px;padding:7px 10px!important}
+}
+@media(prefers-reduced-motion:reduce){.multi-turn-banner.is-your-turn,.multi-turn-pulse{animation:none}}
