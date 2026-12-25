@@ -147,7 +147,10 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame}:{co
    }
    setBusy(true);setFace('think');setStatus('Moisés: «A ver qué inventás ahora…» Estoy pensando tu castigo.');
    const client=await getEngine();
+   let reportedDepth=0;
+   client.onInfo(info=>{if(info.depth&&info.depth>reportedDepth){reportedDepth=info.depth;setStatus(`Moisés está calculando su jugada… profundidad ${info.depth}.`);}});
    const best=await client.search(c.fen());
+   client.onInfo(undefined);
    const reply=best!=='(none)'?c.move({from:best.slice(0,2),to:best.slice(2,4),promotion:best[4]??'q'}):null;
    if(!reply){
     setStatus('Moisés no encontró una jugada válida. El tablero quedó intacto; podés reintentar.');
