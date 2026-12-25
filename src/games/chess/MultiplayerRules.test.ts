@@ -10,10 +10,15 @@ describe('independent multiplayer chess rules', () => {
       expect(new Set(state.pieces.map(p => p.x + ',' + p.y)).size).toBe(state.pieces.length)
       if (players === 3) {
         expect(state.size).toBe(21)
-        expect(state.cells).toHaveLength(331)
-        expect(state.cells).toContain('10,0')
-        expect(state.cells).toContain('20,10')
-        expect(state.cells).toContain('0,10')
+        expect(state.cells).toHaveLength(231)
+        expect(state.cells).toContain('20,0')
+        expect(state.cells).toContain('10,10')
+        expect(state.cells).toContain('0,20')
+        expect(state.cells.every(cell => {
+          const [x,y] = cell.split(',').map(Number)
+          return x + y <= 20
+        })).toBe(true)
+        expect(state.pieces.every(piece => state.cells.includes(piece.x + ',' + piece.y))).toBe(true)
         expect(state.cells.every(cell => {
           const [x,y] = cell.split(',').map(Number)
           return x >= 0 && y >= 0 && x < state.size && y < state.size
