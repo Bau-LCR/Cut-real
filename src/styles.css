@@ -2696,3 +2696,49 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-laser-overlay line{stroke:#ff1717!important;stroke-width:4.2!important;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff2525) drop-shadow(0 0 8px #ff1010) drop-shadow(0 0 17px #e00000)!important}
 .chess-laser-overlay line+line{stroke:#ff7777!important;stroke-width:2.5!important;filter:drop-shadow(0 0 4px #ff2222) drop-shadow(0 0 12px #ff0909)!important}
 @media(max-width:700px){.chess-saved-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}.chess-delete-game{font-size:11px;padding:7px}}
+
+/* Ajedrez: panel de preparación y tablero responsive, sin solapamientos. */
+.chess-wrap.chess-setup-screen{width:min(1180px,calc(100% - 32px));max-width:1180px;margin:0 auto;padding:26px 0 40px;overflow:visible}
+.chess-setup-screen>.chess-hero{width:100%;min-height:180px;padding:18px 26px;gap:24px;box-sizing:border-box}
+.chess-setup-screen .chess-hero .moises-avatar{width:150px!important;height:160px!important;flex:0 0 150px}
+.chess-setup-screen .chess-setup{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:14px 18px}
+.chess-setup-screen .chess-setup>h2,.chess-setup-screen .chess-saved-games,.chess-setup-screen .chess-new-game{grid-column:1/-1}
+.chess-setup-screen .chess-nickname-field{grid-column:1;min-width:0}
+.chess-setup-screen .chess-save-nickname{grid-column:1;justify-self:start}
+.chess-setup-screen .chess-global-stats{grid-column:2;grid-row:2/span 2;align-self:stretch;min-width:0;margin:0}
+.chess-setup-screen .chess-player-stats{grid-column:1/-1;line-height:1.6;display:flex;flex-wrap:wrap;gap:6px}
+.chess-setup-screen .chess-leaderboard-trigger{grid-column:2;justify-self:start}
+.chess-setup-screen .chess-check{grid-column:1;min-height:62px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--slate);flex-wrap:wrap}
+.chess-setup-screen .chess-check small{flex-basis:100%;padding-left:26px}
+.chess-setup-screen .chess-setup>.btn.primary{grid-column:2;align-self:center;min-height:48px}
+.chess-setup-screen .chess-saved-games{min-width:0;max-height:380px;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--carbon)}
+.chess-setup-screen .chess-saved-row{min-width:0}
+.chess-setup-screen .chess-saved-game{min-width:0;flex:1}
+.chess-setup-screen .chess-new-game{min-height:46px}
+.chess-head{display:flex;flex-wrap:wrap;align-items:center;gap:16px;min-width:0}
+.chess-head>div:nth-child(2){flex:1 1 300px;min-width:0}
+.chess-head .chess-moises-message{display:block;line-height:1.55;overflow-wrap:anywhere}
+.chess-elo{display:grid;gap:4px;text-align:right;white-space:normal}
+.chess-elo small{display:block;font-size:10px;letter-spacing:0;color:#c5d9ca}
+.chess-board{width:min(82vw,680px)!important;max-width:680px;aspect-ratio:1!important;height:auto!important;margin:8px auto 12px}
+.chess-controls{flex-wrap:wrap;row-gap:10px}
+.chess-engine-status{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--graphite);font-size:12px}
+.chess-engine-status:before{content:'';width:7px;height:7px;border-radius:50%;background:#67c981;box-shadow:0 0 10px #67c98188}
+.chess-admin-panel{max-width:calc(100vw - 24px)}
+.chess-admin-panel p{line-height:1.6}
+@media(max-width:760px){
+ .chess-wrap.chess-setup-screen{width:calc(100% - 20px);padding:14px 0 28px}
+ .chess-setup-screen>.chess-hero{min-height:132px;padding:12px;gap:12px}
+ .chess-setup-screen .chess-hero .moises-avatar{width:94px!important;height:112px!important;flex-basis:94px}
+ .chess-setup-screen .chess-setup{grid-template-columns:minmax(0,1fr);padding:14px;gap:12px}
+ .chess-setup-screen .chess-setup>*{grid-column:1!important;grid-row:auto!important}
+ .chess-setup-screen .chess-global-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .chess-setup-screen .chess-global-stats b{grid-column:1/-1}
+ .chess-setup-screen .chess-setup>.btn.primary{width:100%}
+ .chess-setup-screen .chess-saved-games{max-height:300px}
+ .chess-head{gap:10px;padding:12px}
+ .chess-head .moises-avatar.small{width:70px!important;height:84px!important}
+ .chess-elo{flex:1 0 100%;text-align:left}
+ .chess-board{width:min(94vw,calc(100dvh - 290px))!important}
+}
+@media(prefers-reduced-motion:reduce){.chess-engine-status:before{box-shadow:none}}
