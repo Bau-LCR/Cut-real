@@ -189,7 +189,7 @@ function attackedByAny(state:MultiState,target:Cell,seat:Seat):boolean {
   return state.seats.some(rival=>rival!==seat&&!state.eliminated.includes(rival)&&attacked(state,target,rival))
 }
 function castleMoves(state:MultiState,king:MultiPiece):Cell[] {
-  if(king.kind!=='king'||king.hasMoved)return []
+  if(king.kind!=='king'||king.hasMoved||attackedByAny(state,king,king.seat))return []
   const vectors=state.variant===3?hexDirs:dirs
   const result:Cell[]=[]
   for(const [dx,dy] of vectors){
