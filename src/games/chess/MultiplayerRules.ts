@@ -113,7 +113,7 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
 }
 function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
   if(players===4)return seat===0?{x:0,y:1}:seat===1?{x:-1,y:0}:seat===2?{x:0,y:-1}:{x:1,y:0}
-  if(players===3)return seat===0?{x:0,y:1}:seat===1?{x:-1,y:1}:{x:1,y:0}
+  if(players===3)return seat===0?{x:0,y:1}:seat===1?{x:-1,y:0}:{x:1,y:0}
   const center=(size-1)/2,a=-Math.PI/2+(seat+.5)*2*Math.PI/players
   const vx=center-Math.cos(a)*(center-.15),vy=center-Math.sin(a)*(center-.15),l=Math.hypot(vx,vy)||1
   const dx=vx/l,dy=vy/l
@@ -160,7 +160,7 @@ function pseudoMoves(state:MultiState,p:MultiPiece):Cell[] {
   const moves:Cell[]=[]
   if(state.cells.includes(key(one))&&!state.pieces.some(q=>same(q,one))){moves.push(one);if(!p.hasMoved&&state.cells.includes(key(two))&&!state.pieces.some(q=>same(q,two)))moves.push(two)}
   if(state.variant===3){
-    const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,0],[0,1]]:[[0,1],[1,-1]]
+    const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,1],[0,-1]]:[[0,1],[1,-1]]
     for(const [dx,dy] of attacks){const c={x:p.x+dx,y:p.y+dy};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
   }else{
     for(const sign of [-1,1]){const c={x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
@@ -221,7 +221,7 @@ export function isPromotionMove(state:MultiState,seat:Seat,from:Cell,to:Cell):bo
   if(state.variant===3){
     if(seat===0)return to.x+to.y>=state.size-1
     if(seat===1)return to.x<=0
-    return to.y<=0
+    return to.x+to.y>=state.size-1
   }
   if(state.variant===4){
     if(seat===0)return to.y>=state.size-1
