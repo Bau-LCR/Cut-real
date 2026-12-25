@@ -10,6 +10,7 @@ interface AuthState {
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
   updateProfile(display_name: string): Promise<void>
+  acceptTerms(version: string): Promise<void>
   saveSettings(p: Partial<{ voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian'; web_search_default: boolean; default_model_id: string | null; ack: boolean }>): Promise<void>
 }
 
@@ -92,6 +93,13 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { error } = await supabase.from('cr_profiles').update({ display_name: display_name.trim().slice(0, 80) }).eq('user_id', me.userId)
     if (error) throw new Error('No se pudo guardar el nombre.')
     set({ me: { ...me, display_name: display_name.trim().slice(0, 80) } })
+  },
+
+  async acceptTerms(version: string) {
+    const me = get().me; if (!me) return
+    const { data, error } = await supabase.from('cr_user_settings').update({ terms_version: version, terms_accepted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('user_id', me.userId).select('user_id').maybeSingle()
+    if (error || !data) throw new Error(error?.message ?? 'No se pudo guardar la aceptación de los términos.')
+    set({ termsVersion: version })
   },
 
   async saveSettings(p) {
