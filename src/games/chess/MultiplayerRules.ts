@@ -89,9 +89,9 @@ export function createMultiGame(players:VariantPlayers):MultiState {
   const size=players===4?14:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
   const order:PieceKind[]=['rook','knight','bishop','queen','king','bishop','knight','rook']
   for(let seat=0;seat<players;seat++){
-    const ranks=edgeRanks(players,size,seat,cellSet)
-    ranks.major.forEach((c,i)=>{if(cellSet.has(key(c)))pieces.push({...c,seat:seat as Seat,kind:order[i]})})
-    ranks.pawns.forEach(c=>{if(cellSet.has(key(c))&&!pieces.some(p=>same(p,c)))pieces.push({...c,seat:seat as Seat,kind:'pawn'})})
+    const ranks=edgeRanks(players,size,seat,cellSet,occupied)
+    ranks.major.forEach((c,i)=>{if(cellSet.has(key(c))&&!pieces.some(p=>same(p,c))){occupied.add(key(c));pieces.push({...c,seat:seat as Seat,kind:order[i]})}})
+    ranks.pawns.forEach(c=>{if(cellSet.has(key(c))&&!pieces.some(p=>same(p,c))){occupied.add(key(c));pieces.push({...c,seat:seat as Seat,kind:'pawn',hasMoved:false})}})
   }
   return {variant:players,size,cells,pieces,seats:Array.from({length:players},(_,i)=>i as Seat),turn:0,eliminated:[],ply:0,lastMove:null,winner:null}
 }
