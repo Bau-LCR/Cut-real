@@ -29,7 +29,8 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const [mySeat,setMySeat]=useState<Seat|null>(null)
   const [state,setState]=useState<MultiState|null>(null)
   const [selected,setSelected]=useState<{x:number;y:number}|null>(null)
-  const [legal,setLegal]=useState<Array<{x:number;y:number}>>([])\n  const [pendingPromotion,setPendingPromotion]=useState<{to:{x:number;y:number}}|null>(null)
+  const [legal,setLegal]=useState<Array<{x:number;y:number}>>([])
+  const [pendingPromotion,setPendingPromotion]=useState<{to:{x:number;y:number}}|null>(null)
   const [profile,setProfile]=useState<{nickname?:string;avatarUrl?:string|null}>({})
   const [profileReady,setProfileReady]=useState(false)
   const [profileNameDraft,setProfileNameDraft]=useState('')
@@ -281,21 +282,24 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     void send({kind:'start',from:user.userId,room:nextRoom})
     if(current.players.some(p=>p.bot&&p.seat===initial.turn)||(current.includeMoises&&initial.turn===current.capacity-1))window.setTimeout(()=>playAutomatedTurn(nextRoom),100)
   }
-  const requestMove=(to:{x:number;y:number})=>{
+  const requestMove=(to:{x:number;y:number},promotion?:MultiMove['promotion'])=>{
     if(!state||!selected||mySeat===null)return
-    const move={from:selected,to}
+    const move:MultiMove={from:selected,to,...(promotion?{promotion}:{})}
     if(hostRef.current){
       if(state.turn!==mySeat)return
       try{const next=applyMultiMove(state,mySeat,move);setSelected(null);setLegal([]);void broadcastState(next);if(next.winner===null&&room&&(room.players.some(p=>p.bot&&p.seat===next.turn)||(room.includeMoises&&next.turn===room.capacity-1)))window.setTimeout(()=>playAutomatedTurn(room),120)}catch(e){toast('error',(e as Error).message)}
     }else {const packet={kind:'move-request',from:user.userId,move};const direct=room?.hostId?dataRef.current.get(room.hostId):null;if(direct?.readyState==='open')direct.send(JSON.stringify(packet));else void send(packet)}
   }
   const selectCell=(cell:{x:number;y:number})=>{
-    if(!state||state.winner!==null||state.turn!==mySeat)return
+    if(!state||state.winner!==null||state.drawn||state.turn!==mySeat)return
     const piece=state.pieces.find(p=>p.x===cell.x&&p.y===cell.y)
     if(selected){if(legal.some(c=>c.x===cell.x&&c.y===cell.y)){const moving=state.pieces.find(p=>p.seat===mySeat&&p.x===selected.x&&p.y===selected.y);if(moving?.kind==='pawn'&&isPromotionMove(state,mySeat,selected,cell)){setPendingPromotion({to:cell});return}requestMove(cell);return}}
     if(piece?.seat===mySeat){setSelected(cell);setLegal(getLegalMoves(state,mySeat).filter(m=>m.from.x===cell.x&&m.from.y===cell.y).map(m=>m.to))}else{setSelected(null);setLegal([])}
   }
-  const choosePromotion=(kind:PieceKind)=>{if(!pendingPromotion)return;const to=pendingPromotion.to;setPendingPromotion(null);requestMove(to,kind as MultiMove['promotion'])}\n  const offerDraw=()=>{if(!state||mySeat===null)return;const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];const next=offerMultiDraw(state,mySeat,automatic);void broadcastState(next)}\n  const acceptDraw=()=>{if(!state||mySeat===null)return;void broadcastState(acceptMultiDraw(state,mySeat))}\n  const leaveRoom=async(notify=true)=>{
+  const choosePromotion=(kind:PieceKind)=>{if(!pendingPromotion)return;const to=pendingPromotion.to;setPendingPromotion(null);requestMove(to,kind as MultiMove['promotion'])}
+  const offerDraw=()=>{if(!state||mySeat===null)return;const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];const next=offerMultiDraw(state,mySeat,automatic);void broadcastState(next)}
+  const acceptDraw=()=>{if(!state||mySeat===null)return;void broadcastState(acceptMultiDraw(state,mySeat))}
+  const leaveRoom=async(notify=true)=>{
     const current=roomRef.current
     if(notify&&hostRef.current&&current)await send({kind:'host-left',from:user.userId})
     if(channelRef.current){await channelRef.current.untrack?.();await supabase.removeChannel(channelRef.current);channelRef.current=null}
