@@ -1,0 +1,173 @@
+export type EngineInfo = { depth?: number; nodes?: number; score?: string }
+
+type PendingSearch = {
+  resolve: (bestMove: string) => void
+  reject: (error: Error) => void
+  timer: number
+}
+
+type WorkerFactory = (url: string) => Worker
+
+/**
+ * A single, explicit UCI session with Stockfish.
+ * The engine distribution is loaded directly as a classic Web Worker.
+ * No CDN, nested worker, network API, or Supabase call is involved in search.
+ */
+export class MoisesEngine {
+  private worker: Worker | null = null
+  private startup: Promise<void> | null = null
+  private pending: PendingSearch | null = null
+  private state: 'idle' | 'starting' | 'ready' | 'searching' | 'failed' | 'destroyed' = 'idle'
+  private readonly workerUrl: string
+  private readonly createWorker: WorkerFactory
+  private startupTimer: number | null = null
+  private infoListener?: (info: EngineInfo) => void
+
+  constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
+    this.workerUrl = workerUrl
+    this.createWorker = createWorker
+  }
+
+  get isReady() { return this.state === 'ready' || this.state === 'searching' }
+
+  onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
+
+  start(): Promise<void> {
+    if (this.state === 'ready' || this.state === 'searching') return Promise.resolve()
+    if (this.startup) return this.startup
+    if (this.state === 'destroyed') return Promise.reject(new Error('engine-destroyed'))
+
+    this.state = 'starting'
+    this.startup = new Promise<void>((resolve, reject) => {
+      let settled = false
+      const finish = (error?: Error) => {
+        if (settled) return
+        settled = true
+        if (this.startupTimer !== null) window.clearTimeout(this.startupTimer)
+        this.startupTimer = null
+        if (error) {
+          this.state = 'failed'
+          this.startup = null
+          reject(error)
+        } else {
+          this.state = 'ready'
+          resolve()
+        }
+      }
+
+      try {
+        const worker = this.createWorker(this.workerUrl)
+        this.worker = worker
+        worker.onmessage = event => {
+          const line = String(event.data ?? '').trim()
+          if (line === 'uciok' && this.state === 'starting') {
+            // Stockfish 19 full, single-threaded build. Threads is intentionally
+            // not configured: this binary does not support shared-memory threads.
+            worker.postMessage('setoption name Skill Level value 20')
+            worker.postMessage('setoption name UCI_LimitStrength value false')
+            worker.postMessage('setoption name Hash value 256')
+            worker.postMessage('setoption name MultiPV value 1')
+            worker.postMessage('isready')
+            return
+          }
+          if (line === 'readyok' && this.state === 'starting') {
+            finish()
+            return
+          }
+          if (line.startsWith('info ')) {
+            const depth = Number(line.match(/\bdepth (\d+)/)?.[1])
+            const nodes = Number(line.match(/\bnodes (\d+)/)?.[1])
+            const score = line.match(/\bscore (cp|mate) (-?\d+)/)
+            this.infoListener?.({
+              depth: Number.isFinite(depth) ? depth : undefined,
+              nodes: Number.isFinite(nodes) ? nodes : undefined,
+              score: score ? (score[1] === 'mate' ? 'M' : '') + score[2] : undefined,
+            })
+            return
+          }
+          if (line.startsWith('bestmove ')) {
+            const pending = this.pending
+            if (!pending) return
+            this.pending = null
+            window.clearTimeout(pending.timer)
+            const bestMove = line.split(/\s+/)[1] ?? '(none)'
+            this.state = 'ready'
+            if (bestMove !== '(none)' && bestMove !== '0000' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestMove)) {
+              pending.resolve(bestMove)
+            } else {
+              pending.resolve('(none)')
+            }
+          }
+        }
+        worker.onerror = () => {
+          const error = new Error('stockfish-worker-error')
+          if (this.state === 'starting') finish(error)
+          this.failSearch(error)
+        }
+        this.startupTimer = window.setTimeout(() => finish(new Error('stockfish-start-timeout')), 30000)
+        // The official browser build is itself a Worker. Do not importScripts it
+        // from a wrapper: that changes its WASM base URL and message lifecycle.
+        worker.postMessage('uci')
+      } catch (error) {
+        finish(error instanceof Error ? error : new Error(String(error)))
+      }
+    })
+    return this.startup
+  }
+
+  async search(fen: string, milliseconds = 8500): Promise<string> {
+    await this.start()
+    if (!this.worker || this.state !== 'ready') throw new Error('engine-not-ready')
+    if (this.pending) throw new Error('engine-search-already-running')
+
+    const budget = Math.max(1000, Math.min(9000, Math.floor(milliseconds)))
+    this.state = 'searching'
+
+    return new Promise<string>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.pending = null
+        this.state = 'failed'
+        this.worker?.terminate()
+        this.worker = null
+        reject(new Error('stockfish-search-timeout'))
+      }, budget + 6000)
+
+      this.pending = { resolve, reject, timer }
+      try {
+        this.worker!.postMessage('position fen ' + fen)
+        this.worker!.postMessage('go movetime ' + budget)
+      } catch (error) {
+        window.clearTimeout(timer)
+        this.pending = null
+        this.state = 'failed'
+        reject(error instanceof Error ? error : new Error(String(error)))
+      }
+    })
+  }
+
+  stop() {
+    if (this.state === 'searching' && this.worker) this.worker.postMessage('stop')
+  }
+
+  destroy() {
+    if (this.startupTimer !== null) window.clearTimeout(this.startupTimer)
+    this.startupTimer = null
+    if (this.pending) {
+      window.clearTimeout(this.pending.timer)
+      this.pending.reject(new Error('engine-destroyed'))
+      this.pending = null
+    }
+    this.worker?.terminate()
+    this.worker = null
+    this.state = 'destroyed'
+  }
+
+  private failSearch(error: Error) {
+    if (!this.pending) return
+    const pending = this.pending
+    this.pending = null
+    window.clearTimeout(pending.timer)
+    this.state = 'failed'
+    pending.reject(error)
+  }
+}
