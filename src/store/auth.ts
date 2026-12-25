@@ -5,13 +5,13 @@ import type { Me, VoiceSettings } from '../lib/types'
 
 interface AuthState {
   session: Session | null; me: Me | null; ready: boolean; error: string | null
-  voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian'; webSearchDefault: boolean; defaultModelId: string | null; privacyAck: boolean; termsVersion: string | null
+  voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian' | 'pirate-gold'; webSearchDefault: boolean; defaultModelId: string | null; privacyAck: boolean; termsVersion: string | null
   init(): void
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
   updateProfile(display_name: string): Promise<void>
   acceptTerms(version: string): Promise<void>
-  saveSettings(p: Partial<{ voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian'; web_search_default: boolean; default_model_id: string | null; ack: boolean }>): Promise<void>
+  saveSettings(p: Partial<{ voice: VoiceSettings; appearance: 'original' | 'white' | 'liquid-glass' | 'cybercore' | 'chess' | 'vento-grid' | 'obsidian' | 'pirate-gold'; web_search_default: boolean; default_model_id: string | null; ack: boolean }>): Promise<void>
 }
 
 let started = false
@@ -47,7 +47,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({
           session, ready: true, error: null,
           me: { userId: session.user.id, email: p?.email ?? session.user.email ?? null, display_name: p?.display_name ?? null, avatar_url: p?.avatar_url ?? null, role: ens.role, suspended: ens.suspended, access_status: ens.access_status ?? 'pending', suspended_reason: ens.suspended_reason ?? null },
-          voice: loadedVoice, appearance: (s?.appearance && ['original', 'white', 'liquid-glass', 'cybercore', 'chess', 'vento-grid', 'obsidian'].includes(s.appearance) ? s.appearance : 'original'), webSearchDefault: !!s?.web_search_default, defaultModelId: s?.default_model_id ?? null, privacyAck: !!s?.privacy_notice_ack_at, termsVersion: s?.terms_version ?? null,
+          voice: loadedVoice, appearance: (s?.appearance && ['original', 'white', 'liquid-glass', 'cybercore', 'chess', 'vento-grid', 'obsidian', 'pirate-gold'].includes(s.appearance) ? s.appearance : 'original'), webSearchDefault: !!s?.web_search_default, defaultModelId: s?.default_model_id ?? null, privacyAck: !!s?.privacy_notice_ack_at, termsVersion: s?.terms_version ?? null,
         })
         if (s?.voice && JSON.stringify(s.voice) !== JSON.stringify(loadedVoice)) {
           void supabase.from('cr_user_settings').update({ voice: loadedVoice }).eq('user_id', session.user.id)
