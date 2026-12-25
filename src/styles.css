@@ -2682,3 +2682,17 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .obsolete-chess-clock,.obsolete-chess-time{display:none!important}
 @media(max-width:760px){.chess-wrap{padding:8px 6px max(14px,env(safe-area-inset-bottom));gap:8px}.chess-head{grid-template-columns:48px minmax(0,1fr);gap:8px;padding:8px}.chess-head .moises-avatar.small{width:48px!important;height:48px!important}.chess-board{width:min(100%,calc(100vw - 24px))!important;max-width:620px!important;margin:8px auto!important;touch-action:manipulation}.chess-square{min-width:0;min-height:0}.chess-square .white-piece,.chess-square .black-piece{font-size:clamp(25px,9vw,48px)!important}.chess-setup{width:100%;max-width:100%;padding:14px;gap:10px}.chess-saved-games{max-height:42dvh;overflow:auto;overscroll-behavior:contain}.chess-controls{gap:6px}.chess-controls .btn{min-height:42px;touch-action:manipulation}}
 @media(prefers-reduced-motion:reduce){.chess-setup *,.chess-board *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Buscaminas: mostrar las 25 columnas completas, sin scroll horizontal ni recorte vertical. */
+.mines-scroll{overflow:visible!important;max-height:none!important;overscroll-behavior:auto;padding:6px}
+.mines-board{width:min(100%,760px)!important;min-width:0!important;height:auto!important;aspect-ratio:1/1;margin:0 auto!important;grid-template-columns:repeat(25,minmax(0,1fr))!important;grid-template-rows:repeat(25,minmax(0,1fr))!important}
+.mine-cell{font-size:clamp(7px,1.35vw,14px)!important;border-radius:2px}
+@media(max-width:700px){.mines-scroll{overflow:visible!important;max-height:none!important;padding:4px}.mines-board{width:100%!important;min-width:0!important;max-width:100%!important}.mine-cell{font-size:clamp(7px,2.1vw,11px)!important;border-radius:1px}.mines-wrap{width:100%;max-width:100%;padding:12px 6px 24px}.games-page-nav{display:flex;gap:8px;flex-wrap:wrap}}
+.chess-saved-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.chess-saved-row .chess-saved-game{width:100%;min-width:0}
+.chess-delete-game{white-space:nowrap;min-height:38px}
+.chess-save-nickname{justify-self:start;margin-top:-5px}
+.games-page-nav{display:flex;gap:8px;flex-wrap:wrap}
+.chess-laser-overlay line{stroke:#ff1717!important;stroke-width:4.2!important;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff2525) drop-shadow(0 0 8px #ff1010) drop-shadow(0 0 17px #e00000)!important}
+.chess-laser-overlay line+line{stroke:#ff7777!important;stroke-width:2.5!important;filter:drop-shadow(0 0 4px #ff2222) drop-shadow(0 0 12px #ff0909)!important}
+@media(max-width:700px){.chess-saved-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}.chess-delete-game{font-size:11px;padding:7px}}
