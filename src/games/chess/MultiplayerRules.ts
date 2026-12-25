@@ -439,10 +439,11 @@ export function chooseRufusMove(state:MultiState,seat:Seat):MultiMove|null {
   }).sort((a,b)=>b.priority-a.priority).slice(0,24)
   let best:MultiMove|null=null,bestScore=-Infinity
   for(const candidate of ordered){
+    const move=isPromotionMove(state,seat,candidate.move.from,candidate.move.to)?{...candidate.move,promotion:'queen' as const}:candidate.move
     let after:MultiState
-    try{after=applyMultiMove({...state,turn:seat},seat,candidate.move)}catch{continue}
+    try{after=applyMultiMove({...state,turn:seat},seat,move)}catch{continue}
     let worst=material(after)
-    if(after.winner===seat){best=candidate.move;break}
+    if(after.winner===seat){best=move;break}
     for(const rival of state.seats){
       if(rival===seat||after.eliminated.includes(rival))continue
       const replies=getLegalMoves({...after,turn:rival},rival)
@@ -461,7 +462,7 @@ export function chooseRufusMove(state:MultiState,seat:Seat):MultiMove|null {
       const center=(state.size-1)/2
       worst+=(Math.hypot(candidate.move.from.x-center,candidate.move.from.y-center)-Math.hypot(candidate.move.to.x-center,candidate.move.to.y-center))*1.8
     }
-    if(worst>bestScore){bestScore=worst;best=candidate.move}
+    if(worst>bestScore){bestScore=worst;best=move}
   }
-  return best??ordered[0].move
+  return best??(isPromotionMove(state,seat,ordered[0].move.from,ordered[0].move.to)?{...ordered[0].move,promotion:'queen'}:ordered[0].move)
 }
