@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../store/auth'
 
 const SIZE=25
 const MINES=145
@@ -28,11 +30,15 @@ function reveal(board:Cell[][],r:number,c:number):Cell[][]{
  return next
 }
 export function MinesweeperGame({onExit}:{onExit:()=>void}){
+ const user=useAuth(s=>s.me)!
+ const [ranking,setRanking]=useState<Array<{player_name:string;avatar_url:string|null;wins:number;best_seconds:number|null}>>([])
  const [board,setBoard]=useState<Cell[][]>(()=>buildBoard(-1))
  const [started,setStarted]=useState(false),[result,setResult]=useState<'win'|'loss'|null>(null),[seconds,setSeconds]=useState(0),[flags,setFlags]=useState(0),[first,setFirst]=useState(true)
  const remaining=MINES-flags
+ useEffect(()=>{let active=true;void supabase.from('cr_minesweeper_leaderboard').select('player_name,avatar_url,wins,best_seconds').order('wins',{ascending:false}).order('best_seconds',{ascending:true,nullsFirst:false}).limit(20).then(({data})=>{if(active&&data)setRanking(data as typeof ranking)});return()=>{active=false}},[])
+ async function recordWin(){const {error}=await supabase.rpc('cr_record_minesweeper_win',{p_seconds:Math.max(1,seconds)});if(error)return;const {data}=await supabase.from('cr_minesweeper_leaderboard').select('player_name,avatar_url,wins,best_seconds').order('wins',{ascending:false}).order('best_seconds',{ascending:true,nullsFirst:false}).limit(20);if(data)setRanking(data as typeof ranking)}
  useEffect(()=>{if(!started||result)return;const t=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(t)},[started,result])
- const finish=(next:Cell[][])=>{const lost=next.flat().some(cell=>cell.mine&&cell.open);if(lost){setBoard(next.map(row=>row.map(cell=>cell.mine?{...cell,open:true,exploded:cell.open}:cell)));setResult('loss');return}setBoard(next);if(next.flat().every(cell=>cell.mine||cell.open))setResult('win')}
+ const finish=(next:Cell[][])=>{const lost=next.flat().some(cell=>cell.mine&&cell.open);if(lost){setBoard(next.map(row=>row.map(cell=>cell.mine?{...cell,open:true,exploded:cell.open}:cell)));setResult('loss');return}setBoard(next);if(next.flat().every(cell=>cell.mine||cell.open)){setResult('win');void recordWin()}}
  const openCell=(r:number,c:number)=>{if(result||board[r][c].open||board[r][c].flag)return;let current=board
   if(first){current=buildBoard(r*SIZE+c);setFirst(false);setStarted(true)}
   const next=reveal(current,r,c);finish(next)
@@ -45,6 +51,6 @@ export function MinesweeperGame({onExit}:{onExit:()=>void}){
   <div className="mines-toolbar"><span>Click izquierdo: revelar</span><span>Click derecho: bandera</span><button className="btn sm" onClick={reset}>↻ Reiniciar</button><button className="btn sm" onClick={onExit}>Volver al chat</button></div>
   <div className="mines-scroll"><div className="mines-board" role="grid" aria-label="Buscaminas de 25 por 25">{board.map((row,r)=>row.map((cell,c)=><button key={r*SIZE+c} role="gridcell" aria-label={`Fila ${r+1}, columna ${c+1}`} onClick={()=>openCell(r,c)} onContextMenu={e=>toggleFlag(e,r,c)} disabled={!!result} className={`mine-cell ${cell.open?'opened':''} ${cell.exploded?'exploded':cell.mine&&cell.open?'mine-revealed':''}`}>{cell.flag&&!cell.open?'🚩':cell.open?(cell.mine?'✹':cell.near>0?<b style={{color:numberColors[cell.near]}}>{cell.near}</b>:''):''}</button>))}</div></div>
   {result&&<div className={`mines-result ${result}`} role="status"><b>{result==='win'?'¡GANASTE!':'PERDISTE'}</b><span>{result==='win'?'Limpiaste el campo completo. Excelente trabajo.':'Encontraste una mina. El campo te ganó esta vez.'}</span><button className="btn primary" onClick={reset}>Jugar otra vez</button></div>}
-  <p className="mines-foot">25 × 25 casillas · 145 minas · Una cifra por casilla</p>
+  <section className="mines-ranking"><header><span className="chess-kicker">CLASIFICACIÓN</span><h2>Top Buscaminas</h2><p>Ordenado por victorias y, en caso de empate, por mejor tiempo.</p></header>{ranking.length?ranking.map((entry,i)=><div className="mines-rank-row" key={entry.player_name+'-'+i}><b className="mines-rank-number">{i+1}</b><span className="mines-rank-avatar">{entry.avatar_url?<img src={entry.avatar_url} alt="" referrerPolicy="no-referrer"/>:entry.player_name.slice(0,1).toUpperCase()}</span><b className="mines-rank-name">{entry.player_name}</b><span>{entry.wins} wins</span><strong>{entry.best_seconds===null?'—':Math.floor(entry.best_seconds/60).toString().padStart(2,'0')+':'+(entry.best_seconds%60).toString().padStart(2,'0')}</strong></div>):<p className="mines-ranking-empty">Todavía no hay victorias registradas.</p>}</section><p className="mines-foot">25 × 25 casillas · 145 minas · Una cifra por casilla</p>
  </div>
 }
