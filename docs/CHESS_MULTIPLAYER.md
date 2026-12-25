@@ -26,7 +26,7 @@ The reference study confirms that there is no single official ruleset shared by 
 ## Important operational limitations
 
 - WebRTC currently configures STUN only. Some NAT/firewall combinations require a TURN relay; no paid TURN service or credentials are bundled.
-- The current room transport is Realtime Broadcast/Presence with a peer data-channel path for state delivery. The host remains the validator, but full peer reconnection, candidate buffering, reconnect/resume, and multi-client fault-injection tests remain to be completed.
+- The current room transport uses authenticated private Realtime Broadcast/Presence channels with a peer data-channel path for state delivery. The host remains the validator, but full peer reconnection, candidate buffering, reconnect/resume, and multi-client fault-injection tests remain to be completed. Aggregate results are submitted by each authenticated client; because there is no trusted game server, this statistic path is idempotent but not cryptographically fraud-proof.
 - A room and its board/move history are ephemeral and are not written to the database. Only aggregate multiplayer results are persisted (games, wins, losses and wins in games where Moisés participated); an idempotent receipt prevents the same participant/match from being counted twice. Abandoned rooms do not award wins.
 - The Moisés multi-player evaluator is a deterministic one-ply tactical heuristic (material, centrality and opponent exposure) and needs deeper multi-opponent search, benchmark positions, and playtesting before it can be described as tournament-strength.
 - The board UI is functional but the 25×25 polygon boards need dedicated responsive zoom/pan controls and accessibility review.
