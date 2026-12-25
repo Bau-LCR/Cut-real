@@ -297,7 +297,8 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
     let following=turn
     const start=next.seats.indexOf(turn)
     for(let i=1;i<=next.seats.length;i++){const candidate=next.seats[(start+i)%next.seats.length];if(!mateEliminated.includes(candidate)){following=candidate;break}}
-    const drawnSeats=[...(next.drawnSeats??[]),...(!isKingInCheck(next,turn)?[turn]:[])]\n    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,drawnSeats,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?following:turn}
+    const drawnSeats=[...(next.drawnSeats??[]),...(!isKingInCheck(next,turn)?[turn]:[])]
+    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,drawnSeats,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?following:turn}
   }
   return next
 }
