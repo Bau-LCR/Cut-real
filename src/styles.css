@@ -3661,3 +3661,101 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   border-color:#c69a36;
 }
 .appearance-swatch-pirate i{background:linear-gradient(180deg,#fff5cc,#d9a72f 55%,#8e6014);box-shadow:0 1px 5px rgba(255,220,130,.3)}
+
+
+/* Chess: wide desktop stage with a fixed central board and non-shifting side panels. */
+@media (min-width: 1180px) {
+  .games-page-chess { width:100%; max-width:none; }
+  .chess-wrap:not(.chess-setup-screen) {
+    width:100%!important; max-width:none!important; min-width:0!important;
+    margin:0!important; padding:18px clamp(18px,2vw,36px)!important;
+    display:grid!important;
+    grid-template-columns:minmax(210px,1fr) minmax(0,min(58vw,920px)) minmax(210px,1fr);
+    grid-template-areas:
+      "profile board turn"
+      "profile board controls"
+      "history board admin";
+    align-items:center; align-content:start; gap:14px 22px;
+    overflow:visible!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-head {
+    grid-area:profile; display:flex!important; flex-direction:column!important;
+    align-items:flex-start!important; width:100%!important; min-width:0;
+    position:static!important; transform:none!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-board {
+    grid-area:board; width:100%!important; max-width:920px!important;
+    min-width:0!important; aspect-ratio:1/1!important; height:auto!important;
+    justify-self:center!important; align-self:center!important; margin:0!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-controls {
+    grid-area:turn; display:flex!important; flex-direction:column!important;
+    align-items:stretch!important; justify-content:flex-start!important;
+    width:100%!important; min-width:0!important; margin:0!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-history {
+    grid-area:history; width:100%!important; max-width:none!important;
+    max-height:34vh!important; overflow:auto!important; position:static!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+  .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen {
+    grid-area:admin; position:static!important; inset:auto!important;
+    transform:none!important; width:100%!important; max-width:none!important;
+    margin:0!important; align-self:start!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-check-alert,
+  .chess-wrap:not(.chess-setup-screen)>.chess-brilliant-alert,
+  .chess-wrap:not(.chess-setup-screen)>.chess-result {
+    grid-column:3!important; width:100%!important; box-sizing:border-box;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-side-navigation {
+    grid-column:1/-1!important; display:flex!important; justify-content:center!important;
+  }
+  .chess-wrap:not(.chess-setup-screen)>.chess-board>.chess-square { min-width:0!important; min-height:0!important; }
+  .chess-wrap:not(.chess-setup-screen)>.chess-head .chess-moises-message { max-width:100%; overflow-wrap:anywhere; }
+  .chess-wrap:not(.chess-setup-screen)>.chess-board { grid-row:1 / span 3!important; }
+}
+.chess-opponent-picker {display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+.chess-opponent-picker button {display:inline-flex;align-items:center;gap:8px}
+.chess-opponent-picker img {width:30px;height:30px;object-fit:contain}
+
+/* Four-player and other multiplayer variants: use the screen width, not a scrolling card. */
+.chess-multiplayer {width:100%!important;max-width:none!important;padding:12px clamp(10px,1.5vw,28px) 28px!important}
+.chess-multiplayer>.panel.multi-game-panel {
+  width:100%!important;max-width:none!important;margin:0!important;
+  display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,min(62vw,1040px)) minmax(190px,1fr);
+  grid-template-areas:
+    "top top top"
+    "turn board roster"
+    "checks board roster"
+    "draw board brilliant"
+    "promotion board caption";
+  grid-template-rows:auto minmax(0,auto) auto auto auto;
+  align-items:start;gap:12px 18px;overflow:visible!important;
+  min-width:0;box-sizing:border-box;
+}
+.multi-game-topline{grid-area:top;min-width:0}
+.multi-turn-banner{grid-area:turn;position:static!important;top:auto!important;min-width:0}
+.multi-check-alert{grid-area:checks;min-width:0}
+.multi-brilliant-alert{grid-area:brilliant;min-width:0}
+.multi-draw-actions{grid-area:draw;align-content:start;min-width:0}
+.multi-promotion-panel{grid-area:promotion;min-width:0}
+.multi-player-roster{grid-area:roster;display:flex;flex-direction:column;align-items:stretch!important;min-width:0}
+.multi-player-roster .multi-player-chip{width:100%;box-sizing:border-box}
+.multi-board-stage{grid-area:board;min-width:0;max-width:100%;align-self:center;overflow:visible!important}
+.multi-board-stage>.multi-square-board{width:100%!important;max-width:1000px!important;min-width:0!important}
+.multi-board-stage>.multi-hex-board{width:100%!important;max-width:1000px!important}
+.multi-board-caption{grid-area:caption;min-width:0;align-self:start}
+@media (max-width: 1179px) {
+  .chess-multiplayer>.panel.multi-game-panel {
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .multi-board-stage{width:100%;overflow-x:auto!important;justify-content:flex-start!important}
+  .multi-board-stage>.multi-square-board{min-width:min(100%,540px)!important}
+  .multi-player-roster{flex-direction:row;flex-wrap:wrap}
+}
+@media (max-width: 700px) {
+  .chess-multiplayer>.panel.multi-game-panel{padding:12px!important}
+  .multi-board-stage>.multi-square-board{min-width:0!important;width:100%!important}
+  .multi-turn-banner{position:static!important}
+}
