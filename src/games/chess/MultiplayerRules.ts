@@ -47,7 +47,7 @@ function boardCells(players:VariantPlayers,size:number):string[] {
   }
   if(players===3){
     // Compact axial hexagon: 15 staggered rows, 169 contiguous hex cells.
-    const radius=9
+    const radius=10
     for(let r=-radius;r<=radius;r++){
       const qMin=Math.max(-radius,-r-radius),qMax=Math.min(radius,-r+radius)
       for(let q=qMin;q<=qMax;q++)out.push(key({x:q+radius,y:r+radius}))
@@ -70,7 +70,7 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
     return {major:Array.from({length:8},(_,i)=>({x:0,y:size-1-(i+3)})),pawns:Array.from({length:8},(_,i)=>({x:1,y:size-1-(i+3)}))}
   }
   if(players===3){
-    const radius=9
+    const radius=10
     const major=Array.from({length:8},(_,index)=>{
       const i=index+1
       if(seat===0)return {x:i+radius,y:0}
@@ -116,7 +116,7 @@ function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
   return {x:0,y:Math.sign(dy)}
 }
 export function createMultiGame(players:VariantPlayers):MultiState {
-  const size=players===4?14:players===3?19:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
+  const size=players===4?14:players===3?21:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
   const order:PieceKind[]=['rook','knight','bishop','queen','king','bishop','knight','rook']
   for(let seat=0;seat<players;seat++){
     const ranks=edgeRanks(players,size,seat,cellSet,occupied)
