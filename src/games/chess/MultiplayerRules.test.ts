@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves, isPromotionMove, offerMultiDraw } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -93,5 +93,38 @@ describe('multiplayer special chess rules', () => {
     const accepted = acceptMultiDraw(third, 3)
     expect(accepted.drawn).toBe(true)
     expect(accepted.drawReason).toBe('Tablas acordadas')
+  })
+})
+
+
+describe('multiplayer visual tactical indicators', () => {
+  it('identifies every piece currently checking a king', () => {
+    const initial = createMultiGame(4)
+    const state = {
+      ...initial,
+      pieces: [
+        { x: 6, y: 6, seat: 0 as const, kind: 'king' as const },
+        { x: 6, y: 0, seat: 1 as const, kind: 'rook' as const },
+        { x: 10, y: 10, seat: 1 as const, kind: 'king' as const },
+      ],
+      turn: 0 as const,
+    }
+    expect(getCheckingPieces(state, 0)).toContainEqual(expect.objectContaining({ x: 6, y: 0, seat: 1, kind: 'rook' }))
+  })
+
+  it('marks a minor-piece capture of a queen as a brilliant tactical move', () => {
+    const initial = createMultiGame(4)
+    const state = {
+      ...initial,
+      pieces: [
+        { x: 3, y: 3, seat: 0 as const, kind: 'king' as const },
+        { x: 4, y: 5, seat: 0 as const, kind: 'knight' as const },
+        { x: 5, y: 7, seat: 1 as const, kind: 'queen' as const },
+        { x: 10, y: 10, seat: 1 as const, kind: 'king' as const },
+      ],
+      turn: 0 as const,
+    }
+    const next = applyMultiMove(state, 0, { from: { x: 4, y: 5 }, to: { x: 5, y: 7 } })
+    expect(next.lastMoveQuality).toBe('brilliant')
   })
 })
