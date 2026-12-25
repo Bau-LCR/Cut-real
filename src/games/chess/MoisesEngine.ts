@@ -1,6 +1,19 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void }
 type WorkerFactory = (url: string) => Worker
+type EngineOptions = { mobile?: boolean }
+
+function detectMobileClient() {
+  if (typeof navigator === 'undefined') return false
+  const userAgent = navigator.userAgent || ''
+  const mobileAgent = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(userAgent)
+  const touchMac = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1
+  const coarsePointer = typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    window.innerWidth <= 900
+  return mobileAgent || touchMac || coarsePointer
+}
 
 /** Stockfish 19 UCI worker. No movetime, clock, or search deadline is used. */
 export class MoisesEngine {
@@ -12,13 +25,22 @@ export class MoisesEngine {
   private readonly createWorker: WorkerFactory
   private startupTimer: ReturnType<typeof setTimeout> | null = null
   private infoListener?: (info: EngineInfo) => void
-  private readonly hashSizeMb = 128
-  // Practical high-strength target; no wall-clock limit or movetime.
-  private readonly searchDepth = 26
+  private readonly mobile: boolean
+  private readonly hashSizeMb: number
+  // Mobile devices use a lighter search profile to avoid worker crashes and
+  // memory pressure on phones. Skill remains 20 on every device.
+  private readonly searchDepth: number
 
-  constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
+  constructor(
+    workerUrl: string,
+    createWorker: WorkerFactory = url => new Worker(url),
+    options: EngineOptions = {}
+  ) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
+    this.mobile = options.mobile ?? detectMobileClient()
+    this.hashSizeMb = this.mobile ? 32 : 128
+    this.searchDepth = this.mobile ? 20 : 26
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
