@@ -2478,3 +2478,111 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 @media(max-width:760px){.chess-wrap{padding:8px}.chess-head{grid-template-columns:auto minmax(0,1fr);gap:9px;padding:10px}.chess-head>.chess-elo{grid-column:1/-1;justify-self:start}.chess-board{width:min(100%,min(42vh,560px));border-width:2px;margin:10px auto}.chess-square>span{font-size:clamp(20px,7vw,34px)}.chess-piece-travel{font-size:clamp(20px,7vw,34px)}.chess-clock{font-size:11px;gap:6px}.chess-controls .btn{min-height:38px}.chess-setup{margin:8px auto}}
 @media(max-width:390px){.chess-head{grid-template-columns:42px minmax(0,1fr);padding:8px}.chess-head .moises-avatar.small{width:40px;height:40px}.chess-square>span{font-size:clamp(18px,7vw,27px)}.chess-controls{justify-content:stretch}.chess-controls .btn{flex:1 1 42%}.chess-promotion{padding:11px}}
 @media(prefers-reduced-motion:reduce){.chess-piece-travel,.chess-laser-overlay line{animation-duration:.01ms!important;animation-iteration-count:1}.chess-square>span{transition:none}}
+
+
+/* Rediseño del tablero: jerarquía compacta, sin solapamientos ni paneles flotantes. */
+.chess-wrap{
+  position:relative;isolation:isolate;width:100%;max-width:1480px;min-height:0;
+  margin:0 auto;padding:clamp(12px,2vw,24px) clamp(12px,2.4vw,34px) 28px;
+  overflow-x:hidden;overflow-y:auto;gap:12px;
+}
+.chess-head{
+  display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;
+  min-height:92px;padding:12px 18px;gap:16px;border-radius:16px;
+  background:linear-gradient(110deg,#17231d,#1b2a21 58%,#17231d);
+}
+.chess-head .moises-avatar.small{
+  width:76px!important;height:76px!important;border-radius:14px;
+  border:1px solid #66866e;background:#1d2c22;box-shadow:none;
+}
+.chess-head .moises-avatar.small img{
+  width:100%;height:100%;object-fit:contain!important;object-position:center!important;
+  transform:none!important;padding:1px;
+}
+.chess-head>div:nth-child(2){min-width:0;display:grid;gap:3px}
+.chess-head .moises-name{font-size:clamp(25px,3vw,34px)!important;line-height:1.05}
+.chess-head .chess-moises-message{
+  display:block;width:fit-content;max-width:100%;padding:5px 10px;border:1px solid #ffffff18;
+  border-radius:8px;background:#0e1711;color:#d7e5d9;font-size:12px;overflow-wrap:anywhere;
+}
+.chess-cat-stats,.chess-player-stats{font-size:11px;line-height:1.35;color:#a8bbaa;margin:0}
+.chess-head .chess-player-stats{display:none}
+.chess-head .chess-leaderboard-trigger{display:none}
+.chess-elo{margin:0;white-space:nowrap}
+.chess-clock{
+  width:min(100%,760px);align-self:center;justify-content:space-between;
+  min-height:48px;padding:7px 12px;border:1px solid #42634b;border-radius:12px;
+  background:#14231a;box-shadow:none;
+}
+.chess-clock>span{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px}
+.chess-clock b{min-width:66px;margin:0;padding:5px 8px}
+.chess-board{
+  width:min( min(68vh, 680px), min(70vw, 680px) )!important;
+  max-width:100%;margin:4px auto 8px;border-width:5px;border-radius:13px;
+}
+.chess-square{aspect-ratio:1}
+.chess-controls{
+  width:min(100%,760px);align-self:center;justify-content:center;flex-wrap:wrap;
+  padding:10px 12px;gap:8px;background:#141a16;border-color:#35483a;
+}
+.chess-controls>span{flex:1 1 100%;text-align:center}
+.chess-admin-panel{
+  position:relative!important;inset:auto!important;transform:none!important;
+  width:min(100%,760px)!important;max-width:760px!important;margin:0 auto;
+  padding:12px 14px;border-radius:13px;box-shadow:none;
+}
+.chess-admin-panel .chess-admin-drag{cursor:default;touch-action:auto}
+.chess-admin-panel p{max-width:70ch}
+.chess-history{width:min(100%,760px);align-self:center}
+.chess-note{width:min(100%,760px);align-self:center;text-align:center}
+.chess-setup{max-width:620px;padding:clamp(16px,3vw,26px);gap:14px}
+.chess-setup h2{font-size:23px}
+.chess-nickname-field{display:grid;gap:7px;color:var(--text);font-size:13px;font-weight:650}
+.chess-nickname-field small{color:var(--muted);font-size:11px;font-weight:400;line-height:1.4}
+.chess-nickname-field input{width:100%;min-height:44px}
+.chess-check{
+  display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;
+  gap:4px 10px;padding:12px 13px;border:1px solid var(--line);
+  border-radius:12px;background:var(--slate);font-weight:650;
+}
+.chess-check input{grid-row:span 2;width:18px;height:18px;accent-color:var(--blue-bright)}
+.chess-check small{grid-column:2;color:var(--muted);font-size:11px;font-weight:400;line-height:1.4}
+.chess-setup>.btn.primary{width:100%;min-height:46px;font-weight:700}
+.chess-leaderboard-trigger{justify-self:start}
+.chess-modal-backdrop{position:fixed;inset:0;z-index:200;background:#050807c9;display:grid;place-items:center;padding:16px}
+.chess-modal{width:min(560px,100%);max-height:min(82dvh,760px);overflow:auto;padding:18px;border:1px solid #526d58;border-radius:16px;background:#121b15;box-shadow:0 24px 80px #000b}
+.chess-modal>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #ffffff1a}
+.chess-leaderboard-list{display:grid;gap:8px;padding-top:12px}
+.chess-leaderboard-row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;align-items:center;padding:10px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff06}
+.chess-leaderboard-row small{grid-column:2;color:#aab9ad;font-size:11px;overflow-wrap:anywhere}
+.chess-rank{grid-row:span 2;color:#a9d9b6;font:700 15px var(--mono)}
+.chess-laser-overlay{z-index:45;overflow:visible}
+.chess-laser-overlay line{
+  stroke:#ff2525;stroke-width:4.2;stroke-linecap:round;
+  filter:drop-shadow(0 0 3px #ff1b1b) drop-shadow(0 0 8px #ff0808) drop-shadow(0 0 16px #ff3a24);
+  stroke-dasharray:none;animation:chess-red-laser .62s ease-out forwards;
+}
+.chess-laser-overlay line+line{stroke:#ffb0a5;stroke-width:1.8;filter:drop-shadow(0 0 5px #ff2020) drop-shadow(0 0 13px #ff0909)}
+@keyframes chess-red-laser{0%{opacity:0;stroke-dasharray:0 1200}14%{opacity:1;stroke-dasharray:1200 0}72%{opacity:1}100%{opacity:0}}
+@media(max-width:760px){
+  .chess-wrap{padding:10px 9px 20px;gap:10px}
+  .chess-head{grid-template-columns:54px minmax(0,1fr);padding:9px 11px;gap:10px;min-height:74px}
+  .chess-head .moises-avatar.small{width:54px!important;height:54px!important;border-radius:11px}
+  .chess-head .moises-name{font-size:25px!important}
+  .chess-elo{grid-column:2;justify-self:start;padding:4px 7px;font-size:9px}
+  .chess-board{width:min(100%,min(68vw,calc(100dvh - 245px)))!important;min-width:0;border-width:3px;margin:2px auto}
+  .chess-clock{gap:6px;padding:6px 8px}
+  .chess-clock>span{font-size:10px;gap:4px}
+  .chess-clock b{min-width:52px;padding:4px}
+  .chess-controls{gap:6px;padding:9px}
+  .chess-controls .btn{flex:1 1 auto;min-height:40px}
+  .chess-admin-panel{width:100%!important;padding:10px}
+  .chess-admin-panel p{max-width:none}
+  .chess-setup{margin:0 auto}
+}
+@media(max-width:420px){
+  .chess-board{width:min(100%,calc(100vw - 24px))!important}
+  .chess-clock{display:grid;grid-template-columns:1fr 1fr}
+  .chess-clock>span{justify-content:space-between}
+  .chess-head .chess-moises-message{font-size:11px}
+}
