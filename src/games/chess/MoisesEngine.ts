@@ -3,7 +3,6 @@ export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = {
   resolve: (bestMove: string) => void
   reject: (error: Error) => void
-  timer: ReturnType<typeof setTimeout>
 }
 
 type WorkerFactory = (url: string) => Worker
@@ -95,7 +94,6 @@ export class MoisesEngine {
             const pending = this.pending
             if (!pending) return
             this.pending = null
-            clearTimeout(pending.timer)
             const bestMove = line.split(/\s+/)[1] ?? '(none)'
             this.state = 'ready'
             if (bestMove !== '(none)' && bestMove !== '0000' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestMove)) {
@@ -127,30 +125,21 @@ export class MoisesEngine {
     return this.startup
   }
 
-  async search(fen: string, milliseconds = 8500): Promise<string> {
+  async search(fen: string): Promise<string> {
     await this.start()
     if (!this.worker || this.state !== 'ready') throw new Error('engine-not-ready')
     if (this.pending) throw new Error('engine-search-already-running')
 
-    const budget = Math.max(1000, Math.min(9000, Math.floor(milliseconds)))
     this.state = 'searching'
 
     return new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending = null
-        this.state = 'failed'
-        this.worker?.terminate()
-        this.worker = null
-        this.startup = null
-        reject(new Error('stockfish-search-timeout'))
-      }, budget + 6000)
-
-      this.pending = { resolve, reject, timer }
+      // No movetime or wall-clock deadline: keep iterative deepening until
+      // Stockfish completes the requested search depth.
+      this.pending = { resolve, reject }
       try {
         this.worker!.postMessage('position fen ' + fen)
-        this.worker!.postMessage('go movetime ' + budget)
+        this.worker!.postMessage('go depth 99')
       } catch (error) {
-        clearTimeout(timer)
         this.pending = null
         this.state = 'failed'
         this.startup = null
@@ -170,7 +159,6 @@ export class MoisesEngine {
     this.startupReject = null
     this.startup = null
     if (this.pending) {
-      clearTimeout(this.pending.timer)
       this.pending.reject(new Error('engine-destroyed'))
       this.pending = null
     }
@@ -183,7 +171,6 @@ export class MoisesEngine {
     if (!this.pending) return
     const pending = this.pending
     this.pending = null
-    clearTimeout(pending.timer)
     this.state = 'failed'
     this.worker?.terminate()
     this.worker = null
