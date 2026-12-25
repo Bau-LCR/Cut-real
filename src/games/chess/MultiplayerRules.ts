@@ -282,33 +282,3 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
   }
   return best
 }
-
-export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
-  const legal=getLegalMoves(state,seat)
-  if(!legal.length)return null
-  let best=legal[0],bestScore=-Infinity
-  for(const move of legal){
-    const target=state.pieces.find(p=>same(p,move.to))
-    const moving=state.pieces.find(p=>same(p,move.from))!
-    const captured=state.pieces.find(p=>same(p,move.to))
-    const eliminated=captured?.kind==='king'?[...state.eliminated,captured.seat]:state.eliminated
-    const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)&&!eliminated.includes(p.seat)).concat({...moving,...move.to})
-    const next={...state,pieces:nextPieces,eliminated}
-    let score=(target?VALUE[target.kind]+(target.kind==='king'?20000:0):0)-VALUE[moving.kind]*.035
-    let exposure=0
-    const ownPieces=nextPieces.filter(p=>p.seat===seat)
-    for(const rival of state.seats){
-      if(rival===seat||state.eliminated.includes(rival))continue
-      const rivals=nextPieces.filter(p=>p.seat===rival)
-      for(const rivalPiece of rivals){
-        const targets=pseudoMoves(next,rivalPiece)
-        for(const own of ownPieces)if(targets.some(square=>same(square,own)))exposure=Math.max(exposure,VALUE[own.kind]*.72)
-      }
-    }
-    score-=exposure
-    score+=(state.size/2-Math.hypot(move.to.x-(state.size-1)/2,move.to.y-(state.size-1)/2))*1.5
-    score+=((move.from.x*17+move.from.y*31+move.to.x*13+move.to.y*7+state.ply)%19)/100
-    if(score>bestScore){bestScore=score;best=move}
-  }
-  return best
-}
