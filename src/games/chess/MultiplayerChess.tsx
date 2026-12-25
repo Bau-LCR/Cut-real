@@ -35,9 +35,9 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const peerRef=useRef<Map<string,RTCPeerConnection>>(new Map())
   const dataRef=useRef<Map<string,RTCDataChannel>>(new Map())
   const stateRef=useRef<MultiState|null>(null)
-  const profile=useMemo(()=>{try{return JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}')}catch{return {}}},[user.userId])
-  const myName=String(profile.nickname||user.display_name||'Jugador').trim().slice(0,20)||'Jugador'
-  const myAvatar=(profile.avatarUrl||user.avatar_url||null) as string|null
+  const storedProfile=useMemo(()=>{try{return JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}')}catch{return {}}},[user.userId])
+  const myName=String(profile.nickname||storedProfile.nickname||user.display_name||'Jugador').trim().slice(0,20)||'Jugador'
+  const myAvatar=(profile.avatarUrl||storedProfile.avatarUrl||user.avatar_url||null) as string|null
   const moisesSeat=room?.includeMoises?((room.capacity-1) as Seat):null
 
   useEffect(()=>{roomRef.current=room},[room])\n  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url').eq('user_id',user.userId).maybeSingle().then(({data})=>{if(!active||!data)return;const next={nickname:data.display_name??storedProfile.nickname,avatarUrl:data.avatar_url??storedProfile.avatarUrl};setProfile(next);try{localStorage.setItem(profileKey(user.userId),JSON.stringify(next))}catch{}});return()=>{active=false}},[user.userId])
