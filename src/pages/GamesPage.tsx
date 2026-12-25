@@ -21,6 +21,6 @@ export function GamesPage() {
       <button className="games-page-card" onClick={() => setSelected('chess')}><span className="games-page-art chess-art">♟</span><span><b>Ajedrez</b><small>Jugá contra Moisés, elegí dificultad y recuperá tus partidas.</small></span><i>→</i></button>
       <button className="games-page-card" onClick={() => setSelected('minesweeper')}><span className="games-page-art mines-art">▦</span><span><b>Buscaminas</b><small>Competí por victorias y por el mejor tiempo.</small></span><i>→</i></button>
       <button className="games-page-card" onClick={() => setSelected('lastzone')}><span className="games-page-art lastzone-art">◈</span><span><b>Última Zona</b><small>Supervivencia 3D contra bots.</small></span><i>→</i></button>
-    </section> : selected === 'chess' ? <ChessGame key={instance} conversationId="" onExit={back} onNewGame={newChess}/> : selected === 'minesweeper' ? <MinesweeperGame onExit={back}/> : <LastZoneGame onExit={back}/>}
+    </section> : selected === 'chess' ? <ChessGame key={instance} conversationId="" onExit={back} onNewGame={newChess} onBackToChats={() => navigate('/')}/> : selected === 'minesweeper' ? <MinesweeperGame onExit={back}/> : <LastZoneGame onExit={back}/>}
   </main>
 }
