@@ -2696,3 +2696,44 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-laser-overlay line{stroke:#ff1717!important;stroke-width:4.2!important;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff2525) drop-shadow(0 0 8px #ff1010) drop-shadow(0 0 17px #e00000)!important}
 .chess-laser-overlay line+line{stroke:#ff7777!important;stroke-width:2.5!important;filter:drop-shadow(0 0 4px #ff2222) drop-shadow(0 0 12px #ff0909)!important}
 @media(max-width:700px){.chess-saved-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}.chess-delete-game{font-size:11px;padding:7px}}
+
+/* Chess: keep the complete game inside one frame and make the owner assistant controllable. */
+.chess-wrap{
+  width:min(100%,1240px);max-width:1240px;margin:12px auto 28px;
+  padding:clamp(12px,2vw,24px);border:1px solid #365b43;border-radius:20px;
+  background:linear-gradient(145deg,rgba(18,37,26,.52),rgba(12,15,13,.92));
+  box-shadow:0 18px 54px #0005;overflow-x:clip;min-width:0;
+}
+.chess-head{min-width:0;max-width:100%;grid-template-columns:minmax(54px,96px) minmax(0,1fr) auto;align-items:center}
+.chess-head .moises-avatar.small{width:88px!important;height:94px!important;max-width:100%;overflow:hidden}
+.chess-head .moises-avatar.small img{width:100%;height:100%;object-fit:contain;transform:none}
+.chess-board{width:min(100%,min(58vh,620px))!important;max-width:620px!important;margin:14px auto!important}
+.chess-admin-panel{
+  position:fixed;z-index:8000;right:18px;top:96px;bottom:auto;
+  width:min(360px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+  min-width:250px;min-height:150px;max-height:min(78dvh,680px);
+  resize:both;overflow:auto;overscroll-behavior:contain;
+  padding:13px;border:1px solid #71927a;border-radius:15px;
+  background:linear-gradient(145deg,#18251e,#101712);color:#eaf2eb;
+  box-shadow:0 20px 60px #0009;display:grid;gap:9px;
+}
+.chess-admin-panel.is-minimized{width:270px!important;min-height:0;height:auto;resize:none;overflow:visible}
+.chess-admin-drag{display:flex;align-items:center;gap:7px;cursor:grab;touch-action:none;user-select:none}
+.chess-admin-drag:active{cursor:grabbing}
+.chess-admin-drag b{min-width:0;flex:1}
+.chess-admin-drag small{margin:0 3px;color:#a8c1ae;font-size:10px}
+.chess-admin-drag .btn{flex:none;min-width:28px;padding:2px 7px}
+.chess-admin-panel p{margin:0;line-height:1.45}
+.chess-admin-reopen{position:fixed;z-index:8000;right:16px;top:96px;padding:10px 14px;border:1px solid #71927a;border-radius:12px;background:#17271d;color:#eaf2eb;box-shadow:0 12px 35px #0008;font-weight:650}
+.chess-piece-travel{animation:chess-piece-glide .30s cubic-bezier(.22,.78,.2,1) forwards;will-change:left,top}
+@keyframes chess-piece-glide{0%{filter:drop-shadow(0 2px 2px #0008);transform:scale(1.06)}65%{filter:drop-shadow(0 7px 5px #0008);transform:scale(1.12)}100%{left:var(--to-left);top:var(--to-top);filter:drop-shadow(0 2px 2px #0005);transform:scale(1)}}
+@media(max-width:760px){
+ .chess-wrap{width:100%;margin:4px auto 18px;padding:9px 8px 18px;border-radius:14px}
+ .chess-head{grid-template-columns:52px minmax(0,1fr);gap:8px;padding:9px}
+ .chess-head .moises-avatar.small{width:52px!important;height:58px!important}
+ .chess-board{width:min(100%,calc(100vw - 36px))!important;margin:9px auto!important}
+ .chess-admin-panel{right:10px;left:auto;top:auto;bottom:12px;width:min(390px,calc(100vw - 20px));max-height:58dvh;resize:both}
+ .chess-admin-panel.is-minimized{width:min(270px,calc(100vw - 20px))!important}
+ .chess-admin-reopen{right:10px;top:auto;bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){.chess-piece-travel{animation-duration:.01ms!important}}
