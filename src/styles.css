@@ -2799,3 +2799,32 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-wrap:not(.chess-setup-screen)>.chess-note{order:5}
 }
 @media(prefers-reduced-motion:reduce){.chess-piece-travel{animation:none!important}.chess-laser-overlay line{animation:none!important;opacity:.75}}
+
+
+/* Ajedrez móvil: tablero táctil, sin desbordes y con controles cómodos. */
+@media(max-width:700px){
+ .chess-wrap:not(.chess-setup-screen){box-sizing:border-box;min-height:100dvh;overflow-x:hidden;padding:8px 8px max(20px,env(safe-area-inset-bottom));gap:9px}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head{display:grid;grid-template-columns:58px minmax(0,1fr)!important;align-items:center;gap:9px!important;padding:10px;width:100%;box-sizing:border-box}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head .moises-avatar.small{width:56px!important;height:64px!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head .chess-elo{grid-column:2;justify-self:start;max-width:100%;font-size:11px}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{width:min(calc(100vw - 20px),calc(100dvh - 250px))!important;max-width:620px!important;min-width:0;aspect-ratio:1/1;flex:none;touch-action:manipulation}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board .chess-square{aspect-ratio:1;min-width:0;min-height:0;padding:0}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board .chess-square .white-piece,
+ .chess-wrap:not(.chess-setup-screen)>.chess-board .chess-square .black-piece{font-size:clamp(23px,8.4vw,46px)!important;line-height:1}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:8px;width:100%;box-sizing:border-box}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls .btn{min-height:42px;padding:9px 12px}
+ .chess-wrap:not(.chess-setup-screen)>.chess-history{width:100%;box-sizing:border-box;max-height:28dvh;overflow:auto;overscroll-behavior:contain}
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen{width:100%;box-sizing:border-box}
+ .chess-wrap:not(.chess-setup-screen)>.chess-result,
+ .chess-wrap:not(.chess-setup-screen)>.chess-note{width:100%;box-sizing:border-box}
+ .chess-piece-travel{font-size:clamp(23px,8.4vw,46px);will-change:transform,left,top}
+}
+@media(max-width:380px){
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{width:min(calc(100vw - 14px),calc(100dvh - 235px))!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head{grid-template-columns:48px minmax(0,1fr)!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head .moises-avatar.small{width:46px!important;height:54px!important}
+}
+.chess-elo{border:1px solid #d6b85a66!important;background:linear-gradient(135deg,#493a16,#1d2a20)!important;color:#ffe49a!important;box-shadow:0 0 18px #e3b94b20}
+.chess-elo b{font:800 18px var(--mono);letter-spacing:.02em;color:#ffe49a}
+.chess-elo small{font-size:9px;letter-spacing:.08em;color:#d8c78e}
