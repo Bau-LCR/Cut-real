@@ -200,6 +200,7 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
       }
     }
     score-=exposure
+    score+=(state.size/2-Math.hypot(move.to.x-(state.size-1)/2,move.to.y-(state.size-1)/2))*1.5
     score+=((move.from.x*17+move.from.y*31+move.to.x*13+move.to.y*7+state.ply)%19)/100
     if(score>bestScore){bestScore=score;best=move}
   }
