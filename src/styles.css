@@ -2437,3 +2437,44 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-rank{grid-row:span 2;color:var(--blue-bright);font:700 13px var(--mono);text-align:center}
 .chess-castle{border-color:#547c5b;color:#b8e5c0}
 @media(max-width:700px){.chess-controls{flex-wrap:wrap}.chess-leaderboard-row small{font-size:9px}}
+
+/* Ajedrez: interfaz compacta, animaciones ligeras y controles adaptables. */
+.chess-wrap{position:relative;isolation:isolate;min-width:0;max-width:100%;overflow-x:clip;padding:clamp(8px,2vw,22px);box-sizing:border-box}
+.chess-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(135deg,var(--graphite),var(--carbon))}
+.chess-head>div:nth-child(2){min-width:0}
+.chess-head small,.chess-moises-message{display:block;max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+.chess-moises-message{margin-top:5px;padding:8px 10px;border-left:3px solid #e9a34d;border-radius:0 8px 8px 0;background:rgba(233,163,77,.09);color:var(--text);font-size:12px;font-weight:650}
+.chess-cat-stats,.chess-player-stats{overflow-wrap:anywhere;line-height:1.5}
+.chess-leaderboard-trigger{margin-top:8px;min-height:36px}
+.chess-modal-backdrop{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
+.chess-modal{width:min(560px,100%);max-height:min(78dvh,680px);overflow:auto;box-shadow:0 20px 80px rgba(0,0,0,.55)}
+.chess-modal>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 12px;background:var(--graphite);z-index:1}
+.chess-setup{width:min(560px,100%);margin:14px auto;padding:clamp(14px,3vw,24px);box-sizing:border-box}
+.chess-check{display:flex;align-items:center;gap:9px;flex-wrap:wrap;overflow-wrap:anywhere}
+.chess-check small{flex-basis:100%;padding-left:27px;color:var(--muted);font-size:11px}
+.chess-board{position:relative;isolation:isolate;width:min(100%,min(68vh,620px));aspect-ratio:1;margin:14px auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden;border:3px solid #2b303a;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.3);touch-action:manipulation}
+.chess-square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;overflow:hidden;cursor:pointer}
+.chess-square>span{position:relative;z-index:1;font-size:clamp(20px,4.2vw,42px);line-height:1;transition:filter .16s ease,transform .16s ease;user-select:none}
+.chess-square:active>span{transform:scale(.94)}
+.chess-square i{position:absolute;left:3px;bottom:2px;font-size:clamp(7px,1vw,10px);opacity:.55;pointer-events:none}
+.chess-square.selected{outline:3px solid #f5c45c;outline-offset:-3px;z-index:2}
+.chess-square.target:after{content:"";position:absolute;width:23%;aspect-ratio:1;border-radius:50%;background:rgba(31,40,48,.32)}
+.chess-square.target:has(.white-piece):after,.chess-square.target:has(.black-piece):after{width:88%;height:88%;background:transparent;border:4px solid rgba(196,66,66,.8)}
+.chess-piece-travel{position:absolute;z-index:12;display:grid;place-items:center;width:12.5%;height:12.5%;left:var(--from-left);top:var(--from-top);font-size:clamp(20px,4.2vw,42px);line-height:1;pointer-events:none;animation:chess-piece-glide .34s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes chess-piece-glide{to{left:var(--to-left);top:var(--to-top)}}
+.chess-laser-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:30;overflow:visible;pointer-events:none}
+.chess-laser-overlay line{stroke:#72eaff;stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 4px #24cfff) drop-shadow(0 0 10px #00aaff);stroke-dasharray:1000;animation:chess-laser-fire .48s ease-out forwards}
+.chess-laser-overlay line+line{stroke:#c9faff;stroke-width:2}
+@keyframes chess-laser-fire{0%{opacity:0;stroke-dashoffset:1000}18%{opacity:1;stroke-dashoffset:0}72%{opacity:1}100%{opacity:0}}
+.chess-promotion{position:absolute;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,380px);padding:16px;border:1px solid var(--line-strong);border-radius:14px;background:var(--graphite);box-shadow:0 18px 60px rgba(0,0,0,.65);text-align:center}
+.chess-promotion>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.chess-promotion-piece{display:grid;place-items:center;gap:4px;min-width:0;padding:10px 4px;border:1px solid var(--line);border-radius:9px;background:var(--carbon);color:var(--text);font-size:clamp(27px,6vw,38px)}
+.chess-promotion-piece small{font-size:10px}
+.chess-chaos-badge{padding:6px 9px;border:1px solid #b15cde;border-radius:999px;color:#e5b9ff;font-size:10px;font-weight:800;letter-spacing:.06em}
+.chess-clock,.chess-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.chess-controls>span{min-width:0;overflow-wrap:anywhere}
+.chess-history p,.chess-note{max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.55}
+.chess-admin-panel{max-width:min(100%,420px);box-sizing:border-box;overflow-wrap:anywhere}
+@media(max-width:760px){.chess-wrap{padding:8px}.chess-head{grid-template-columns:auto minmax(0,1fr);gap:9px;padding:10px}.chess-head>.chess-elo{grid-column:1/-1;justify-self:start}.chess-board{width:min(100%,min(64vh,560px));border-width:2px;margin:10px auto}.chess-square>span{font-size:clamp(20px,7vw,34px)}.chess-piece-travel{font-size:clamp(20px,7vw,34px)}.chess-clock{font-size:11px;gap:6px}.chess-controls .btn{min-height:38px}.chess-setup{margin:8px auto}}
+@media(max-width:390px){.chess-head{grid-template-columns:42px minmax(0,1fr);padding:8px}.chess-head .moises-avatar.small{width:40px;height:40px}.chess-square>span{font-size:clamp(18px,7vw,27px)}.chess-controls{justify-content:stretch}.chess-controls .btn{flex:1 1 42%}.chess-promotion{padding:11px}}
+@media(prefers-reduced-motion:reduce){.chess-piece-travel,.chess-laser-overlay line{animation-duration:.01ms!important;animation-iteration-count:1}.chess-square>span{transition:none}}
