@@ -167,7 +167,7 @@ function attacked(state:MultiState,target:Cell,bySeat:Seat):boolean {
     if(p.seat!==bySeat)return false
     if(p.kind==='pawn'){
       if(state.variant===3){
-        const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,1],[0,-1]]:[[0,1],[1,-1]]
+        const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,0],[0,1]]:[[0,1],[1,-1]]
         return attacks.some(([dx,dy])=>same({x:p.x+dx,y:p.y+dy},target))
       }
       const f=forwardFor(state.variant,p.seat,state.size),side={x:-f.y,y:f.x}
