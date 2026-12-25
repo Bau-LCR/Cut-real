@@ -11,7 +11,7 @@ class FakeWorker {
     this.commands.push(command)
     if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
     if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
-    if (command.startsWith('go movetime')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+    if (command === 'go depth 99') setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
   }
   terminate() { this.terminated = true }
 }
@@ -28,10 +28,10 @@ describe('MoisesEngine', () => {
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
     expect(worker.commands).toContain('isready')
 
-    const move = await engine.search('startpos', 8500)
+    const move = await engine.search('startpos')
     expect(move).toBe('e2e4')
     expect(worker.commands).toContain('position fen startpos')
-    expect(worker.commands).toContain('go movetime 8500')
+    expect(worker.commands).toContain('go depth 99')
     expect(engine.isReady).toBe(true)
     engine.destroy()
     expect(worker.terminated).toBe(true)
@@ -40,15 +40,16 @@ describe('MoisesEngine', () => {
   it('reports no legal move explicitly instead of inventing one', async () => {
     const worker = new FakeWorker('bestmove (none)')
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
-    await expect(engine.search('8/8/8/8/8/8/8/8 w - - 0 1', 1200)).resolves.toBe('(none)')
+    await expect(engine.search('8/8/8/8/8/8/8/8 w - - 0 1')).resolves.toBe('(none)')
     engine.destroy()
   })
 
-  it('caps each search at nine seconds', async () => {
+  it('searches without a movetime or depth timeout', async () => {
     const worker = new FakeWorker()
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
-    await engine.search('startpos', 30000)
-    expect(worker.commands).toContain('go movetime 9000')
+    await engine.search('startpos')
+    expect(worker.commands).toContain('go depth 99')
+    expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
     engine.destroy()
   })
 })
