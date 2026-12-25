@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../store/auth'
 
 const SIZE=25
 const MINES=145
@@ -29,12 +30,13 @@ function reveal(board:Cell[][],r:number,c:number):Cell[][]{
  return next
 }
 export function MinesweeperGame({onExit}:{onExit:()=>void}){
+ const user=useAuth(s=>s.me)!
  const [ranking,setRanking]=useState<Array<{player_name:string;avatar_url:string|null;wins:number;best_seconds:number|null}>>([])
  const [board,setBoard]=useState<Cell[][]>(()=>buildBoard(-1))
  const [started,setStarted]=useState(false),[result,setResult]=useState<'win'|'loss'|null>(null),[seconds,setSeconds]=useState(0),[flags,setFlags]=useState(0),[first,setFirst]=useState(true)
  const remaining=MINES-flags
  useEffect(()=>{let active=true;void supabase.from('cr_minesweeper_leaderboard').select('player_name,avatar_url,wins,best_seconds').order('wins',{ascending:false}).order('best_seconds',{ascending:true,nullsFirst:false}).limit(20).then(({data})=>{if(active&&data)setRanking(data as typeof ranking)});return()=>{active=false}},[])
- async function recordWin(){const {error}=await supabase.rpc('cr_record_minesweeper_win',{p_seconds:Math.max(1,seconds)});if(error)return;const {data}=await supabase.from('cr_minesweeper_leaderboard').select('player_name,avatar_url,wins,best_seconds').order('wins',{ascending:false}).order('best_seconds',{ascending:true,nullsFirst:false}).limit(20);if(data)setRanking(data as typeof ranking)}
+ async function recordWin(){const {error}=await supabase.rpc('cr_record_minesweeper_win',{p_seconds:Math.max(1,seconds),p_avatar_url:user.avatar_url??null,p_display_name:user.display_name??null});if(error)return;const {data}=await supabase.from('cr_minesweeper_leaderboard').select('player_name,avatar_url,wins,best_seconds').order('wins',{ascending:false}).order('best_seconds',{ascending:true,nullsFirst:false}).limit(20);if(data)setRanking(data as typeof ranking)}
  useEffect(()=>{if(!started||result)return;const t=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(t)},[started,result])
  const finish=(next:Cell[][])=>{const lost=next.flat().some(cell=>cell.mine&&cell.open);if(lost){setBoard(next.map(row=>row.map(cell=>cell.mine?{...cell,open:true,exploded:cell.open}:cell)));setResult('loss');return}setBoard(next);if(next.flat().every(cell=>cell.mine||cell.open)){setResult('win');void recordWin()}}
  const openCell=(r:number,c:number)=>{if(result||board[r][c].open||board[r][c].flag)return;let current=board
