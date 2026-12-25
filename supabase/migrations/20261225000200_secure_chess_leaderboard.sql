@@ -19,7 +19,7 @@ grant select (display_name, games, wins, losses, draws)
 create or replace view public.cr_chess_leaderboard
 with (security_invoker = true)
 as
-select display_name as player_name, wins, losses, draws, games
+select display_name as player_name, games, wins, losses, draws
 from public.cr_chess_player_stats;
 revoke all on public.cr_chess_leaderboard from public, anon;
 grant select on public.cr_chess_leaderboard to authenticated;
