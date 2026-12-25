@@ -166,6 +166,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame}:{co
    setFace('calm');
    if(c.isGameOver())await finish(c.isDraw()?'draw':'black',c.isDraw()?'Tablas.':'¡Jaque mate! Moisés ganó esta partida.',all);
   }catch(error){
+   engine.current?.onInfo(undefined);
    console.error('[Moisés] Falló el cálculo:',error);
    setStatus('Moisés no pudo completar el cálculo. La partida sigue disponible para reintentar.');
    toast('error','El motor de Moisés no respondió. Reintentá la jugada.');
