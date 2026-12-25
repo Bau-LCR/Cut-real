@@ -3,7 +3,7 @@ export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = {
   resolve: (bestMove: string) => void
   reject: (error: Error) => void
-  timer: number
+  timer: ReturnType<typeof setTimeout>
 }
 
 type WorkerFactory = (url: string) => Worker
@@ -106,7 +106,13 @@ export class MoisesEngine {
         worker.onerror = () => {
           const error = new Error('stockfish-worker-error')
           if (this.state === 'starting') finish(error)
-          this.failSearch(error)
+          if (this.pending) this.failSearch(error)
+          else {
+            this.state = 'failed'
+            worker.terminate()
+            this.worker = null
+            this.startup = null
+          }
         }
         this.startupTimer = setTimeout(() => finish(new Error('stockfish-start-timeout')), 30000)
         // The official browser build is itself a Worker. Do not importScripts it
@@ -133,6 +139,7 @@ export class MoisesEngine {
         this.state = 'failed'
         this.worker?.terminate()
         this.worker = null
+        this.startup = null
         reject(new Error('stockfish-search-timeout'))
       }, budget + 6000)
 
@@ -144,6 +151,7 @@ export class MoisesEngine {
         clearTimeout(timer)
         this.pending = null
         this.state = 'failed'
+        this.startup = null
         reject(error instanceof Error ? error : new Error(String(error)))
       }
     })
@@ -160,7 +168,7 @@ export class MoisesEngine {
     this.startupReject = null
     this.startup = null
     if (this.pending) {
-      window.clearTimeout(this.pending.timer)
+      clearTimeout(this.pending.timer)
       this.pending.reject(new Error('engine-destroyed'))
       this.pending = null
     }
@@ -173,7 +181,7 @@ export class MoisesEngine {
     if (!this.pending) return
     const pending = this.pending
     this.pending = null
-    window.clearTimeout(pending.timer)
+    clearTimeout(pending.timer)
     this.state = 'failed'
     this.worker?.terminate()
     this.worker = null
