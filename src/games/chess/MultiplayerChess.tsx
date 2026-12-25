@@ -146,7 +146,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     })().catch(error=>console.warn('[Chess multiplayer] Señal WebRTC:',error))
   }
   const attachChannel=(codeValue:string,host:boolean)=>{
-    const channel=supabase.channel(roomTopic(codeValue),{config:{private:false,presence:{key:user.userId},broadcast:{ack:true}}})
+    const channel=supabase.channel(roomTopic(codeValue),{config:{private:true,presence:{key:user.userId},broadcast:{ack:true}}})
     channelRef.current=channel
     channel.on('broadcast',{event:'chess-room'},({payload}:any)=>{
       const packet=payload as EventPayload
