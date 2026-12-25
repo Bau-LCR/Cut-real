@@ -20,7 +20,8 @@ export class MoisesEngine {
   private state: 'idle' | 'starting' | 'ready' | 'searching' | 'failed' | 'destroyed' = 'idle'
   private readonly workerUrl: string
   private readonly createWorker: WorkerFactory
-  private startupTimer: number | null = null
+  private startupTimer: ReturnType<typeof setTimeout> | null = null
+  private startupReject: ((error: Error) => void) | null = null
   private infoListener?: (info: EngineInfo) => void
 
   constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
@@ -43,18 +44,21 @@ export class MoisesEngine {
       const finish = (error?: Error) => {
         if (settled) return
         settled = true
-        if (this.startupTimer !== null) window.clearTimeout(this.startupTimer)
+        if (this.startupTimer !== null) clearTimeout(this.startupTimer)
         this.startupTimer = null
         if (error) {
           this.state = 'failed'
           this.startup = null
+          this.startupReject = null
           reject(error)
         } else {
+          this.startupReject = null
           this.state = 'ready'
           resolve()
         }
       }
 
+      this.startupReject = reject
       try {
         const worker = this.createWorker(this.workerUrl)
         this.worker = worker
@@ -89,7 +93,7 @@ export class MoisesEngine {
             const pending = this.pending
             if (!pending) return
             this.pending = null
-            window.clearTimeout(pending.timer)
+            clearTimeout(pending.timer)
             const bestMove = line.split(/\s+/)[1] ?? '(none)'
             this.state = 'ready'
             if (bestMove !== '(none)' && bestMove !== '0000' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestMove)) {
@@ -104,7 +108,7 @@ export class MoisesEngine {
           if (this.state === 'starting') finish(error)
           this.failSearch(error)
         }
-        this.startupTimer = window.setTimeout(() => finish(new Error('stockfish-start-timeout')), 30000)
+        this.startupTimer = setTimeout(() => finish(new Error('stockfish-start-timeout')), 30000)
         // The official browser build is itself a Worker. Do not importScripts it
         // from a wrapper: that changes its WASM base URL and message lifecycle.
         worker.postMessage('uci')
@@ -124,7 +128,7 @@ export class MoisesEngine {
     this.state = 'searching'
 
     return new Promise<string>((resolve, reject) => {
-      const timer = window.setTimeout(() => {
+      const timer = setTimeout(() => {
         this.pending = null
         this.state = 'failed'
         this.worker?.terminate()
@@ -137,7 +141,7 @@ export class MoisesEngine {
         this.worker!.postMessage('position fen ' + fen)
         this.worker!.postMessage('go movetime ' + budget)
       } catch (error) {
-        window.clearTimeout(timer)
+        clearTimeout(timer)
         this.pending = null
         this.state = 'failed'
         reject(error instanceof Error ? error : new Error(String(error)))
@@ -150,8 +154,11 @@ export class MoisesEngine {
   }
 
   destroy() {
-    if (this.startupTimer !== null) window.clearTimeout(this.startupTimer)
+    if (this.startupTimer !== null) clearTimeout(this.startupTimer)
     this.startupTimer = null
+    this.startupReject?.(new Error('engine-destroyed'))
+    this.startupReject = null
+    this.startup = null
     if (this.pending) {
       window.clearTimeout(this.pending.timer)
       this.pending.reject(new Error('engine-destroyed'))
@@ -168,6 +175,9 @@ export class MoisesEngine {
     this.pending = null
     window.clearTimeout(pending.timer)
     this.state = 'failed'
+    this.worker?.terminate()
+    this.worker = null
+    this.startup = null
     pending.reject(error)
   }
 }
