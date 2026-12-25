@@ -4,7 +4,7 @@ import { useAuth } from '../../store/auth'
 import { useUi } from '../../store/ui'
 import { applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves, type MultiState, type Seat, type VariantPlayers } from './MultiplayerRules'
 
-type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean }
+type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean; bot?:boolean }
 type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null; matchId?:string }
 type EventPayload = { kind:string; from:string; to?:string; player?:Omit<Player,'online'>; room?:RoomMeta; state?:MultiState; move?:{from:{x:number;y:number};to:{x:number;y:number}} }
 const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -21,6 +21,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const [roomName,setRoomName]=useState('Sala de ajedrez')
   const [capacity,setCapacity]=useState<VariantPlayers>(4)
   const [includeMoises,setIncludeMoises]=useState(false)
+  const [botCount,setBotCount]=useState(0)
   const [configSaved,setConfigSaved]=useState(false)
   const [joinCode,setJoinCode]=useState('')
   const [room,setRoom]=useState<RoomMeta|null>(null)
@@ -42,6 +43,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const stateRef=useRef<MultiState|null>(null)
   const mySeatRef=useRef<Seat|null>(null)
   const recordedMatchRef=useRef<string|null>(null)
+  const previousTurnRef=useRef<number|null>(null)
   const storedProfile=useMemo(()=>{try{return JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}')}catch{return {}}},[user.userId])
   const myName=String(profile.nickname||storedProfile.nickname||user.display_name||'Jugador').trim().slice(0,20)||'Jugador'
   const myAvatar=(profile.avatarUrl||storedProfile.avatarUrl||user.avatar_url||null) as string|null
@@ -85,6 +87,15 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   }
   useEffect(()=>{const sync=()=>{try{const next=JSON.parse(localStorage.getItem(profileKey(user.userId))||'{}');if(next.nickname){setProfile(next);setProfileNameDraft(next.nickname);setProfileReady(true)}}catch{}};window.addEventListener('cutreal:chess-profile-updated',sync);return()=>window.removeEventListener('cutreal:chess-profile-updated',sync)},[user.userId])
   useEffect(()=>{stateRef.current=state},[state])
+  useEffect(()=>{
+    if(screen!=='game'||!state||mySeat===null)return
+    const previous=previousTurnRef.current
+    previousTurnRef.current=state.turn
+    if(previous===null||previous===state.turn||state.winner!==null)return
+    if(state.turn===mySeat){
+      try{if(typeof navigator!=='undefined'&&'vibrate' in navigator)navigator.vibrate?.([120,60,120])}catch{}
+    }
+  },[screen,state?.turn,state?.winner,mySeat])
   useEffect(()=>()=>{void leaveRoom(false)},[])
 
   const maybeRecordResult=(next:MultiState)=>{
@@ -129,7 +140,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         if(!current||!game||!player||game.turn!==player.seat)return
         const next=applyMultiMove(game,player.seat,packet.move)
         void broadcastState(next)
-        if(next.winner===null&&current.includeMoises&&next.turn===current.capacity-1)window.setTimeout(()=>playMoises(next,current),100)
+        if(next.winner===null&&(current.players.some(p=>p.bot&&p.seat===next.turn)||(current.includeMoises&&next.turn===current.capacity-1)))window.setTimeout(()=>playAutomatedTurn(current),100)
       }
     }catch(error){console.warn('[Chess multiplayer] Paquete P2P inválido:',error)}
   }
@@ -181,7 +192,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         const current=roomRef.current,game=stateRef.current
         const player=current?.players.find(p=>p.userId===packet.from)
         if(!current||!game||!player||game.turn!==player.seat)return
-        try{const next=applyMultiMove(game,player.seat,packet.move);void broadcastState(next);if(next.winner===null&&current.includeMoises&&next.turn===current.capacity-1)window.setTimeout(()=>playMoises(next,current),80)}catch(error){console.warn('[Chess multiplayer] Movimiento rechazado:',error)}
+        try{const next=applyMultiMove(game,player.seat,packet.move);void broadcastState(next);if(next.winner===null&&(current.players.some(p=>p.bot&&p.seat===next.turn)||(current.includeMoises&&next.turn===current.capacity-1)))window.setTimeout(()=>playAutomatedTurn(current),100)}catch(error){console.warn('[Chess multiplayer] Movimiento rechazado:',error)}
       }
       if(packet.kind==='game-state'&&packet.state&&!host){if(packet.from!==roomRef.current?.hostId)return;setState(packet.state);stateRef.current=packet.state;maybeRecordResult(packet.state);if(packet.state.winner!==null)setScreen('game')}
       if(packet.kind==='host-left'&&!host&&packet.from===roomRef.current?.hostId){toast('error','El anfitrión abandonó la sala. La partida terminó.');void leaveRoom(false)}
@@ -191,7 +202,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
       const onlineIds=new Set(Object.values(presence).flat().map(x=>String(x.userId||'')))
       const current=roomRef.current
       if(current){
-        const nextPlayers=current.players.map(p=>({...p,online:onlineIds.has(p.userId)}))
+        const nextPlayers=current.players.map(p=>({...p,online:p.bot?true:onlineIds.has(p.userId)}))
         setPlayers(nextPlayers);const nextRoom={...current,players:nextPlayers};setRoom(nextRoom);roomRef.current=nextRoom
       }else setPlayers(old=>old.map(p=>({...p,online:onlineIds.has(p.userId)})))
       // Realtime can emit an initial empty presence sync before this client has
@@ -216,16 +227,29 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     })
     return channel
   }
-  const playMoises=(current:MultiState,currentRoom:RoomMeta)=>{
-    if(!hostRef.current||!currentRoom.includeMoises||current.turn!==currentRoom.capacity-1)return
-    const move=chooseMoisesMove(current,current.turn)
+  const playAutomatedTurn=(currentRoom:RoomMeta)=>{
+    const current=stateRef.current
+    if(!hostRef.current||!current||currentRoom.started===false||current.winner!==null)return
+    const seat=current.turn
+    const bot=currentRoom.players.find(p=>p.seat===seat&&p.bot)
+    const moises=currentRoom.includeMoises&&seat===currentRoom.capacity-1
+    if(!bot&&!moises)return
+    const move=chooseMoisesMove(current,seat)
     if(!move)return
-    try{const next=applyMultiMove(current,current.turn,move);void broadcastState(next)}catch(error){console.warn('[Moisés Multiplayer] Movimiento rechazado:',error)}
+    try{
+      const next=applyMultiMove(current,seat,move)
+      void broadcastState(next)
+      if(next.winner===null)window.setTimeout(()=>playAutomatedTurn(currentRoom),180)
+    }catch(error){console.warn('[Moisés Multiplayer] Movimiento automático rechazado:',error)}
+  }
+  const playMoises=(current:MultiState,currentRoom:RoomMeta)=>{
+    if(stateRef.current!==current)stateRef.current=current
+    playAutomatedTurn(currentRoom)
   }
   const saveRoomConfig=()=>{
     const clean=roomName.trim().replace(/\s+/g,' ').slice(0,36)
     if(!clean){toast('error','Escribí un nombre para la sala.');return}
-    const saved={roomName:clean,capacity,includeMoises}
+    const saved={roomName:clean,capacity,includeMoises,botCount}
     try{localStorage.setItem('cutreal.chess.room-config.'+user.userId,JSON.stringify(saved))}catch{}
     setRoomName(clean);setConfigSaved(true);toast('info','Configuración de sala guardada.')
   }
@@ -234,7 +258,8 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     if(!clean){toast('error','Escribí un nombre para la sala.');return}
     if(!configSaved){toast('error','Primero guardá la configuración de la sala.');return}
     const roomCode=code(),human:Player={userId:user.userId,name:myName,avatarUrl:myAvatar,seat:0,host:true,online:true}
-    const meta:RoomMeta={code:roomCode,name:clean,capacity,includeMoises,hostId:user.userId,players:[human],started:false,state:null}
+    const botPlayers=Array.from({length:Math.max(0,Math.min(botCount,capacity-1-(includeMoises?1:0)))},(_,index):Player=>({userId:'bot:'+roomCode+':'+index,name:['Bot Alfa','Bot Beta','Bot Gamma','Bot Delta','Bot Épsilon'][index]||'Bot '+(index+1),avatarUrl:null,seat:(index+1) as Seat,host:false,online:true,bot:true}))
+    const meta:RoomMeta={code:roomCode,name:clean,capacity,includeMoises,hostId:user.userId,players:[human,...botPlayers],started:false,state:null}
     hostRef.current=true;setRoom(meta);roomRef.current=meta;setPlayers(meta.players);setMySeat(0);mySeatRef.current=0;recordedMatchRef.current=null;attachChannel(roomCode,true);setScreen('waiting')
   }
   const joinRoom=()=>{
@@ -258,14 +283,14 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     const nextRoom={...current,started:true,state:initial,matchId:current.code+'-'+crypto.randomUUID()}
     setRoom(nextRoom);roomRef.current=nextRoom;setState(initial);stateRef.current=initial;setScreen('game')
     void send({kind:'start',from:user.userId,room:nextRoom})
-    if(current.includeMoises&&initial.turn===current.capacity-1)window.setTimeout(()=>playMoises(initial,nextRoom),100)
+    if(current.players.some(p=>p.bot&&p.seat===initial.turn)||(current.includeMoises&&initial.turn===current.capacity-1))window.setTimeout(()=>playAutomatedTurn(nextRoom),100)
   }
   const requestMove=(to:{x:number;y:number})=>{
     if(!state||!selected||mySeat===null)return
     const move={from:selected,to}
     if(hostRef.current){
       if(state.turn!==mySeat)return
-      try{const next=applyMultiMove(state,mySeat,move);setSelected(null);setLegal([]);void broadcastState(next);if(next.winner===null&&room?.includeMoises&&next.turn===room.capacity-1)window.setTimeout(()=>playMoises(next,room),120)}catch(e){toast('error',(e as Error).message)}
+      try{const next=applyMultiMove(state,mySeat,move);setSelected(null);setLegal([]);void broadcastState(next);if(next.winner===null&&room&&(room.players.some(p=>p.bot&&p.seat===next.turn)||(room.includeMoises&&next.turn===room.capacity-1)))window.setTimeout(()=>playAutomatedTurn(room),120)}catch(e){toast('error',(e as Error).message)}
     }else {const packet={kind:'move-request',from:user.userId,move};const direct=room?.hostId?dataRef.current.get(room.hostId):null;if(direct?.readyState==='open')direct.send(JSON.stringify(packet));else void send(packet)}
   }
   const selectCell=(cell:{x:number;y:number})=>{
@@ -295,9 +320,9 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     <div className="row" style={{alignItems:'center',gap:10,marginBottom:16}}><button className="btn sm" onClick={()=>screen==='home'?onExit():void leaveRoom()}>← Volver</button><span className="chess-kicker">AJEDREZ · MULTIPLAYER</span></div>
     {!profileReady&&<div className="panel"><h2>Tu perfil de ajedrez</h2><p className="hint">Completá tu apodo y elegí una fotografía antes de entrar a las salas.</p><div className="row" style={{alignItems:'center',gap:12}}>{profile.avatarUrl?<img src={profile.avatarUrl} alt="Tu fotografía" style={{width:58,height:58,borderRadius:'50%',objectFit:'cover'}}/>:<span className="games-page-art chess-art">♟</span>}<label className="btn sm" style={{cursor:'pointer'}}>{profilePhotoSaving?'Subiendo…':'Elegir fotografía'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={profilePhotoSaving} style={{display:'none'}} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadProfilePhoto(file);e.currentTarget.value=''}}/></label></div><label className="lbl">Apodo</label><input className="field" value={profileNameDraft} maxLength={20} onChange={e=>setProfileNameDraft(e.target.value)} placeholder="Tu apodo de ajedrez"/><p className="hint">Partidas: {profileStats.games} · Victorias: {profileStats.wins} · Derrotas: {profileStats.losses} · Victorias contra Moisés: {profileStats.moisesWins}</p><button className="btn primary" disabled={profileNameDraft.trim().length<2||profileNameDraft.trim().length>20} onClick={()=>void saveChessProfile()}>Guardar perfil y continuar</button></div>}
     {profileReady&&screen==='home'&&<div className="panel"><h2>Multiplayer</h2><p className="hint">Creá una sala privada con código o uníte a una partida existente. El anfitrión mantiene la autoridad del tablero.</p><div className="row" style={{gap:10,flexWrap:'wrap'}}><button className="btn primary" onClick={()=>setScreen('create')}>Crear sala</button><button className="btn" onClick={()=>setScreen('join')}>Unirse a una sala</button></div></div>}
-    {profileReady&&screen==='create'&&<div className="panel"><h2>Crear sala</h2><label className="lbl">Nombre de la sala</label><input className="field" value={roomName} maxLength={36} onChange={e=>{setRoomName(e.target.value);setConfigSaved(false)}}/><label className="lbl">Cantidad de jugadores</label><select className="field" value={capacity} onChange={e=>{setCapacity(Number(e.target.value) as VariantPlayers);setConfigSaved(false)}}>{[3,4,5,6].map(n=><option key={n} value={n}>{n} jugadores</option>)}</select><label className="switch"><span>Incluir a Moisés<br/><small className="hint">Moisés ocupa un lugar de la sala.</small></span><input type="checkbox" checked={includeMoises} onChange={e=>{setIncludeMoises(e.target.checked);setConfigSaved(false)}}/></label><div className="row" style={{gap:8,flexWrap:'wrap'}}><button className="btn" onClick={saveRoomConfig}>Guardar configuración</button><button className="btn primary" disabled={!configSaved} onClick={createRoom}>Crear sala</button></div></div>}
+    {profileReady&&screen==='create'&&<div className="panel"><h2>Crear sala</h2><label className="lbl">Nombre de la sala</label><input className="field" value={roomName} maxLength={36} onChange={e=>{setRoomName(e.target.value);setConfigSaved(false)}}/><label className="lbl">Cantidad de jugadores</label><select className="field" value={capacity} onChange={e=>{setCapacity(Number(e.target.value) as VariantPlayers);setConfigSaved(false)}}>{[3,4,5,6].map(n=><option key={n} value={n}>{n} jugadores</option>)}</select><label className="switch"><span>Incluir a Moisés<br/><small className="hint">Moisés ocupa un lugar de la sala.</small></span><input type="checkbox" checked={includeMoises} onChange={e=>{setIncludeMoises(e.target.checked);setConfigSaved(false)}}/></label><label className="lbl">Jugadores bot de relleno</label><select className="field" value={botCount} onChange={e=>{setBotCount(Number(e.target.value));setConfigSaved(false)}}>{Array.from({length:capacity-(includeMoises?1:0)},(_,i)=><option key={i} value={i}>{i===0?'Sin bots':i+' bot'+(i===1?'':'s')}</option>)}</select><p className="hint">Los bots ocupan lugares de la sala y juegan automáticamente. Cuantos más agregues, menos espacios quedan para personas.</p><div className="row" style={{gap:8,flexWrap:'wrap'}}><button className="btn" onClick={saveRoomConfig}>Guardar configuración</button><button className="btn primary" disabled={!configSaved} onClick={createRoom}>Crear sala</button></div></div>}
     {profileReady&&screen==='join'&&<div className="panel"><h2>Unirse a una sala</h2><label className="lbl">Código de seis letras</label><input className="field" autoCapitalize="characters" maxLength={6} value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g,''))} placeholder="ABCDEF"/><button className="btn primary" onClick={joinRoom}>Buscar sala</button></div>}
-    {profileReady&&screen==='waiting'&&room&&<div className="panel"><h2>{room.name}</h2><p className="hint">Código de sala</p><div className="row" style={{alignItems:'center',gap:10}}><strong style={{fontSize:26,letterSpacing:5}}>{room.code}</strong><button className="btn sm" onClick={()=>{void navigator.clipboard.writeText(room.code);toast('info','Código copiado.')}}>Copiar código</button></div><p className="hint">{room.players.length+(room.includeMoises?1:0)} / {room.capacity} lugares ocupados</p><div className="grid2">{room.players.map(p=><div className="panel" key={p.userId}><div className="row" style={{alignItems:'center',gap:9}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:40,height:40,borderRadius:'50%',objectFit:'cover'}}/>:<span className="games-page-art">♟</span>}<div><b>{p.name}</b><small className="hint" style={{display:'block'}}>{p.host?'Anfitrión':seatNames[p.seat]||'Jugador'} · {p.online?'Conectado':'Desconectado'}</small></div>{room.hostId===user.userId&&!p.online&&!p.host&&<button className="btn sm" onClick={()=>removeOfflinePlayer(p.userId)}>Quitar</button>}</div></div>)}{room.includeMoises&&<div className="panel"><div className="row" style={{alignItems:'center',gap:9}}><img src={import.meta.env.BASE_URL+'brand/moises.svg'} alt="" style={{width:40,height:40}}/><b>Moisés</b></div></div>}{Array.from({length:Math.max(0,room.capacity-room.players.length-(room.includeMoises?1:0))},(_,i)=><div className="panel hint" key={'empty'+i}>Espacio disponible</div>)}</div>{room.hostId===user.userId?<button className="btn primary" disabled={!canStart} onClick={startGame}>Iniciar juego</button>:<p className="hint">Esperando a que el anfitrión inicie la partida…</p>}</div>}
-    {profileReady&&screen==='game'&&state&&room&&<div className="panel"><div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div><h2>{room.name}</h2><p className="hint">Turno: {state.turn===moisesSeat?'Moisés':players.find(p=>p.seat===state.turn)?.name||'Jugador'} · {state.winner===null?'Partida en curso':'Ganador: '+(players.find(p=>p.seat===state.winner)?.name||'Moisés')}</p></div><button className="btn sm" onClick={()=>void leaveRoom()}>Salir</button></div><div className="row" style={{gap:8,flexWrap:'wrap'}}>{players.map(p=><div className="row" key={p.userId} style={{alignItems:'center',gap:5,border:'1px solid var(--border)',borderRadius:12,padding:6}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:26,height:26,borderRadius:'50%'}}/>:null}<small>{p.name}{state.turn===p.seat?' · turno':''}</small></div>)}{room.includeMoises&&<div className="row" style={{alignItems:'center',gap:5,border:'1px solid var(--border)',borderRadius:12,padding:6}}><img src={import.meta.env.BASE_URL+'brand/moises.svg'} alt="" style={{width:26,height:26}}/><small>Moisés{state.turn===moisesSeat?' · turno':''}</small></div>}</div><div style={{overflowX:'auto',marginTop:14}}><div className={room.capacity===3?'multi-hex-board':'multi-square-board'} style={room.capacity===3?{display:'flex',flexDirection:'column',alignItems:'center',minWidth:0,width:'100%',padding:'12px 0',overflow:'visible'}:{display:'grid',gridTemplateColumns:'repeat('+state.size+',minmax(0,1fr))',minWidth:state.size>17?620:420,gap:1,background:'var(--border)',padding:2,borderRadius:10}}>{state.pieces.slice(0,0).map(()=>null)}{room.capacity===3?boardRows.map((row,y)=><div className="hex-board-row" key={'hex-row-'+y}>{row.map(cell=>{const p=state.pieces.find(q=>q.x===cell.x&&q.y===cell.y);const active=!!selected&&selected.x===cell.x&&selected.y===cell.y;const target=legal.some(q=>q.x===cell.x&&q.y===cell.y);const shade=(cell.x+cell.y)%2===0;return <button key={cell.x+','+cell.y} className="hex-board-cell" aria-label={p?glyph[p.kind]+' '+seatNames[p.seat]:cell.x+','+cell.y} onClick={()=>selectCell(cell)} style={{background:active?'#e8bd55':target?'#76b88a':([['#f0d4d1','#c67b78'],['#dce8d4','#819c76'],['#d8e3f3','#829bc2']][boardSector(cell.x,cell.y)][shade?0:1]),color:p?['#8f2634','#285a38','#254f91'][p.seat]:'#263442'}}>{p?glyph[p.kind]:''}</button>})}</div>):boardRows.flatMap((row,y)=>Array.from({length:state.size},(_,x)=>{const c={x,y},valid=cellSet.has(x+','+y),p=state.pieces.find(q=>q.x===x&&q.y===y);return valid?<button key={x+','+y} aria-label={p?glyph[p.kind]+' '+seatNames[p.seat]:x+','+y} onClick={()=>selectCell(c)} style={{aspectRatio:'1',minWidth:0,padding:0,border:0,background:selected&&selected.x===x&&selected.y===y?'#e8bd55':legal.some(q=>q.x===x&&q.y===y)?'#76b88a':(x+y)%2?'#9aa9b8':'#e2e7ec',color:p?['#1d2935','#193b69','#65401b','#4d286d','#1b5946','#713c38'][p.seat]:'#263442',fontSize:'clamp(10px,2.2vw,22px)',fontWeight:800,cursor:'pointer'}}>{p?glyph[p.kind]:''}</button>:<span key={x+','+y} style={{aspectRatio:'1'}}/>}))}</div></div><p className="hint">Tablero de {room.capacity} jugadores · coordenadas geométricas {state.size}×{state.size}. Seleccioná una pieza y luego su destino. {state.winner!==null?'Partida finalizada.':''}</p></div>}
+    {profileReady&&screen==='waiting'&&room&&<div className="panel"><h2>{room.name}</h2><p className="hint">Código de sala</p><div className="row" style={{alignItems:'center',gap:10}}><strong style={{fontSize:26,letterSpacing:5}}>{room.code}</strong><button className="btn sm" onClick={()=>{void navigator.clipboard.writeText(room.code);toast('info','Código copiado.')}}>Copiar código</button></div><p className="hint">{room.players.length+(room.includeMoises?1:0)} / {room.capacity} lugares ocupados</p><div className="grid2">{room.players.map(p=><div className="panel" key={p.userId}><div className="row" style={{alignItems:'center',gap:9}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:40,height:40,borderRadius:'50%',objectFit:'cover'}}/>:<span className="games-page-art">{p.bot?'🤖':'♟'}</span>}<div><b>{p.name}</b><small className="hint" style={{display:'block'}}>{p.bot?'Bot automático':p.host?'Anfitrión':seatNames[p.seat]||'Jugador'} · {p.bot?'Listo':p.online?'Conectado':'Desconectado'}</small></div>{room.hostId===user.userId&&!p.online&&!p.host&&!p.bot&&<button className="btn sm" onClick={()=>removeOfflinePlayer(p.userId)}>Quitar</button>}</div></div>)}{room.includeMoises&&<div className="panel"><div className="row" style={{alignItems:'center',gap:9}}><img src={import.meta.env.BASE_URL+'brand/moises.svg'} alt="" style={{width:40,height:40}}/><b>Moisés</b></div></div>}{Array.from({length:Math.max(0,room.capacity-room.players.length-(room.includeMoises?1:0))},(_,i)=><div className="panel hint" key={'empty'+i}>Espacio disponible</div>)}</div>{room.hostId===user.userId?<button className="btn primary" disabled={!canStart} onClick={startGame}>Iniciar juego</button>:<p className="hint">Esperando a que el anfitrión inicie la partida…</p>}</div>}
+    {profileReady&&screen==='game'&&state&&room&&<div className="panel"><div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div><h2>{room.name}</h2><p className="hint">{state.winner===null?'Partida en curso':'Ganador: '+(players.find(p=>p.seat===state.winner)?.name||'Moisés')}</p></div><button className="btn sm" onClick={()=>void leaveRoom()}>Salir</button></div><div className={'multi-turn-banner '+(state.winner===null&&state.turn===mySeat?'is-your-turn':'')} role="status" aria-live="polite"><span className="multi-turn-pulse"/><div><small>{state.winner!==null?'PARTIDA FINALIZADA':state.turn===mySeat?'¡ES TU TURNO!':'TURNO ACTUAL'}</small><strong>{state.winner!==null?'Ganador: '+(players.find(p=>p.seat===state.winner)?.name||'Moisés'):state.turn===moisesSeat?'Moisés':players.find(p=>p.seat===state.turn)?.name||'Jugador'}</strong><span>{state.winner!==null?'La partida terminó.':state.turn===mySeat?'Mové una de tus piezas para continuar.':players.find(p=>p.seat===state.turn)?.bot?'El bot está pensando su movimiento…':state.turn===moisesSeat?'Moisés está calculando…':'Esperando el movimiento del jugador.'}</span></div></div><div className="row" style={{gap:8,flexWrap:'wrap'}}>{players.map(p=><div className={'row multi-player-chip '+(state.turn===p.seat?'is-active':'')} key={p.userId} style={{alignItems:'center',gap:5,borderRadius:12,padding:6}}>{p.avatarUrl?<img src={p.avatarUrl} alt="" style={{width:26,height:26,borderRadius:'50%'}}/>:<span>{p.bot?'🤖':'♟'}</span>}<small>{p.name}{state.turn===p.seat?' · TURNO':''}</small></div>)}{room.includeMoises&&<div className={'row multi-player-chip '+(state.turn===moisesSeat?'is-active':'')} style={{alignItems:'center',gap:5,borderRadius:12,padding:6}}><img src={import.meta.env.BASE_URL+'brand/moises.svg'} alt="" style={{width:26,height:26}}/><small>Moisés{state.turn===moisesSeat?' · TURNO':''}</small></div>}</div><div style={{overflowX:'auto',marginTop:14}}><div className={room.capacity===3?'multi-hex-board':'multi-square-board'} style={room.capacity===3?{display:'flex',flexDirection:'column',alignItems:'center',minWidth:0,width:'100%',padding:'12px 0',overflow:'visible'}:{display:'grid',gridTemplateColumns:'repeat('+state.size+',minmax(0,1fr))',minWidth:state.size>17?620:420,gap:1,background:'var(--border)',padding:2,borderRadius:10}}>{state.pieces.slice(0,0).map(()=>null)}{room.capacity===3?boardRows.map((row,y)=><div className="hex-board-row" key={'hex-row-'+y}>{row.map(cell=>{const p=state.pieces.find(q=>q.x===cell.x&&q.y===cell.y);const active=!!selected&&selected.x===cell.x&&selected.y===cell.y;const target=legal.some(q=>q.x===cell.x&&q.y===cell.y);const shade=(cell.x+cell.y)%2===0;return <button key={cell.x+','+cell.y} className="hex-board-cell" aria-label={p?glyph[p.kind]+' '+seatNames[p.seat]:cell.x+','+cell.y} onClick={()=>selectCell(cell)} style={{background:active?'#e8bd55':target?'#76b88a':([['#f0d4d1','#c67b78'],['#dce8d4','#819c76'],['#d8e3f3','#829bc2']][boardSector(cell.x,cell.y)][shade?0:1]),color:p?['#8f2634','#285a38','#254f91'][p.seat]:'#263442'}}>{p?glyph[p.kind]:''}</button>})}</div>):boardRows.flatMap((row,y)=>Array.from({length:state.size},(_,x)=>{const c={x,y},valid=cellSet.has(x+','+y),p=state.pieces.find(q=>q.x===x&&q.y===y);return valid?<button key={x+','+y} aria-label={p?glyph[p.kind]+' '+seatNames[p.seat]:x+','+y} onClick={()=>selectCell(c)} style={{aspectRatio:'1',minWidth:0,padding:0,border:0,background:selected&&selected.x===x&&selected.y===y?'#e8bd55':legal.some(q=>q.x===x&&q.y===y)?'#76b88a':(x+y)%2?'#9aa9b8':'#e2e7ec',color:p?['#1d2935','#193b69','#65401b','#4d286d','#1b5946','#713c38'][p.seat]:'#263442',fontSize:'clamp(10px,2.2vw,22px)',fontWeight:800,cursor:'pointer'}}>{p?glyph[p.kind]:''}</button>:<span key={x+','+y} style={{aspectRatio:'1'}}/>}))}</div></div><p className="hint">Tablero de {room.capacity} jugadores · coordenadas geométricas {state.size}×{state.size}. Seleccioná una pieza y luego su destino. {state.winner!==null?'Partida finalizada.':''}</p></div>}
   </section>
 }
