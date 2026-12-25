@@ -276,9 +276,8 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   const castleDx=move.to.x-move.from.x,castleDy=move.to.y-move.from.y
   if(moving.kind==='king'&&Math.max(Math.abs(castleDx),Math.abs(castleDy))===2){
     const dx=Math.sign(castleDx),dy=Math.sign(castleDy)
-    const rookFrom={x:move.to.x+dx,y:move.to.y+dy},rookTo={x:move.from.x+dx,y:move.from.y+dy}
-    const rook=state.pieces.find(p=>p.seat===seat&&p.kind==='rook'&&same(p,rookFrom))
-    if(rook)pieces=[...pieces.filter(p=>!same(p,rookFrom)),{...rook,...rookTo,hasMoved:true}]
+    const rook=state.pieces.filter(p=>p.seat===seat&&p.kind==='rook').map(p=>({piece:p,distance:(p.x-move.from.x)*dx+(p.y-move.from.y)*dy,cross:(p.x-move.from.x)*dy-(p.y-move.from.y)*dx})).filter(item=>item.distance>2&&item.cross===0).sort((a,b)=>a.distance-b.distance)[0]?.piece
+    if(rook){const rookTo={x:move.from.x+dx,y:move.from.y+dy};pieces=[...pieces.filter(p=>!same(p,rook)),{...rook,...rookTo,hasMoved:true}]}
   }
   let promoted:PieceKind=moving.kind
   if(moving.kind==='pawn'&&isPromotionMove(state,seat,move.from,move.to)){
