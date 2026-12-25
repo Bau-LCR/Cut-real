@@ -9,7 +9,7 @@ export type Seat = 0 | 1 | 2 | 3 | 4 | 5
 export type VariantPlayers = 3 | 4 | 5 | 6
 export type PieceKind = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn'
 export interface Cell { x: number; y: number }
-export interface MultiPiece extends Cell { seat: Seat; kind: PieceKind }
+export interface MultiPiece extends Cell { seat: Seat; kind: PieceKind; hasMoved?: boolean }
 export interface MultiMove { from: Cell; to: Cell; promotion?: 'queen' | 'rook' | 'bishop' | 'knight' }
 export interface MultiState {
   variant: VariantPlayers
@@ -51,7 +51,7 @@ function boardCells(players:VariantPlayers,size:number):string[] {
   for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(pointInPolygon(x,y,poly))out.push(key({x,y}))
   return out
 }
-function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<string>) {
+function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<string>,occupied:Set<string>) {
   if(players===4){
     if(seat===0)return {major:Array.from({length:8},(_,i)=>({x:i+3,y:0})),pawns:Array.from({length:8},(_,i)=>({x:i+3,y:1}))}
     if(seat===1)return {major:Array.from({length:8},(_,i)=>({x:size-1,y:i+3})),pawns:Array.from({length:8},(_,i)=>({x:size-2,y:i+3}))}
@@ -63,18 +63,17 @@ function edgeRanks(players:VariantPlayers,size:number,seat:number,cells:Set<stri
   const p1={x:center+Math.cos(a1)*radius,y:center+Math.sin(a1)*radius}
   const p2={x:center+Math.cos(a2)*radius,y:center+Math.sin(a2)*radius}
   const dx=p2.x-p1.x,dy=p2.y-p1.y,len2=dx*dx+dy*dy
-  const edge=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=Math.max(0,Math.min(1,((x-p1.x)*dx+(y-p1.y)*dy)/len2));const ex=p1.x+t*dx,ey=p1.y+t*dy;return {x,y,d:Math.hypot(x-ex,y-ey),t}}).filter(p=>p.d<1.15).sort((a,b)=>a.t-b.t)
-  const chosen=edge.length>=8?Array.from({length:8},(_,i)=>edge[Math.round(i*(edge.length-1)/7)]):edge
+  const edge=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=Math.max(0,Math.min(1,((x-p1.x)*dx+(y-p1.y)*dy)/len2));const ex=p1.x+t*dx,ey=p1.y+t*dy;return {x,y,d:Math.hypot(x-ex,y-ey),t}}).filter(p=>p.d<1.15&&p.t>0.08&&p.t<0.92&&!occupied.has(key(p))).sort((a,b)=>a.t-b.t)
+  const chosen=Array.from({length:8},(_,i)=>edge[Math.round(i*(edge.length-1)/7)]).filter(Boolean)
   const ux=center-(p1.x+p2.x)/2,uy=center-(p1.y+p2.y)/2,ul=Math.hypot(ux,uy)||1
   const inward={x:ux/ul,y:uy/ul}
   const major=chosen.map(p=>({x:p.x,y:p.y}))
-  const pawns=major.map(p=>{
-    let best:Cell|null=null,dist=Infinity
-    for(let step=1;step<=3&&!best;step++){
-      const q={x:Math.round(p.x+inward.x*step),y:Math.round(p.y+inward.y*step)}
-      if(cells.has(key(q))){best=q;dist=step}
-    }
-    return best??p
+  major.forEach(p=>occupied.add(key(p)))
+  const pawns=chosen.map(p=>{
+    const candidates=[...cells].map(s=>{const [x,y]=s.split(',').map(Number);const t=Math.max(0,Math.min(1,((x-p1.x)*dx+(y-p1.y)*dy)/len2));const ex=p1.x+t*dx,ey=p1.y+t*dy;const d=Math.hypot(x-ex,y-ey);const ideal={x:p.x+inward.x*1.6,y:p.y+inward.y*1.6};return {x,y,t,d,score:Math.hypot(x-ideal.x,y-ideal.y)+Math.abs(t-p.t)*3+Math.abs(d-1.6)*0.4}}).filter(q=>!occupied.has(key(q))&&q.d>0.65&&q.d<2.8&&Math.abs(q.t-p.t)<0.14).sort((a,b)=>a.score-b.score)
+    const best=candidates[0]
+    if(!best)return p
+    const pawn={x:best.x,y:best.y};occupied.add(key(pawn));return pawn
   })
   return {major,pawns}
 }
@@ -87,7 +86,7 @@ function forwardFor(players:VariantPlayers,seat:number,size:number):Cell {
   return {x:0,y:Math.sign(dy)}
 }
 export function createMultiGame(players:VariantPlayers):MultiState {
-  const size=players===4?14:15,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[]
+  const size=players===4?14:25,cells=boardCells(players,size),cellSet=new Set(cells),pieces:MultiPiece[]=[],occupied=new Set<string>()
   const order:PieceKind[]=['rook','knight','bishop','queen','king','bishop','knight','rook']
   for(let seat=0;seat<players;seat++){
     const ranks=edgeRanks(players,size,seat,cellSet)
@@ -117,12 +116,19 @@ function pseudoMoves(state:MultiState,p:MultiPiece):Cell[] {
   const f=forwardFor(state.variant,p.seat,state.size),side={x:-f.y,y:f.x}
   const one={x:p.x+f.x,y:p.y+f.y},two={x:p.x+f.x*2,y:p.y+f.y*2}
   const moves:Cell[]=[]
-  if(state.cells.includes(key(one))&&!state.pieces.some(q=>same(q,one))){moves.push(one);if((p.seat===state.turn)&&state.ply<state.variant*16&&state.cells.includes(key(two))&&!state.pieces.some(q=>same(q,two)))moves.push(two)}
+  if(state.cells.includes(key(one))&&!state.pieces.some(q=>same(q,one))){moves.push(one);if(!p.hasMoved&&state.cells.includes(key(two))&&!state.pieces.some(q=>same(q,two)))moves.push(two)}
   for(const sign of [-1,1]){const c={x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
   return moves
 }
 function attacked(state:MultiState,target:Cell,bySeat:Seat):boolean {
-  return state.pieces.some(p=>p.seat===bySeat&&pseudoMoves(state,p).some(c=>same(c,target)))
+  return state.pieces.some(p=>{
+    if(p.seat!==bySeat)return false
+    if(p.kind==='pawn'){
+      const f=forwardFor(state.variant,p.seat,state.size),side={x:-f.y,y:f.x}
+      return [-1,1].some(sign=>same({x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign},target))
+    }
+    return pseudoMoves(state,p).some(c=>same(c,target))
+  })
 }
 export function isKingInCheck(state:MultiState,seat:Seat):boolean {
   const king=state.pieces.find(p=>p.seat===seat&&p.kind==='king')
@@ -149,8 +155,10 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   if(!moving)throw new Error('No existe esa pieza.')
   const captured=state.pieces.find(p=>same(p,move.to))
   let pieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to))
-  const promoted=moving.kind==='pawn'&&move.promotion?move.promotion:moving.kind
-  pieces=[...pieces,{...move.to,seat,kind:promoted}]
+  const center=(state.size-1)/2,forward=forwardFor(state.variant,seat,state.size)
+  const progress=(move.to.x-center)*forward.x+(move.to.y-center)*forward.y
+  const promoted=moving.kind==='pawn'?(move.promotion??(progress>center-1?'queen':undefined)??'pawn'):moving.kind
+  pieces=[...pieces,{...move.to,seat,kind:promoted,hasMoved:true}]
   const eliminated=[...state.eliminated]
   if(captured?.kind==='king'&&!eliminated.includes(captured.seat))eliminated.push(captured.seat)
   const active=state.seats.filter(s=>!eliminated.includes(s))
@@ -158,7 +166,7 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   let turn=seat
   if(!winner){const start=state.seats.indexOf(seat);for(let i=1;i<=state.seats.length;i++){const candidate=state.seats[(start+i)%state.seats.length];if(!eliminated.includes(candidate)){turn=candidate;break}}}
   const next:MultiState={...state,pieces,seats:state.seats,turn,eliminated,ply:state.ply+1,lastMove:move,winner}
-  if(!winner&&isKingInCheck(next,turn)&&getLegalMoves(next,turn).length===0){
+  if(!winner&&getLegalMoves(next,turn).length===0){
     const mateEliminated=[...next.eliminated,turn]
     const remaining=next.seats.filter(s=>!mateEliminated.includes(s))
     return {...next,eliminated:mateEliminated,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?remaining[0]:turn}
