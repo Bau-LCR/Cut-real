@@ -22,10 +22,18 @@ export class MoisesEngine {
   private startupTimer: ReturnType<typeof setTimeout> | null = null
   private startupReject: ((error: Error) => void) | null = null
   private infoListener?: (info: EngineInfo) => void
+  private readonly lowMemoryDevice: boolean
+  private readonly hashSizeMb: number
+  private readonly searchDepth: number
 
   constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
+    const memory = Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0)
+    const cores = Number(navigator.hardwareConcurrency || 0)
+    this.lowMemoryDevice = memory > 0 ? memory <= 4 : cores > 0 && cores <= 4
+    this.hashSizeMb = this.lowMemoryDevice ? 32 : 128
+    this.searchDepth = this.lowMemoryDevice ? 17 : 99
   }
 
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
@@ -70,7 +78,7 @@ export class MoisesEngine {
             // not configured: this binary does not support shared-memory threads.
             worker.postMessage('setoption name Skill Level value 20')
             worker.postMessage('setoption name UCI_LimitStrength value false')
-            worker.postMessage('setoption name Hash value 256')
+            worker.postMessage('setoption name Hash value ' + this.hashSizeMb)
             worker.postMessage('setoption name MultiPV value 1')
             worker.postMessage('isready')
             return
@@ -138,7 +146,7 @@ export class MoisesEngine {
       this.pending = { resolve, reject }
       try {
         this.worker!.postMessage('position fen ' + fen)
-        this.worker!.postMessage('go depth 99')
+        this.worker!.postMessage('go depth ' + this.searchDepth)
       } catch (error) {
         this.pending = null
         this.state = 'failed'
