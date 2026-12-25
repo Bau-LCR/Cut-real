@@ -1,2 +1,0 @@
-grant select (multiplayer_games,multiplayer_wins,multiplayer_losses,multiplayer_draws,multiplayer_moises_wins)
-on public.cr_chess_player_stats to authenticated;
