@@ -9,7 +9,7 @@ export function LegalPage() {
     <article className="legal-content">
       <span className="section-eyebrow">INFORMACIÓN DEL SERVICIO</span>
       <h1>Términos de uso y política de privacidad</h1>
-      <p className="legal-updated">Última actualización: 24 de noviembre de 2026</p>
+      <p className="legal-updated">Última actualización: 25 de diciembre de 2026 · Versión 2026-12-25</p>
       <div className="notice"><b>Importante:</b> Cut-real 2 es actualmente un servicio privado de acceso restringido. Este documento explica las condiciones previstas de uso y privacidad; no constituye asesoramiento jurídico. El responsable del proyecto debe revisar estas condiciones y completarlas si cambian las funciones, los proveedores o la normativa aplicable.</div>
 
       <h2>Parte I · Términos de uso</h2>
@@ -44,7 +44,7 @@ export function LegalPage() {
       <p>El usuario puede solicitar información, corrección o eliminación de datos cuando corresponda, contactando al propietario o responsable de Cut-real 2 por el canal que este haya facilitado. No se publica aquí una dirección de correo de contacto porque el proyecto todavía no ha definido un canal público específico.</p>
       <h3>12. Menores y requisitos de los proveedores</h3>
       <p>El acceso y el uso deben respetar los requisitos de edad, consentimiento y autorización aplicables, así como las condiciones de cada proveedor externo. El responsable debe verificar esos requisitos antes de habilitar cuentas o funciones nuevas.</p>
-      <h3>13. Cambios de este documento</h3>
+      <h3>13. Juegos, partidas y clasificaciones</h3><p>Las partidas de ajedrez y los resultados de Buscaminas se almacenan en una biblioteca de juegos independiente del historial de conversaciones. Cada usuario autenticado puede consultar sus propias partidas guardadas; las clasificaciones muestran únicamente el apodo elegido y los datos de rendimiento que correspondan. Los rankings pueden incluir la imagen de perfil pública proporcionada por el proveedor de inicio de sesión. No se muestra la dirección de correo electrónico en las clasificaciones. Las estadísticas pueden actualizarse al finalizar una partida y pueden existir demoras breves de sincronización.</p>\n      <h3>14. Cambios de este documento</h3>
       <p>Estos términos pueden actualizarse cuando cambien las funciones, los proveedores, las prácticas de tratamiento de datos o las reglas aplicables. La fecha indicada al comienzo identifica la última revisión publicada.</p>
 
       <footer className="legal-footer"><Link to="/">Inicio de Cut-real</Link><span>Cut-real 2 · Servicio privado de acceso restringido</span></footer>
