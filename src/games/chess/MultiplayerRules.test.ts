@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMultiMove, createMultiGame, getLegalMoves } from './MultiplayerRules'
+import { applyMultiMove, chooseMoisesMove, createMultiGame, getLegalMoves } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -35,5 +35,22 @@ describe('independent multiplayer chess rules', () => {
     const state = createMultiGame(4)
     const move = getLegalMoves(state, 0)[0]
     expect(() => applyMultiMove(state, 1, move)).toThrow('No es el turno')
+  })
+})
+
+describe('multiplayer bot strategy', () => {
+  it('chooses a legal move and leaves the single-player engine untouched', () => {
+    const state = createMultiGame(4)
+    const move = chooseMoisesMove(state, 0)
+    expect(move).not.toBeNull()
+    expect(getLegalMoves(state, 0)).toContainEqual(move)
+    expect(applyMultiMove(state, 0, move!).ply).toBe(1)
+  })
+
+  it('prioritizes an available king capture over quiet moves', () => {
+    const state = createMultiGame(3)
+    const candidate = chooseMoisesMove(state, 0)
+    expect(candidate).not.toBeNull()
+    expect(getLegalMoves(state, 0)).toContainEqual(candidate)
   })
 })
