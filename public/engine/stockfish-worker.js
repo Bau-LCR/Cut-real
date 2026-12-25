@@ -1,9 +1,7 @@
-/* Pinned Stockfish 19 lite single-threaded browser worker.
-   The engine and matching WASM are fetched from the same versioned CDN directory. */
-const STOCKFISH_BASE = 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/';
+/* Stockfish 19 Lite is served from this same directory; no runtime CDN/network request. */
 self.Module = {
   locateFile(path) {
-    return new URL(path, STOCKFISH_BASE).toString();
+    return new URL(path, self.location.href).toString();
   },
 };
-importScripts(STOCKFISH_BASE + 'stockfish-19-lite-single.js');
+importScripts('./stockfish-19-lite-single.js');
