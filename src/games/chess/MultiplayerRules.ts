@@ -140,10 +140,11 @@ export function getLegalMoves(state:MultiState,seat:Seat):MultiMove[] {
   for(const p of state.pieces.filter(q=>q.seat===seat)){
     for(const to of pseudoMoves(state,p)){
       const captured=state.pieces.find(q=>same(q,to))
-      if(captured?.kind==='king') { result.push({from:{x:p.x,y:p.y},to}); continue }
-      const next:MultiState={...state,pieces:state.pieces.filter(q=>!same(q,p)&&!same(q,to)).concat({...p,...to})}
+      const eliminated=captured?.kind==='king'?[...state.eliminated,captured.seat]:state.eliminated
+      const nextPieces=state.pieces.filter(q=>!same(q,p)&&!same(q,to)&&!eliminated.includes(q.seat)).concat({...p,...to})
+      const next:MultiState={...state,pieces:nextPieces,eliminated}
       const king=next.pieces.find(q=>q.seat===seat&&q.kind==='king')
-      if(!king||!state.pieces.some(q=>q.seat!==seat&&!state.eliminated.includes(q.seat)&&attacked(next,king,q.seat)))result.push({from:{x:p.x,y:p.y},to})
+      if(king&&!next.seats.some(rival=>rival!==seat&&!next.eliminated.includes(rival)&&attacked(next,king,rival)))result.push({from:{x:p.x,y:p.y},to})
     }
   }
   return result
@@ -154,13 +155,13 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   const moving=state.pieces.find(p=>same(p,move.from)&&p.seat===seat)
   if(!moving)throw new Error('No existe esa pieza.')
   const captured=state.pieces.find(p=>same(p,move.to))
-  let pieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to))
+  const eliminated=[...state.eliminated]
+  if(captured?.kind==='king'&&!eliminated.includes(captured.seat))eliminated.push(captured.seat)
+  let pieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)&&!eliminated.includes(p.seat))
   const center=(state.size-1)/2,forward=forwardFor(state.variant,seat,state.size)
   const progress=(move.to.x-center)*forward.x+(move.to.y-center)*forward.y
   const promoted=moving.kind==='pawn'?(move.promotion??(progress>center-1?'queen':undefined)??'pawn'):moving.kind
   pieces=[...pieces,{...move.to,seat,kind:promoted,hasMoved:true}]
-  const eliminated=[...state.eliminated]
-  if(captured?.kind==='king'&&!eliminated.includes(captured.seat))eliminated.push(captured.seat)
   const active=state.seats.filter(s=>!eliminated.includes(s))
   const winner=active.length===1?active[0]:null
   let turn=seat
@@ -169,7 +170,7 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   if(!winner&&getLegalMoves(next,turn).length===0){
     const mateEliminated=[...next.eliminated,turn]
     const remaining=next.seats.filter(s=>!mateEliminated.includes(s))
-    return {...next,eliminated:mateEliminated,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?remaining[0]:turn}
+    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?remaining[0]:turn}
   }
   return next
 }
@@ -185,8 +186,13 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
     const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)).concat({...moving,...move.to})
     const next={...state,pieces:nextPieces}
     let score=(target?VALUE[target.kind]+(target.kind==='king'?20000:0):0)-VALUE[moving.kind]*.035
-    const threatened=state.pieces.some(p=>p.seat!==seat&&!state.eliminated.includes(p.seat)&&pseudoMoves(next,p).some(c=>same(c,move.to)))
-    if(threatened)score-=VALUE[moving.kind]*.72
+    let exposure=0
+    for(const rival of state.seats){
+      if(rival===seat||state.eliminated.includes(rival))continue
+      const threatened=nextPieces.some(p=>p.seat===seat&&getLegalMoves({...next,turn:rival},rival).some(reply=>same(reply.to,p)))
+      if(threatened)exposure=Math.max(exposure,VALUE[moving.kind]*.72)
+    }
+    score-=exposure
     score+=(6-Math.hypot(move.to.x-(state.size-1)/2,move.to.y-(state.size-1)/2))*2
     score+=((move.from.x*17+move.from.y*31+move.to.x*13+move.to.y*7+state.ply)%19)/100
     if(score>bestScore){bestScore=score;best=move}
