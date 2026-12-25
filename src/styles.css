@@ -2761,3 +2761,41 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-head .moises-avatar.small{width:66px!important;height:78px!important}
  .chess-head .chess-elo{grid-column:2;justify-self:start}
 }
+
+/* Layout panorámico: asistente a la izquierda, tablero amplio al centro, historial a la derecha. */
+.chess-wrap:not(.chess-setup-screen){display:grid;grid-template-columns:minmax(210px,260px) minmax(420px,1fr) minmax(210px,270px);grid-template-rows:auto auto auto;align-items:start;column-gap:clamp(12px,1.6vw,24px);row-gap:12px;max-width:1800px;padding-inline:clamp(14px,2vw,30px)}
+.chess-wrap:not(.chess-setup-screen)>.chess-head{grid-column:1/-1;grid-row:1;min-width:0}
+.chess-wrap:not(.chess-setup-screen)>.chess-board{grid-column:2;grid-row:2;width:min(100%,820px)!important;max-width:820px!important;justify-self:center;margin:0 auto!important}
+.chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,.chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen{grid-column:1;grid-row:2;width:100%;max-width:none!important;align-self:start;position:sticky!important;top:12px}
+.chess-wrap:not(.chess-setup-screen)>.chess-history{grid-column:3;grid-row:2;align-self:start;max-height:min(72dvh,760px);overflow:auto;position:sticky;top:12px;padding:14px;border:1px solid var(--line-strong);border-radius:14px;background:linear-gradient(155deg,#171e1a,#11161a)}
+.chess-wrap:not(.chess-setup-screen)>.chess-history summary{font-weight:750;cursor:pointer;list-style:none}
+.chess-wrap:not(.chess-setup-screen)>.chess-history summary:after{content:'＋';float:right;color:#a8d7b2}
+.chess-wrap:not(.chess-setup-screen)>.chess-history[open] summary:after{content:'−'}
+.chess-wrap:not(.chess-setup-screen)>.chess-history ol{display:grid;gap:5px;margin:12px 0 0;padding-left:24px;color:#d8e4da;font:12px/1.5 var(--mono)}
+.chess-wrap:not(.chess-setup-screen)>.chess-history li{padding:4px 6px;border-radius:6px;background:#ffffff08}
+.chess-wrap:not(.chess-setup-screen)>.chess-controls{grid-column:2;grid-row:3;min-width:0}
+.chess-wrap:not(.chess-setup-screen)>.chess-result,.chess-wrap:not(.chess-setup-screen)>.chess-note{grid-column:1/-1}
+.chess-square.is-animating-to>span{opacity:0!important}
+.chess-piece-travel{pointer-events:none;will-change:left,top,transform}
+.chess-laser-overlay{pointer-events:none}
+.chess-laser-overlay line{stroke:#ff321f!important;stroke-width:5.5!important;filter:drop-shadow(0 0 3px #ff3b21) drop-shadow(0 0 10px #ff1e0b) drop-shadow(0 0 22px #e00)!important}
+.chess-laser-overlay line+line{stroke:#fff0c7!important;stroke-width:2.3!important;filter:drop-shadow(0 0 5px #ff9c42) drop-shadow(0 0 15px #ff3215)!important}
+@media(max-width:1050px){
+ .chess-wrap:not(.chess-setup-screen){grid-template-columns:minmax(170px,220px) minmax(0,1fr);grid-template-rows:auto auto auto auto}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head{grid-column:1/-1}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{grid-column:2;grid-row:2;width:min(100%,min(72vw,760px))!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,.chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen{grid-column:1;grid-row:2}
+ .chess-wrap:not(.chess-setup-screen)>.chess-history{grid-column:1/-1;grid-row:4;position:static;max-height:260px}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls{grid-column:2;grid-row:3}
+}
+@media(max-width:700px){
+ .chess-wrap:not(.chess-setup-screen){display:flex;flex-direction:column;gap:10px;padding:8px 8px max(18px,env(safe-area-inset-bottom));width:100%}
+ .chess-wrap:not(.chess-setup-screen)>.chess-head{order:0;width:100%}
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,.chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen{order:1;position:static!important;width:100%;max-width:none!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{order:2;width:min(96vw,calc(100dvh - 260px))!important;max-width:620px!important;align-self:center}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls{order:3;width:100%}
+ .chess-wrap:not(.chess-setup-screen)>.chess-history{order:4;width:100%;position:static;max-height:32dvh}
+ .chess-wrap:not(.chess-setup-screen)>.chess-result{order:3;width:100%}
+ .chess-wrap:not(.chess-setup-screen)>.chess-note{order:5}
+}
+@media(prefers-reduced-motion:reduce){.chess-piece-travel{animation:none!important}.chess-laser-overlay line{animation:none!important;opacity:.75}}
