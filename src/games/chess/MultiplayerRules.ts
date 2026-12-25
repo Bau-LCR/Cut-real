@@ -283,6 +283,7 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   let promoted:PieceKind=moving.kind
   if(moving.kind==='pawn'&&isPromotionMove(state,seat,move.from,move.to)){
     if(!move.promotion)throw new Error('Elegí en qué pieza querés transformar el peón.')
+    if(!(['queen','rook','bishop','knight'] as string[]).includes(move.promotion))throw new Error('La pieza de promoción no es válida.')
     promoted=move.promotion
   }else if(moving.kind==='pawn'&&move.promotion)throw new Error('La promoción no corresponde a este movimiento.')
   pieces=[...pieces,{...move.to,seat,kind:promoted,hasMoved:true}]
@@ -316,6 +317,8 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
     const moving=state.pieces.find(p=>same(p,move.from))
     if(!moving)continue
     const captured=state.pieces.find(p=>same(p,move.to))
+    const promotion=isPromotionMove(state,seat,move.from,move.to)?'queen':undefined
+    const chosenMove:MultiMove=promotion?{...move,promotion}:move
     const eliminated=captured?.kind==='king'?[...state.eliminated,captured.seat]:state.eliminated
     const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)&&!eliminated.includes(p.seat)).concat({...moving,...move.to,kind:promotion??moving.kind,hasMoved:true})
     const next:MultiState={...state,pieces:nextPieces,eliminated}
