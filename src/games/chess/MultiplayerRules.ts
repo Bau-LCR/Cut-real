@@ -223,8 +223,66 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   }
   return next
 }
-const VALUE:Record<PieceKind,number>={king:10000,queen:900,rook:500,bishop:330,knight:320,pawn:100}
-/** Deterministic one-ply evaluation with material, exposure and multi-opponent pressure. */
+const VALUE:Record<PieceKind,number>={king:10000,queen:900,rook:500,bishop:335,knight:325,pawn:100}
+/**
+ * Multiplayer evaluator: tactical capture search, king safety, exposure to every
+ * rival, mobility and development. Kept isolated from the single-player engine.
+ */
+export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
+  const legal=getLegalMoves(state,seat)
+  if(!legal.length)return null
+  let best:MultiMove|null=null,bestScore=-Infinity
+  const center=(state.size-1)/2
+  for(const move of legal){
+    const moving=state.pieces.find(p=>same(p,move.from))
+    if(!moving)continue
+    const captured=state.pieces.find(p=>same(p,move.to))
+    const eliminated=captured?.kind==='king'?[...state.eliminated,captured.seat]:state.eliminated
+    const nextPieces=state.pieces.filter(p=>!same(p,move.from)&&!same(p,move.to)&&!eliminated.includes(p.seat)).concat({...moving,...move.to,hasMoved:true})
+    const next:MultiState={...state,pieces:nextPieces,eliminated}
+    let score=captured?VALUE[captured.kind]+(captured.kind==='king'?30000:0):0
+    // Keep the king safe and avoid offering valuable pieces to any opponent.
+    let worstThreat=0,threatCount=0
+    const ownPieces=nextPieces.filter(p=>p.seat===seat)
+    for(const rival of state.seats){
+      if(rival===seat||eliminated.includes(rival))continue
+      const rivals=nextPieces.filter(p=>p.seat===rival)
+      for(const rivalPiece of rivals){
+        for(const square of pseudoMoves(next,rivalPiece)){
+          const victim=ownPieces.find(p=>same(p,square))
+          if(victim){
+            threatCount++
+            const loss=VALUE[victim.kind]*(victim.kind==='king'?2.5:1)
+            worstThreat=Math.max(worstThreat,loss)
+          }
+        }
+      }
+    }
+    score-=worstThreat*0.82+Math.max(0,threatCount-1)*18
+    // Reward checks and immediate tactical pressure on every remaining rival.
+    let checks=0,pressure=0
+    for(const rival of state.seats){
+      if(rival===seat||eliminated.includes(rival))continue
+      const king=nextPieces.find(p=>p.seat===rival&&p.kind==='king')
+      if(king&&ownPieces.some(piece=>pseudoMoves(next,piece).some(square=>same(square,king))))checks++
+      for(const piece of ownPieces){
+        const targets=pseudoMoves(next,piece)
+        pressure+=targets.reduce((n,square)=>n+(nextPieces.some(p=>p.seat===rival&&same(p,square))?1:0),0)
+      }
+    }
+    score+=checks*175+pressure*9
+    // Prefer active development and central squares without abandoning safety.
+    const fromCenter=Math.hypot(move.from.x-center,move.from.y-center)
+    const toCenter=Math.hypot(move.to.x-center,move.to.y-center)
+    score+=(fromCenter-toCenter)*2.4
+    if(moving.kind==='pawn')score+=Math.max(0,((move.to.x-center)*forwardFor(state.variant,seat,state.size).x+(move.to.y-center)*forwardFor(state.variant,seat,state.size).y))*0.8
+    // Small deterministic tie-break so identical positions behave consistently.
+    score+=((move.from.x*17+move.from.y*31+move.to.x*13+move.to.y*7+state.ply)%19)/100
+    if(score>bestScore){bestScore=score;best=move}
+  }
+  return best
+}
+
 export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
   const legal=getLegalMoves(state,seat)
   if(!legal.length)return null
