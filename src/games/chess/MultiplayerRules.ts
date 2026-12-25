@@ -275,6 +275,11 @@ export function offerMultiDraw(state:MultiState,seat:Seat,automaticSeats:Seat[]=
   const accepted=active.every(s=>votes.includes(s))
   return {...state,drawOffer:seat,drawVotes:votes,drawn:accepted,drawReason:accepted?'Tablas acordadas':null}
 }
+export function rejectMultiDraw(state:MultiState,seat:Seat):MultiState {
+  if(state.drawOffer===null||state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
+  if(seat===state.drawOffer)return {...state,drawOffer:null,drawVotes:[]}
+  return {...state,drawOffer:null,drawVotes:[]}
+}
 export function acceptMultiDraw(state:MultiState,seat:Seat):MultiState {
   if(state.drawOffer===null||state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
   const votes=Array.from(new Set([...(state.drawVotes??[]),seat]))
@@ -412,4 +417,51 @@ export function chooseMoisesMove(state:MultiState,seat:Seat):MultiMove|null {
     if(score>bestScore){bestScore=score;best=chosenMove}
   }
   return best
+}
+
+// Rufus uses a separate two-ply adversarial search. It deliberately does not
+// share or modify Moisés' single-player Stockfish engine or multiplayer policy.
+export function chooseRufusMove(state:MultiState,seat:Seat):MultiMove|null {
+  const legal=getLegalMoves(state,seat)
+  if(!legal.length)return null
+  const material=(position:MultiState)=>{
+    let score=0
+    for(const p of position.pieces){
+      const value=p.kind==='king'?50000:VALUE[p.kind]
+      score+=p.seat===seat?value:-value*0.92
+    }
+    if(position.winner!==null)score+=position.winner===seat?100000:-100000
+    return score
+  }
+  const ordered=legal.map(move=>{
+    const victim=state.pieces.find(p=>same(p,move.to))
+    return {move,priority:(victim?VALUE[victim.kind]+(victim.kind==='king'?50000:0):0)+(isPromotionMove(state,seat,move.from,move.to)?900:0)}
+  }).sort((a,b)=>b.priority-a.priority).slice(0,24)
+  let best:MultiMove|null=null,bestScore=-Infinity
+  for(const candidate of ordered){
+    let after:MultiState
+    try{after=applyMultiMove({...state,turn:seat},seat,candidate.move)}catch{continue}
+    let worst=material(after)
+    if(after.winner===seat){best=candidate.move;break}
+    for(const rival of state.seats){
+      if(rival===seat||after.eliminated.includes(rival))continue
+      const replies=getLegalMoves({...after,turn:rival},rival)
+      let rivalBest=material(after)
+      for(const reply of replies){
+        try{
+          const response=applyMultiMove({...after,turn:rival},rival,reply)
+          rivalBest=Math.min(rivalBest,material(response))
+          if(rivalBest<=-50000)break
+        }catch{}
+      }
+      worst=Math.min(worst,rivalBest)
+    }
+    const moving=state.pieces.find(p=>same(p,candidate.move.from))
+    if(moving){
+      const center=(state.size-1)/2
+      worst+=(Math.hypot(candidate.move.from.x-center,candidate.move.from.y-center)-Math.hypot(candidate.move.to.x-center,candidate.move.to.y-center))*1.8
+    }
+    if(worst>bestScore){bestScore=worst;best=candidate.move}
+  }
+  return best??ordered[0].move
 }
