@@ -22,17 +22,13 @@ export class MoisesEngine {
   private startupTimer: ReturnType<typeof setTimeout> | null = null
   private startupReject: ((error: Error) => void) | null = null
   private infoListener?: (info: EngineInfo) => void
-  private readonly lowMemoryDevice: boolean
   private readonly hashSizeMb: number
   private readonly searchDepth: number
 
   constructor(workerUrl: string, createWorker: WorkerFactory = url => new Worker(url)) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
-    const memory = Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 0)
-    const cores = Number(navigator.hardwareConcurrency || 0)
-    this.lowMemoryDevice = memory > 0 ? memory <= 4 : cores > 0 && cores <= 4
-    this.hashSizeMb = this.lowMemoryDevice ? 16 : 128
+    this.hashSizeMb = 128
     this.searchDepth = 99
   }
 
