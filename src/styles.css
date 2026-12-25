@@ -3484,3 +3484,31 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-wrap:not(.chess-setup-screen)>.chess-result {order:6!important}
  .chess-wrap:not(.chess-setup-screen)>.chess-history {order:7!important}
 }
+
+
+/* End-of-game result: centered over the board, never lost below the board. */
+.chess-board { position:relative!important; }
+.chess-result-overlay {
+ position:absolute!important;z-index:30!important;
+ inset:0!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ gap:12px!important;padding:clamp(14px,3vw,28px)!important;
+ border:1px solid rgba(220,226,211,.38)!important;
+ border-radius:inherit!important;
+ background:rgba(8,14,11,.88)!important;
+ backdrop-filter:blur(7px)!important;
+ text-align:center!important;
+ box-shadow:0 12px 40px rgba(0,0,0,.42)!important;
+}
+.chess-result-overlay b {font-size:clamp(25px,4vw,42px)!important;letter-spacing:.035em!important}
+.chess-result-overlay span {font-size:clamp(13px,1.5vw,17px)!important;line-height:1.5!important}
+.chess-result-overlay .btn {min-height:44px!important;min-width:min(240px,80%)!important}
+.chess-result-overlay.win b {color:#8de0a9!important}
+.chess-result-overlay.draw b {color:#f2d78b!important}
+.chess-result-overlay.loss b {color:#f19a91!important}
+@media(max-width:700px){
+ .chess-result-overlay {gap:9px!important;padding:12px!important;backdrop-filter:blur(3px)!important}
+ .chess-result-overlay b {font-size:clamp(22px,7vw,32px)!important}
+ .chess-result-overlay span {font-size:13px!important}
+ .chess-result-overlay .btn {min-height:40px!important;font-size:13px!important}
+}
