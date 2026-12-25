@@ -11,7 +11,7 @@ class FakeWorker {
     this.commands.push(command)
     if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
     if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
-    if (command === 'go depth 99') setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+    if (command === 'go depth 26') setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
   }
   terminate() { this.terminated = true }
 }
@@ -31,7 +31,7 @@ describe('MoisesEngine', () => {
     const move = await engine.search('startpos')
     expect(move).toBe('e2e4')
     expect(worker.commands).toContain('position fen startpos')
-    expect(worker.commands).toContain('go depth 99')
+    expect(worker.commands).toContain('go depth 26')
     expect(engine.isReady).toBe(true)
     engine.destroy()
     expect(worker.terminated).toBe(true)
@@ -44,11 +44,11 @@ describe('MoisesEngine', () => {
     engine.destroy()
   })
 
-  it('searches without a movetime or depth timeout', async () => {
+  it('searches without a movetime or wall-clock timeout', async () => {
     const worker = new FakeWorker()
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker)
     await engine.search('startpos')
-    expect(worker.commands).toContain('go depth 99')
+    expect(worker.commands).toContain('go depth 26')
     expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
     engine.destroy()
   })
