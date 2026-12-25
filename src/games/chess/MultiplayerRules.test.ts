@@ -52,7 +52,14 @@ describe('multiplayer bot strategy', () => {
     expect(applyMultiMove(state, 0, move!).ply).toBe(1)
   })
 
-  it('Rufus returns a legal move using its independent deeper search', () => {\n    const state = createMultiGame(4)\n    const move = chooseRufusMove(state, 0)\n    expect(move).not.toBeNull()\n    expect(getLegalMoves(state, 0)).toContainEqual(expect.objectContaining({from:move!.from,to:move!.to}))\n  })\n\n  it('prioritizes an available king capture over quiet moves', () => {
+  it('Rufus returns a legal move using its independent deeper search', () => {
+    const state = createMultiGame(4)
+    const move = chooseRufusMove(state, 0)
+    expect(move).not.toBeNull()
+    expect(getLegalMoves(state, 0)).toContainEqual(expect.objectContaining({from:move!.from,to:move!.to}))
+  })
+
+  it('prioritizes an available king capture over quiet moves', () => {
     const state = createMultiGame(3)
     const candidate = chooseMoisesMove(state, 0)
     expect(candidate).not.toBeNull()
@@ -84,7 +91,17 @@ describe('multiplayer special chess rules', () => {
     expect(next.pieces.find(p => p.seat === 0 && p.x === 5 && p.y === 13)?.kind).toBe('knight')
   })
 
-  it('lets any active player reject a draw offer and resume the game', () => {\n    const initial = createMultiGame(4)\n    const offered = offerMultiDraw(initial, 0)\n    const rejected = rejectMultiDraw(offered, 2)\n    expect(rejected.drawn).toBe(false)\n    expect(rejected.drawOffer).toBeNull()\n    expect(rejected.drawVotes).toEqual([])\n    expect(getLegalMoves(rejected, rejected.turn).length).toBeGreaterThan(0)\n  })\n\n  it('requires an agreed draw from every remaining seat', () => {
+  it('lets any active player reject a draw offer and resume the game', () => {
+    const initial = createMultiGame(4)
+    const offered = offerMultiDraw(initial, 0)
+    const rejected = rejectMultiDraw(offered, 2)
+    expect(rejected.drawn).toBe(false)
+    expect(rejected.drawOffer).toBeNull()
+    expect(rejected.drawVotes).toEqual([])
+    expect(getLegalMoves(rejected, rejected.turn).length).toBeGreaterThan(0)
+  })
+
+  it('requires an agreed draw from every remaining seat', () => {
     const initial = createMultiGame(4)
     const offered = offerMultiDraw(initial, 0)
     expect(offered.drawn).toBe(false)
