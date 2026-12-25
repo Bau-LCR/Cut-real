@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
 import { Link, useNavigate } from 'react-router-dom'
 import { groupConversations } from '../lib/format'
 import type { Conversation } from '../lib/types'
@@ -55,12 +54,10 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const setSidebar = useUi((s) => s.setSidebar)
   const setSettings = useUi((s) => s.setSettings)
   const [q, setQ] = useState('')
-  const [chessIds, setChessIds] = useState<string[]>([])
   const [menu, setMenu] = useState(false)
   const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('cutreal.sidebar.collapsed')==='true')
   const toggleCollapsed=()=>setCollapsed(v=>{const next=!v;localStorage.setItem('cutreal.sidebar.collapsed',String(next));return next})
   useEffect(() => { const t = setTimeout(() => void search(q), 250); return () => clearTimeout(t) }, [q, search])
-  useEffect(() => { let live = true; const refresh = () => { void supabase.from('cr_chess_games').select('conversation_id,result,status,is_test,is_admin_win').eq('user_id', me.userId).then(({ data }) => { if (!live) return; const rows = data ?? []; setChessIds(rows.filter((r: any) => r.status === 'active').map((r: any) => r.conversation_id)) }) }; refresh(); const timer = window.setInterval(refresh, 4000); return () => { live = false; window.clearInterval(timer) } }, [me.userId, conversations.length])
   const list = searchResults ?? conversations
   const groups = groupConversations(list)
   const close = () => setSidebar(false)
@@ -93,7 +90,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
           {groups.map((g) => (
             <div key={g.label}>
               <div className="conv-group">{g.label}</div>
-              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close} isChess={chessIds.includes(c.id)} />)}
+              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close}  />)}
             </div>
           ))}
           {convLoaded && list.length === 0 && <p className="hint" style={{ padding: '16px 10px', color: 'var(--muted)', fontSize: 14 }}>{searchResults ? 'Sin resultados.' : 'Todavía no tenés conversaciones.'}</p>}
