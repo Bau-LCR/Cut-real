@@ -290,15 +290,30 @@ export function applyMultiMove(state:MultiState,seat:Seat,move:MultiMove):MultiS
   const winner=active.length===1?active[0]:null
   let turn=seat
   if(!winner){const start=state.seats.indexOf(seat);for(let i=1;i<=state.seats.length;i++){const candidate=state.seats[(start+i)%state.seats.length];if(!eliminated.includes(candidate)){turn=candidate;break}}}
-  const next:MultiState={...state,pieces,seats:state.seats,turn,eliminated,ply:state.ply+1,lastMove:move,winner,drawOffer:null,drawVotes:[]}
-  if(!winner&&getLegalMoves(next,turn).length===0){
-    const mateEliminated=[...next.eliminated,turn]
-    const remaining=next.seats.filter(s=>!mateEliminated.includes(s))
-    let following=turn
-    const start=next.seats.indexOf(turn)
-    for(let i=1;i<=next.seats.length;i++){const candidate=next.seats[(start+i)%next.seats.length];if(!mateEliminated.includes(candidate)){following=candidate;break}}
-    const drawnSeats=[...(next.drawnSeats??[]),...(!isKingInCheck(next,turn)?[turn]:[])]
-    return {...next,pieces:next.pieces.filter(p=>p.seat!==turn),eliminated:mateEliminated,drawnSeats,winner:remaining.length===1?remaining[0]:null,turn:remaining.length?following:turn}
+  let next:MultiState={...state,pieces,seats:state.seats,turn,eliminated,ply:state.ply+1,lastMove:move,winner,drawOffer:null,drawVotes:[]}
+  if(!winner){
+    let currentTurn=turn
+    let eliminatedNow=[...eliminated]
+    let piecesNow=[...pieces]
+    let drawnSeats=[...(state.drawnSeats??[])]
+    for(let attempt=0;attempt<state.seats.length;attempt++){
+      const candidateState:MultiState={...next,pieces:piecesNow,eliminated:eliminatedNow,turn:currentTurn}
+      if(getLegalMoves(candidateState,currentTurn).length>0)break
+      const checked=isKingInCheck(candidateState,currentTurn)
+      eliminatedNow=[...eliminatedNow,currentTurn]
+      if(!checked)drawnSeats=[...drawnSeats,currentTurn]
+      piecesNow=piecesNow.filter(p=>p.seat!==currentTurn)
+      const remaining=state.seats.filter(s=>!eliminatedNow.includes(s))
+      if(remaining.length<=1){
+        next={...next,pieces:piecesNow,eliminated:eliminatedNow,drawnSeats,winner:remaining[0]??null,turn:remaining[0]??currentTurn}
+        break
+      }
+      const start=state.seats.indexOf(currentTurn)
+      const following=Array.from({length:state.seats.length},(_,i)=>state.seats[(start+i+1)%state.seats.length]).find(s=>!eliminatedNow.includes(s))
+      if(following===undefined){next={...next,pieces:piecesNow,eliminated:eliminatedNow,drawnSeats,drawn:true,drawReason:'Sin movimientos legales',winner:null,turn:currentTurn};break}
+      currentTurn=following
+      next={...next,pieces:piecesNow,eliminated:eliminatedNow,drawnSeats,turn:currentTurn}
+    }
   }
   return next
 }
