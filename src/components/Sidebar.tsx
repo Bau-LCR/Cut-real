@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
 import { Link, useNavigate } from 'react-router-dom'
 import { groupConversations } from '../lib/format'
 import type { Conversation } from '../lib/types'
@@ -55,12 +54,10 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const setSidebar = useUi((s) => s.setSidebar)
   const setSettings = useUi((s) => s.setSettings)
   const [q, setQ] = useState('')
-  const [chessIds, setChessIds] = useState<string[]>([])
   const [menu, setMenu] = useState(false)
   const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('cutreal.sidebar.collapsed')==='true')
   const toggleCollapsed=()=>setCollapsed(v=>{const next=!v;localStorage.setItem('cutreal.sidebar.collapsed',String(next));return next})
   useEffect(() => { const t = setTimeout(() => void search(q), 250); return () => clearTimeout(t) }, [q, search])
-  useEffect(() => { let live = true; const refresh = () => { void supabase.from('cr_chess_games').select('conversation_id,result,status,is_test,is_admin_win').eq('user_id', me.userId).then(({ data }) => { if (!live) return; const rows = data ?? []; setChessIds(rows.filter((r: any) => r.status === 'active').map((r: any) => r.conversation_id)) }) }; refresh(); const timer = window.setInterval(refresh, 4000); return () => { live = false; window.clearInterval(timer) } }, [me.userId, conversations.length])
   const list = searchResults ?? conversations
   const groups = groupConversations(list)
   const close = () => setSidebar(false)
@@ -81,7 +78,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
               <button className="btn" onClick={() => { nav('/search'); close() }}><Search className="sm" />Buscador web</button>
               <button className="btn" onClick={() => { nav('/studio'); close() }}><span className="studio-nav-icon">{'</>'}</span>Programación</button>
               <button className="btn" onClick={() => { nav('/nexo'); close() }}><span className="studio-nav-icon">◈</span>Nexo · conocimiento</button>
-              {me.role === 'owner' && <button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button>}<button className="btn games-category-link" onClick={async () => { try { const id = await useChat.getState().createConversation(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); nav('/c/' + id); close() } catch { useUi.getState().toast('error', 'No se pudo abrir la zona de juegos.') } }}><span className="studio-nav-icon">🎮</span>Juegos</button>
+              {me.role === 'owner' && <button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button>}<button className="btn games-category-link" onClick={async () => { try { const id = await useChat.getState().createConversation(true); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); nav('/c/' + id); close() } catch { useUi.getState().toast('error', 'No se pudo abrir la zona de juegos.') } }}><span className="studio-nav-icon">🎮</span>Juegos</button>
             </div>
           </details>
           <div className="side-search">
@@ -93,7 +90,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
           {groups.map((g) => (
             <div key={g.label}>
               <div className="conv-group">{g.label}</div>
-              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close} isChess={chessIds.includes(c.id)} />)}
+              {g.items.map((c) => <ConvItem key={c.id} c={c} active={c.id === activeId} onOpen={close}  />)}
             </div>
           ))}
           {convLoaded && list.length === 0 && <p className="hint" style={{ padding: '16px 10px', color: 'var(--muted)', fontSize: 14 }}>{searchResults ? 'Sin resultados.' : 'Todavía no tenés conversaciones.'}</p>}

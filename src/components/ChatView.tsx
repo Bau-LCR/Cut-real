@@ -67,7 +67,7 @@ export function ChatView({ convId }: { convId?: string }) {
     nav(`/c/${id}`, { replace: true })
     return id
   }
-  async function startNewChessGame() { try { const id = await createConversation(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); sessionStorage.setItem('cutreal.chess.autostart.' + id, '1'); nav('/c/' + id) } catch { useUi.getState().toast('error', 'No se pudo crear una nueva partida.') } }
+  async function startNewChessGame() { try { const id = await createConversation(true); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); sessionStorage.setItem('cutreal.chess.autostart.' + id, '1'); nav('/c/' + id) } catch { useUi.getState().toast('error', 'No se pudo crear una nueva partida.') } }
 
   async function onSubmit(text: string, attachments: Attachment[], webSearch: boolean, imageSearch: boolean) {
     try {
