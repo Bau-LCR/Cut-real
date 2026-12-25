@@ -2893,3 +2893,36 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
  .chess-wrap:not(.chess-setup-screen)>.chess-history{order:4!important}
  .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel .chess-admin-drag{touch-action:pan-y}
 }
+
+
+/* Optimización móvil del ajedrez: el tablero y la interacción tienen prioridad. */
+.chess-check-alert{grid-column:1/-1;grid-row:2;justify-self:center;width:min(100%,820px);box-sizing:border-box;padding:9px 14px;border:1px solid #e7a23c88;border-radius:10px;background:#493116;color:#ffe1a6;font-weight:800;text-align:center}
+.chess-duration{grid-column:2;grid-row:2;justify-self:center;display:flex;align-items:center;gap:12px;width:max-content;max-width:100%;box-sizing:border-box;padding:7px 13px;border:1px solid var(--line-strong);border-radius:999px;background:#111a16;color:#b8c9bc;font-size:12px}
+.chess-duration strong{font:800 15px var(--mono);color:#f5e5b4;font-variant-numeric:tabular-nums}
+@media(max-width:1050px){
+ .chess-check-alert{grid-column:1/-1;grid-row:2}
+ .chess-duration{grid-column:2;grid-row:2}
+}
+@media(max-width:700px){
+ .chess-check-alert{order:1!important;grid-column:auto;grid-row:auto;width:100%;margin:0;font-size:13px}
+ .chess-duration{order:2!important;grid-column:auto;grid-row:auto;align-self:center;margin:0}
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-panel,
+ .chess-wrap:not(.chess-setup-screen)>.chess-admin-reopen{order:3!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{order:4!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-result{order:5!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-controls{order:6!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-history{order:7!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-note{order:8!important}
+ /* En móvil se actualizan las piezas directamente, sin animación de viaje. */
+ .chess-piece-travel{display:none!important;animation:none!important;transition:none!important}
+ .chess-wrap:not(.chess-setup-screen) .chess-square,
+ .chess-wrap:not(.chess-setup-screen) .chess-square *,
+ .chess-wrap:not(.chess-setup-screen) .chess-controls *,
+ .chess-wrap:not(.chess-setup-screen) .chess-admin-panel *,
+ .chess-wrap:not(.chess-setup-screen) .chess-history *,
+ .chess-wrap:not(.chess-setup-screen) .chess-result{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
+ .chess-wrap:not(.chess-setup-screen) .chess-laser-overlay{display:none!important}
+ .chess-wrap:not(.chess-setup-screen)>.chess-board{touch-action:pan-y}
+}
