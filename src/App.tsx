@@ -10,6 +10,8 @@ const NexoPage = lazy(() => import('./pages/NexoPage').then((m) => ({ default: m
 const CallsPage = lazy(() => import('./pages/CallsPage').then((m) => ({ default: m.CallsPage })))
 const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { LegalPage } from './pages/LegalPage'
+import { GamesPage } from './pages/GamesPage'
+import { TermsAcceptanceGate } from './components/TermsAcceptanceGate'
 import { useAuth } from './store/auth'
 import { useUi } from './store/ui'
 import { Settings } from './components/Settings'
@@ -62,6 +64,7 @@ export default function App() {
         <Route path="/projects" element={<Navigate to="/" replace />} />
         <Route path="/simulation" element={<Navigate to="/" replace />} />
         <Route path="/legal" element={<LegalPage />} />
+        <Route path="/games" element={<Guard><GamesPage /></Guard>} />
         <Route path="/inicio" element={<LandingPage />} />
         <Route path="/calls" element={<Guard><Suspense fallback={<Splash />}><CallsPage /></Suspense></Guard>} />
         <Route path="/search" element={<Guard><Suspense fallback={<Splash />}><SearchPage /></Suspense></Guard>} />
@@ -71,6 +74,7 @@ export default function App() {
       </Routes>
       {settingsOpen && <Settings />}
       {functioningOpen && <FunctioningCenter />}
+      {session && <TermsAcceptanceGate />}
       <Toasts />
     </HashRouter>
   )
