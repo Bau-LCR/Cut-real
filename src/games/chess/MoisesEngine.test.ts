@@ -11,7 +11,7 @@ class FakeWorker {
     this.commands.push(command)
     if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
     if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
-    if (command === 'go depth 26') setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+    if (command.startsWith('go depth ')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
   }
   terminate() { this.terminated = true }
 }
@@ -24,6 +24,7 @@ describe('MoisesEngine', () => {
     await engine.start()
     expect(engine.isReady).toBe(true)
     expect(worker.commands).toContain('uci')
+    expect(worker.commands).toContain('setoption name Hash value 128')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
     expect(worker.commands).toContain('isready')
@@ -53,3 +54,29 @@ describe('MoisesEngine', () => {
     engine.destroy()
   })
 })
+
+
+  it('uses a lighter search profile only on mobile while keeping skill 20', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true })
+
+    await engine.start()
+    expect(worker.commands).toContain('setoption name Hash value 32')
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+    expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
+
+    await engine.search('startpos')
+    expect(worker.commands).toContain('go depth 20')
+    expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
+    engine.destroy()
+  })
+
+  it('keeps the desktop search profile unchanged when explicitly selected', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: false })
+
+    await engine.search('startpos')
+    expect(worker.commands).toContain('setoption name Hash value 128')
+    expect(worker.commands).toContain('go depth 26')
+    engine.destroy()
+  })
