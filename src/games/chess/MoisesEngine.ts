@@ -48,6 +48,8 @@ export class MoisesEngine {
         this.startupTimer = null
         if (error) {
           this.state = 'failed'
+          this.worker?.terminate()
+          this.worker = null
           this.startup = null
           this.startupReject = null
           reject(error)
