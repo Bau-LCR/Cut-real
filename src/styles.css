@@ -2586,3 +2586,28 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
   .chess-clock>span{justify-content:space-between}
   .chess-head .chess-moises-message{font-size:11px}
 }
+
+
+/* Biblioteca de partidas: cada partida en su propia ficha y con metadatos legibles. */
+.chess-saved-games{display:grid;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--line)}
+.chess-saved-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chess-saved-head b{font:650 14px var(--display)}
+.chess-saved-head small{color:var(--muted);font-size:11px}
+.chess-saved-game{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--slate);text-align:left;transition:border-color .16s,background .16s}
+.chess-saved-game:hover{border-color:var(--blue-bright);background:var(--raised)}
+.chess-saved-main{display:grid;gap:3px;min-width:0}
+.chess-saved-main b{font-size:13px}
+.chess-saved-main small{font-size:11px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.chess-saved-meta{flex:none;color:var(--blue-bright);font-size:11px;font-weight:700}
+.chess-saved-empty{font-size:12px;color:var(--muted);padding:8px 0}
+.chess-new-game{width:100%;min-height:42px}
+@media(max-width:520px){.chess-saved-game{align-items:flex-start;flex-direction:column;gap:5px}.chess-saved-meta{align-self:flex-end}}
+/* Menú lateral más corto: reduce el desplazamiento vertical sin ocultar opciones. */
+.app{grid-template-columns:252px minmax(0,1fr)}
+.side-actions{gap:5px;padding:7px 10px}
+.side-actions>.btn,.side-categories>summary{min-height:35px;padding:6px 10px;font-size:12px}
+.categories-menu{gap:4px;padding:6px;margin-top:4px}
+.categories-menu>.btn{min-height:33px;padding:5px 9px;font-size:12px}
+.side-search .field{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:12px}
+.conv-group{padding-top:9px}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}}
