@@ -154,13 +154,22 @@ function pseudoMoves(state:MultiState,p:MultiPiece):Cell[] {
   const one={x:p.x+f.x,y:p.y+f.y},two={x:p.x+f.x*2,y:p.y+f.y*2}
   const moves:Cell[]=[]
   if(state.cells.includes(key(one))&&!state.pieces.some(q=>same(q,one))){moves.push(one);if(!p.hasMoved&&state.cells.includes(key(two))&&!state.pieces.some(q=>same(q,two)))moves.push(two)}
-  for(const sign of [-1,1]){const c={x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
+  if(state.variant===3){
+    const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,1],[0,-1]]:[[0,1],[1,-1]]
+    for(const [dx,dy] of attacks){const c={x:p.x+dx,y:p.y+dy};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
+  }else{
+    for(const sign of [-1,1]){const c={x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign};if(state.cells.includes(key(c))&&state.pieces.some(q=>same(q,c)&&q.seat!==p.seat))moves.push(c)}
+  }
   return moves
 }
 function attacked(state:MultiState,target:Cell,bySeat:Seat):boolean {
   return state.pieces.some(p=>{
     if(p.seat!==bySeat)return false
     if(p.kind==='pawn'){
+      if(state.variant===3){
+        const attacks=p.seat===0?[[1,0],[-1,1]]:p.seat===1?[[-1,1],[0,-1]]:[[0,1],[1,-1]]
+        return attacks.some(([dx,dy])=>same({x:p.x+dx,y:p.y+dy},target))
+      }
       const f=forwardFor(state.variant,p.seat,state.size),side={x:-f.y,y:f.x}
       return [-1,1].some(sign=>same({x:p.x+f.x+side.x*sign,y:p.y+f.y+side.y*sign},target))
     }
