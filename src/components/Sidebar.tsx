@@ -81,7 +81,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
               <button className="btn" onClick={() => { nav('/search'); close() }}><Search className="sm" />Buscador web</button>
               <button className="btn" onClick={() => { nav('/studio'); close() }}><span className="studio-nav-icon">{'</>'}</span>Programación</button>
               <button className="btn" onClick={() => { nav('/nexo'); close() }}><span className="studio-nav-icon">◈</span>Nexo · conocimiento</button>
-              {me.role === 'owner' && <button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button>}
+              {me.role === 'owner' && <button className="btn" onClick={() => { nav('/consciousness'); close() }}><span className="studio-nav-icon">✧</span>Conciencia</button>}<button className="btn games-category-link" onClick={async () => { try { const id = await useChat.getState().createConversation(); sessionStorage.setItem('cutreal.chess.setup.' + id, '1'); nav('/c/' + id); close() } catch { useUi.getState().toast('error', 'No se pudo abrir la zona de juegos.') } }}><span className="studio-nav-icon">🎮</span>Juegos</button>
             </div>
           </details>
           <div className="side-search">

@@ -2422,3 +2422,18 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .search-page-jump label,.search-page-jump span{white-space:nowrap}
 .search-footer{max-width:1500px;width:100%;margin:30px auto 0}
 @media(max-width:760px){.search-page-pro{padding-inline:10px}.search-browser-pro{height:calc(100dvh - 125px);min-height:430px}.search-page-jump{order:5}.search-page-jump input{width:48px}.search-pagination{gap:8px}}
+
+
+/* Acceso directo a la arcade y estadísticas competitivas de ajedrez. */
+.games-category-link{margin-top:5px;border-color:var(--line-strong);background:var(--slate);font-weight:700}
+.chess-player-stats{font-size:11px;color:#c3d4c7;margin-top:5px}
+.chess-player-stats b{color:#a9e0b5}
+.chess-leaderboard{width:100%;padding:12px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--graphite);color:var(--text)}
+.chess-leaderboard summary{cursor:pointer;font-weight:700;font-size:13px}
+.chess-leaderboard-list{display:grid;gap:7px;max-height:310px;overflow:auto;margin-top:12px}
+.chess-leaderboard-row{display:grid;grid-template-columns:26px minmax(100px,1fr);align-items:center;gap:3px 9px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--carbon)}
+.chess-leaderboard-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.chess-leaderboard-row small{grid-column:2;color:var(--muted);font-size:10px;line-height:1.4}
+.chess-rank{grid-row:span 2;color:var(--blue-bright);font:700 13px var(--mono);text-align:center}
+.chess-castle{border-color:#547c5b;color:#b8e5c0}
+@media(max-width:700px){.chess-controls{flex-wrap:wrap}.chess-leaderboard-row small{font-size:9px}}
