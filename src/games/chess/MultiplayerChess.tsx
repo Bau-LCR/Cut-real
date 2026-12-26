@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../store/auth'
 import { useUi } from '../../store/ui'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isKingInCheck, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw, type MultiMove, type MultiState, type PieceKind, type Seat, type VariantPlayers } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, canAutomatedOfferMultiDraw, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isKingInCheck, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw, type MultiMove, type MultiState, type PieceKind, type Seat, type VariantPlayers } from './MultiplayerRules'
 
 type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean; bot?:boolean }
 type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null; matchId?:string }
@@ -283,7 +283,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
       const visits=(botPositionCounts.current.get(signature)??0)+1
       botPositionCounts.current.set(signature,visits)
       if(onlyAutomatedRemain&&visits>=3){await broadcastState({...current,drawn:true,drawReason:'Tablas por repetición entre bots',drawOffer:null,drawVotes:[]});return}
-      if(current.ply>=12&&current.ply%14===0&&shouldAcceptMultiDraw(current,seat)){
+      if(current.ply>=12&&current.ply%14===0&&canAutomatedOfferMultiDraw(current,seat)&&shouldAcceptMultiDraw(current,seat)){
         const willing=automatedSeats.filter(s=>s!==seat&&shouldAcceptMultiDraw(current,s))
         const proposal=offerMultiDraw(current,seat,willing)
         await broadcastState(proposal)
