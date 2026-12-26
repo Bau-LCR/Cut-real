@@ -56,17 +56,17 @@ describe('MoisesEngine', () => {
 })
 
 
-  it('uses a lighter search profile only on mobile while keeping skill 20', async () => {
+  it('keeps the full-strength search profile on mobile as well as desktop', async () => {
     const worker = new FakeWorker()
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true })
 
     await engine.start()
-    expect(worker.commands).toContain('setoption name Hash value 32')
+    expect(worker.commands).toContain('setoption name Hash value 128')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
 
     await engine.search('startpos')
-    expect(worker.commands).toContain('go depth 20')
+    expect(worker.commands).toContain('go depth 26')
     expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
     engine.destroy()
   })

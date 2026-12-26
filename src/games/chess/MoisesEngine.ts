@@ -25,7 +25,6 @@ export class MoisesEngine {
   private readonly createWorker: WorkerFactory
   private startupTimer: ReturnType<typeof setTimeout> | null = null
   private infoListener?: (info: EngineInfo) => void
-  private readonly mobile: boolean
   private readonly hashSizeMb: number
   // Keep the same full-strength search profile on desktop and mobile.
   private readonly searchDepth: number
@@ -37,7 +36,7 @@ export class MoisesEngine {
   ) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
-    this.mobile = options.mobile ?? detectMobileClient()
+    void (options.mobile ?? detectMobileClient()) // Detect without reducing the engine strength on phones.
     this.hashSizeMb = 128
     this.searchDepth = 26
   }
