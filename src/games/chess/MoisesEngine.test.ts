@@ -61,7 +61,7 @@ describe('MoisesEngine', () => {
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true })
 
     await engine.start()
-    expect(worker.commands).toContain('setoption name Hash value 128')
+    expect(worker.commands).toContain('setoption name Hash value 32')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
 
@@ -78,5 +78,16 @@ describe('MoisesEngine', () => {
     await engine.search('startpos')
     expect(worker.commands).toContain('setoption name Hash value 128')
     expect(worker.commands).toContain('go depth 26')
+    engine.destroy()
+  })
+
+  it('adapts only the RAM cache for low-memory devices, never depth or time', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true, deviceMemoryGb: 4 })
+    await engine.search('startpos')
+    expect(worker.commands).toContain('setoption name Hash value 32')
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+    expect(worker.commands).toContain('go depth 26')
+    expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
     engine.destroy()
   })

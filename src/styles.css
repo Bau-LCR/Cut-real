@@ -3938,3 +3938,40 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .multi-square-last-from{box-shadow:inset 0 0 0 3px #f0c35b!important}
 @keyframes multi-piece-arrive{0%{transform:scale(.72);filter:brightness(1.9)}65%{transform:scale(1.07);filter:brightness(1.25)}100%{transform:scale(1);filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){.multi-square-last-to{animation:none!important}}
+
+
+/* Mobile chess header: keep Moisés and the player's profile in separate rows. */
+@media(max-width:700px){
+ .chess-wrap:not(.chess-setup-screen)>.chess-head{
+   display:grid!important;
+   grid-template-columns:60px minmax(0,1fr)!important;
+   grid-template-rows:auto auto!important;
+   align-items:start!important;
+   gap:10px 12px!important;
+   overflow:visible!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head>.moises-avatar.small{
+   grid-column:1!important;grid-row:1!important;
+   width:56px!important;height:64px!important;
+   align-self:start!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head>.chess-profile-details{
+   grid-column:2!important;grid-row:1!important;
+   width:100%!important;min-width:0!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head>.chess-user-profile{
+   grid-column:1/-1!important;grid-row:2!important;
+   justify-self:start!important;align-self:start!important;
+   width:max-content!important;max-width:100%!important;
+   min-width:0!important;margin:2px 0 0!important;
+   position:relative!important;inset:auto!important;transform:none!important;
+   z-index:1!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head>.chess-user-profile img{
+   width:34px!important;height:34px!important;flex:none!important;
+ }
+ .chess-wrap:not(.chess-setup-screen)>.chess-head>.chess-user-profile b{
+   max-width:min(55vw,220px)!important;overflow:hidden!important;
+   text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+}

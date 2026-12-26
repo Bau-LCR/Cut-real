@@ -1,7 +1,7 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void }
 type WorkerFactory = (url: string) => Worker
-type EngineOptions = { mobile?: boolean }
+type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number }
 
 function detectMobileClient() {
   if (typeof navigator === 'undefined') return false
@@ -26,7 +26,7 @@ export class MoisesEngine {
   private startupTimer: ReturnType<typeof setTimeout> | null = null
   private infoListener?: (info: EngineInfo) => void
   private readonly hashSizeMb: number
-  // Keep the same full-strength search profile on desktop and mobile.
+  // Search depth and UCI strength remain unchanged; only RAM reserved for the transposition table adapts to the device.
   private readonly searchDepth: number
 
   constructor(
@@ -36,8 +36,15 @@ export class MoisesEngine {
   ) {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
-    void (options.mobile ?? detectMobileClient()) // Detect without reducing the engine strength on phones.
-    this.hashSizeMb = 128
+    const mobile = options.mobile ?? detectMobileClient()
+    const reportedMemory = options.deviceMemoryGb ?? (
+      typeof navigator !== 'undefined' ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : 0
+    )
+    // Hash is a RAM cache, not a thinking-depth or time limit. Avoid WebAssembly
+    // allocation failures on phones while retaining Skill 20 and depth 26.
+    this.hashSizeMb = mobile
+      ? (reportedMemory >= 8 ? 64 : 32)
+      : (reportedMemory > 0 && reportedMemory <= 4 ? 64 : 128)
     this.searchDepth = 26
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
