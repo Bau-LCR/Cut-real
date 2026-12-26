@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -138,4 +138,15 @@ describe('multiplayer visual tactical indicators', () => {
     const next = applyMultiMove(state, 0, { from: { x: 4, y: 5 }, to: { x: 5, y: 7 } })
     expect(next.lastMoveQuality).toBe('brilliant')
   })
+  it('allows Moises to accept a balanced draw offer', () => {
+    const initial = createMultiGame(4)
+    expect(shouldAcceptMultiDraw(initial, 3)).toBe(true)
+  })
+
+  it('makes Moises reject a draw when he has a decisive material lead', () => {
+    const initial = createMultiGame(4)
+    const winning = { ...initial, pieces: initial.pieces.filter(piece => piece.seat === 3 || piece.kind === 'king') }
+    expect(shouldAcceptMultiDraw(winning, 3)).toBe(false)
+  })
+
 })
