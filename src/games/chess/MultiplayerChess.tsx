@@ -215,6 +215,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
           if(declined!==undefined)next=rejectMultiDraw(next,declined)
         }else next=packet.action==='accept'?acceptMultiDraw(game,player.seat):rejectMultiDraw(game,player.seat)
         void broadcastState(next)
+        if(packet.action==='reject')resumeAutomatedTurn(next,current)
       }
       if(packet.kind==='move-request'&&host&&packet.move){
         const current=roomRef.current,game=stateRef.current
@@ -305,6 +306,17 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     }catch(error){console.warn('[Moisés Multiplayer] Movimiento automático rechazado:',error)}
     finally{automatedTurnRef.current=false}
   }
+  const resumeAutomatedTurn=(next:MultiState,currentRoom=roomRef.current)=>{
+    if(!currentRoom||next.winner!==null||next.drawn||next.drawOffer!==null)return
+    const seat=next.turn
+    const automated=currentRoom.players.some(p=>p.bot&&p.seat===seat)||(currentRoom.includeMoises&&seat===currentRoom.capacity-1)
+    if(!automated)return
+    window.setTimeout(()=>{
+      const latest=stateRef.current
+      if(!hostRef.current||!latest||latest.turn!==seat||latest.drawOffer!==null||latest.winner!==null||latest.drawn)return
+      void playAutomatedTurn(currentRoom)
+    },80)
+  }
   const saveRoomConfig=()=>{
     const clean=roomName.trim().replace(/\s+/g,' ').slice(0,36)
     if(!clean){toast('error','Escribí un nombre para la sala.');return}
@@ -361,7 +373,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     if(piece?.seat===mySeat){setSelected(cell);setLegal(getLegalMoves(state,mySeat).filter(m=>m.from.x===cell.x&&m.from.y===cell.y).map(m=>m.to))}else{setSelected(null);setLegal([])}
   }
   const choosePromotion=(kind:PieceKind)=>{if(!pendingPromotion)return;const to=pendingPromotion.to;setPendingPromotion(null);requestMove(to,kind as MultiMove['promotion'])}
-  const drawAction=(action:'offer'|'accept'|'reject')=>{if(!state||mySeat===null)return;if(hostRef.current){const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];let next:MultiState;if(action==='offer'){const accepted=automatic.filter(seat=>shouldAcceptMultiDraw(state,seat));next=offerMultiDraw(state,mySeat,accepted);const declined=automatic.find(seat=>!shouldAcceptMultiDraw(state,seat));if(declined!==undefined)next=rejectMultiDraw(next,declined)}else next=action==='accept'?acceptMultiDraw(state,mySeat):rejectMultiDraw(state,mySeat);void broadcastState(next)}else void send({kind:'draw-action',from:user.userId,action})}
+  const drawAction=(action:'offer'|'accept'|'reject')=>{if(!state||mySeat===null)return;if(hostRef.current){const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];let next:MultiState;if(action==='offer'){const accepted=automatic.filter(seat=>shouldAcceptMultiDraw(state,seat));next=offerMultiDraw(state,mySeat,accepted);const declined=automatic.find(seat=>!shouldAcceptMultiDraw(state,seat));if(declined!==undefined)next=rejectMultiDraw(next,declined)}else next=action==='accept'?acceptMultiDraw(state,mySeat):rejectMultiDraw(state,mySeat);void broadcastState(next);if(action==='reject')resumeAutomatedTurn(next,room)}else void send({kind:'draw-action',from:user.userId,action})}
   const leaveRoom=async(notify=true)=>{
     const current=roomRef.current
     if(notify&&hostRef.current&&current)await send({kind:'host-left',from:user.userId})

@@ -43,7 +43,7 @@ export class MoisesEngine {
     // Hash is a RAM cache, not a thinking-depth or time limit. Avoid WebAssembly
     // allocation failures on phones while retaining Skill 20 and depth 26.
     this.hashSizeMb = mobile
-      ? (reportedMemory >= 8 ? 64 : 32)
+      ? (reportedMemory >= 4 ? 64 : 32)
       : (reportedMemory > 0 && reportedMemory <= 4 ? 64 : 128)
     this.searchDepth = 26
   }
