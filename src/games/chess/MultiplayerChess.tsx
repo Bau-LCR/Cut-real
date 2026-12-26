@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../store/auth'
 import { useUi } from '../../store/ui'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isKingInCheck, isPromotionMove, offerMultiDraw, rejectMultiDraw, type MultiMove, type MultiState, type PieceKind, type Seat, type VariantPlayers } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isKingInCheck, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw, type MultiMove, type MultiState, type PieceKind, type Seat, type VariantPlayers } from './MultiplayerRules'
 
 type Player = { userId:string; name:string; avatarUrl:string|null; seat:Seat; host:boolean; online:boolean; bot?:boolean }
 type RoomMeta = { code:string; name:string; capacity:VariantPlayers; includeMoises:boolean; hostId:string; players:Player[]; started:boolean; state:MultiState|null; matchId?:string }
@@ -201,7 +201,13 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
         const current=roomRef.current,game=stateRef.current,player=current?.players.find(p=>p.userId===packet.from)
         if(!current||!game||!player||player.bot)return
         const automatic:Seat[]=[...current.players.filter(p=>p.bot).map(p=>p.seat),...(current.includeMoises?[current.capacity-1 as Seat]:[])]
-        const next=packet.action==='offer'?offerMultiDraw(game,player.seat,automatic):packet.action==='accept'?acceptMultiDraw(game,player.seat):rejectMultiDraw(game,player.seat)
+        let next:MultiState
+        if(packet.action==='offer'){
+          const accepted=automatic.filter(seat=>shouldAcceptMultiDraw(game,seat))
+          next=offerMultiDraw(game,player.seat,accepted)
+          const declined=automatic.find(seat=>!shouldAcceptMultiDraw(game,seat))
+          if(declined!==undefined)next=rejectMultiDraw(next,declined)
+        }else next=packet.action==='accept'?acceptMultiDraw(game,player.seat):rejectMultiDraw(game,player.seat)
         void broadcastState(next)
       }
       if(packet.kind==='move-request'&&host&&packet.move){
@@ -315,7 +321,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
     if(piece?.seat===mySeat){setSelected(cell);setLegal(getLegalMoves(state,mySeat).filter(m=>m.from.x===cell.x&&m.from.y===cell.y).map(m=>m.to))}else{setSelected(null);setLegal([])}
   }
   const choosePromotion=(kind:PieceKind)=>{if(!pendingPromotion)return;const to=pendingPromotion.to;setPendingPromotion(null);requestMove(to,kind as MultiMove['promotion'])}
-  const drawAction=(action:'offer'|'accept'|'reject')=>{if(!state||mySeat===null)return;if(hostRef.current){const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];const next=action==='offer'?offerMultiDraw(state,mySeat,automatic):action==='accept'?acceptMultiDraw(state,mySeat):rejectMultiDraw(state,mySeat);void broadcastState(next)}else void send({kind:'draw-action',from:user.userId,action})}
+  const drawAction=(action:'offer'|'accept'|'reject')=>{if(!state||mySeat===null)return;if(hostRef.current){const automatic:Seat[]=[...players.filter(p=>p.bot).map(p=>p.seat),...(room?.includeMoises&&room.capacity>0?[room.capacity-1 as Seat]:[])];let next:MultiState;if(action==='offer'){const accepted=automatic.filter(seat=>shouldAcceptMultiDraw(state,seat));next=offerMultiDraw(state,mySeat,accepted);const declined=automatic.find(seat=>!shouldAcceptMultiDraw(state,seat));if(declined!==undefined)next=rejectMultiDraw(next,declined)}else next=action==='accept'?acceptMultiDraw(state,mySeat):rejectMultiDraw(state,mySeat);void broadcastState(next)}else void send({kind:'draw-action',from:user.userId,action})}
   const leaveRoom=async(notify=true)=>{
     const current=roomRef.current
     if(notify&&hostRef.current&&current)await send({kind:'host-left',from:user.userId})
