@@ -27,8 +27,7 @@ export class MoisesEngine {
   private infoListener?: (info: EngineInfo) => void
   private readonly mobile: boolean
   private readonly hashSizeMb: number
-  // Mobile devices use a lighter search profile to avoid worker crashes and
-  // memory pressure on phones. Skill remains 20 on every device.
+  // Keep the same full-strength search profile on desktop and mobile.
   private readonly searchDepth: number
 
   constructor(
@@ -39,8 +38,8 @@ export class MoisesEngine {
     this.workerUrl = workerUrl
     this.createWorker = createWorker
     this.mobile = options.mobile ?? detectMobileClient()
-    this.hashSizeMb = this.mobile ? 32 : 128
-    this.searchDepth = this.mobile ? 20 : 26
+    this.hashSizeMb = 128
+    this.searchDepth = 26
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }

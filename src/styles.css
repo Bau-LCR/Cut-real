@@ -3903,3 +3903,24 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 
 .chess-draw-offer{min-height:42px!important;padding:9px 15px!important;border:1px solid #d5ad55!important;background:linear-gradient(135deg,#57431d,#302817)!important;color:#ffe7a3!important;font-weight:800!important;border-radius:10px!important}
 .chess-setup>.chess-profile-saved{display:none!important}
+
+
+/* Chess setup layout repair: remove the empty profile column and stack controls. */
+.chess-setup-screen{width:min(100%,980px)!important;max-width:980px!important;margin:0 auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;padding:clamp(10px,2vw,22px)!important}
+.chess-setup-screen>.chess-hero{width:100%!important;display:flex!important;align-items:center!important;gap:22px!important;padding:18px 22px!important;min-height:150px!important}
+.chess-setup{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;max-width:100%!important;padding:clamp(16px,2vw,24px)!important}
+.chess-setup>h2{width:100%;margin:0 0 4px!important;padding-bottom:12px!important;border-bottom:1px solid var(--line)!important}
+.chess-setup>.chess-opponent-picker,.chess-setup>.chess-profile-saved,.chess-setup>.chess-profile-first-photo,.chess-setup>.chess-nickname-field,.chess-setup>.chess-save-nickname{display:none!important}
+.chess-setup>.chess-global-stats,.chess-setup>.chess-player-stats,.chess-setup>.chess-leaderboard-trigger,.chess-setup>.chess-check,.chess-setup>button.primary,.chess-setup>.chess-saved-games{width:100%!important;max-width:none!important;margin:0!important}
+.chess-setup>.chess-global-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.chess-setup>.chess-global-stats>b{grid-column:1/-1!important}
+.chess-setup>.chess-leaderboard-trigger{align-self:flex-start!important;width:auto!important}
+.chess-setup>.chess-check{display:flex!important;align-items:center!important;gap:10px!important;min-height:58px!important}
+.chess-setup>button.primary{min-height:48px!important;font-weight:800!important}
+@media(max-width:700px){.chess-setup-screen>.chess-hero{padding:14px!important;gap:12px!important;min-height:110px!important}.chess-setup-screen>.chess-hero .moises-avatar{width:74px!important;height:88px!important;flex:0 0 74px!important}.chess-setup>.chess-global-stats{grid-template-columns:1fr!important}.chess-setup>.chess-global-stats>b{grid-column:1!important}}
+/* Three-player board: square cells, retaining the triangular footprint. */
+.multi-three-square-board{display:flex!important;flex-direction:column!important;align-items:center!important;width:min(100%,920px)!important;max-width:920px!important;min-width:0!important;padding:clamp(8px,1.4vw,16px)!important;gap:0!important;border:5px solid #344454!important;border-radius:14px!important;background:linear-gradient(145deg,#182432,#101820)!important;box-shadow:0 14px 36px #0007!important;overflow:hidden!important}
+.multi-three-square-board .hex-board-row{display:flex!important;justify-content:center!important;align-items:stretch!important;width:100%!important;height:auto!important;margin:0!important;gap:0!important}
+.multi-three-square-board .hex-board-cell{flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0!important;aspect-ratio:1!important;margin:0!important;padding:0!important;clip-path:none!important;border:1px solid rgba(45,57,70,.7)!important;display:grid!important;place-items:center!important;font-size:clamp(14px,2.7vw,34px)!important;line-height:1!important;font-weight:800!important;filter:none!important}
+.multi-three-square-board .hex-board-cell:focus-visible{outline:2px solid #fff!important;outline-offset:-3px!important;z-index:2!important}
+@media(max-width:700px){.multi-three-square-board{width:min(100%,calc(100vw - 34px))!important;padding:5px!important;border-width:3px!important}.multi-three-square-board .hex-board-cell{font-size:clamp(11px,3.3vw,22px)!important}}
