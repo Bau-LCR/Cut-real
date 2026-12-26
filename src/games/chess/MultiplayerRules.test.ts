@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, canAutomatedOfferMultiDraw, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw, shouldAcceptMultiDraw } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -93,6 +93,11 @@ describe('multiplayer special chess rules', () => {
     expect(rejected.drawOffer).toBeNull()
     expect(rejected.drawVotes).toEqual([])
     expect(getLegalMoves(rejected, rejected.turn).length).toBeGreaterThan(0)
+    expect(canAutomatedOfferMultiDraw(rejected, rejected.turn)).toBe(false)
+    const move = getLegalMoves(rejected, rejected.turn)[0]
+    const continued = applyMultiMove(rejected, rejected.turn, move)
+    expect(continued.drawOffer).toBeNull()
+    expect(canAutomatedOfferMultiDraw(continued, continued.turn)).toBe(true)
   })
 
   it('requires an agreed draw from every remaining seat', () => {
