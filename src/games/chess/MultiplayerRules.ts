@@ -282,7 +282,7 @@ export function shouldAcceptMultiDraw(state:MultiState,seat:Seat):boolean {
   return own-strongest<2.5 && own-average<3.5
 }
 export function canAutomatedOfferMultiDraw(state:MultiState,seat:Seat):boolean {
-  return state.winner===null&&!state.drawn&&!state.eliminated.includes(seat)&&state.drawOffer==null&&state.drawDeclinedAt!==`${state.ply}:${seat}`
+  return state.winner===null&&!state.drawn&&state.turn===seat&&!state.eliminated.includes(seat)&&state.drawOffer==null&&state.drawDeclinedAt!==`${state.ply}:${seat}`
 }
 export function offerMultiDraw(state:MultiState,seat:Seat,automaticSeats:Seat[]=[]):MultiState {
   if(state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
