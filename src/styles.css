@@ -3900,3 +3900,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .multi-game-panel .hex-board-row+.hex-board-row{margin-top:clamp(-10px,-.85vw,-5px)!important}
 .multi-game-panel .hex-board-cell{flex-basis:clamp(27px,4vw,48px)!important;width:clamp(27px,4vw,48px)!important;height:clamp(25px,3.6vw,43px)!important;margin:0 -5px!important;font-size:clamp(18px,2.8vw,32px)!important;filter:drop-shadow(0 2px 2px #0008)!important}
 @media(max-width:700px){.multi-chat-messages{max-height:190px!important;min-height:90px!important}.multi-game-panel .multi-hex-board{padding:12px 3px!important;border-width:3px!important}.multi-game-panel .hex-board-row{height:clamp(20px,5.2vw,31px)!important}.multi-game-panel .hex-board-cell{flex-basis:clamp(20px,5.2vw,31px)!important;width:clamp(20px,5.2vw,31px)!important;height:clamp(19px,5vw,30px)!important;margin:0 -3px!important;font-size:clamp(13px,3.7vw,23px)!important}}
+
+.chess-draw-offer{min-height:42px!important;padding:9px 15px!important;border:1px solid #d5ad55!important;background:linear-gradient(135deg,#57431d,#302817)!important;color:#ffe7a3!important;font-weight:800!important;border-radius:10px!important}
+.chess-setup>.chess-profile-saved{display:none!important}
