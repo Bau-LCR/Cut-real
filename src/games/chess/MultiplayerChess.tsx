@@ -56,7 +56,7 @@ export function MultiplayerChess({onExit}:{onExit:()=>void}) {
   const moisesSeat=room?.includeMoises?((room.capacity-1) as Seat):null
 
   useEffect(()=>{roomRef.current=room},[room])
-  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url,multiplayer_wins,multiplayer_games').order('multiplayer_wins',{ascending:false}).order('multiplayer_games',{ascending:false}).limit(10).then(({data,error})=>{if(active&&!error&&data)setMultiRanking(data.map((p:any)=>({name:p.display_name||'Jugador',avatar:p.avatar_url??null,wins:Number(p.multiplayer_wins??0),games:Number(p.multiplayer_games??0)})))});return()=>{active=false}},[])
+  useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url,multiplayer_wins,multiplayer_games').not('display_name','is',null).not('display_name','like','Jugador-%').order('multiplayer_wins',{ascending:false}).order('multiplayer_games',{ascending:false}).limit(10).then(({data,error})=>{if(active&&!error&&data)setMultiRanking(data.filter((p:any)=>{const name=String(p.display_name??'').trim();return name.length>=2&&name.length<=20&&!name.startsWith('Jugador-')}).map((p:any)=>({name:String(p.display_name).trim(),avatar:p.avatar_url??null,wins:Number(p.multiplayer_wins??0),games:Number(p.multiplayer_games??0)})))});return()=>{active=false}},[])
   useEffect(()=>{mySeatRef.current=mySeat},[mySeat])
   useEffect(()=>{let active=true;void supabase.from('cr_chess_player_stats').select('display_name,avatar_url,games,wins,losses,moises_wins,multiplayer_games,multiplayer_wins,multiplayer_losses,multiplayer_moises_wins').eq('user_id',user.userId).maybeSingle().then(({data})=>{
     if(!active)return
