@@ -27,6 +27,8 @@ export interface MultiState {
   drawReason?: string | null
   drawOffer?: Seat | null
   drawVotes?: Seat[]
+  /** Position at which a draw offer was declined; prevents automated re-offers before a move. */
+  drawDeclinedAt?: string | null
   drawnSeats?: Seat[]
 }
 const key = (c: Cell) => c.x + ',' + c.y
@@ -279,6 +281,9 @@ export function shouldAcceptMultiDraw(state:MultiState,seat:Seat):boolean {
   const average=rivals.length?rivals.reduce((a,b)=>a+b,0)/rivals.length:0
   return own-strongest<2.5 && own-average<3.5
 }
+export function canAutomatedOfferMultiDraw(state:MultiState,seat:Seat):boolean {
+  return state.winner===null&&!state.drawn&&!state.eliminated.includes(seat)&&state.drawOffer==null&&state.drawDeclinedAt!==`${state.ply}:${seat}`
+}
 export function offerMultiDraw(state:MultiState,seat:Seat,automaticSeats:Seat[]=[]):MultiState {
   if(state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
   const votes=Array.from(new Set([seat,...automaticSeats]))
@@ -288,8 +293,7 @@ export function offerMultiDraw(state:MultiState,seat:Seat,automaticSeats:Seat[]=
 }
 export function rejectMultiDraw(state:MultiState,seat:Seat):MultiState {
   if(state.drawOffer===null||state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
-  if(seat===state.drawOffer)return {...state,drawOffer:null,drawVotes:[]}
-  return {...state,drawOffer:null,drawVotes:[]}
+  return {...state,drawOffer:null,drawVotes:[],drawDeclinedAt:`${state.ply}:${state.turn}`}
 }
 export function acceptMultiDraw(state:MultiState,seat:Seat):MultiState {
   if(state.drawOffer===null||state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
