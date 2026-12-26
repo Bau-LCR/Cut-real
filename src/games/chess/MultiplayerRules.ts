@@ -268,6 +268,17 @@ export function isPromotionMove(state:MultiState,seat:Seat,from:Cell,to:Cell):bo
   const progress=(to.x-(state.size-1)/2)*forward.x+(to.y-(state.size-1)/2)*forward.y
   return progress>=farthest-1.01
 }
+/** Automated opponents accept a draw only when their material position is not clearly superior. */
+export function shouldAcceptMultiDraw(state:MultiState,seat:Seat):boolean {
+  if(state.winner!==null||state.drawn||state.eliminated.includes(seat))return false
+  const value:Record<PieceKind,number>={king:0,queen:9,rook:5,bishop:3,knight:3,pawn:1}
+  const active=state.seats.filter(s=>!state.eliminated.includes(s))
+  const own=state.pieces.filter(p=>p.seat===seat).reduce((n,p)=>n+value[p.kind],0)
+  const rivals=active.filter(s=>s!==seat).map(s=>state.pieces.filter(p=>p.seat===s).reduce((n,p)=>n+value[p.kind],0))
+  const strongest=rivals.length?Math.max(...rivals):0
+  const average=rivals.length?rivals.reduce((a,b)=>a+b,0)/rivals.length:0
+  return own-strongest<2.5 && own-average<3.5
+}
 export function offerMultiDraw(state:MultiState,seat:Seat,automaticSeats:Seat[]=[]):MultiState {
   if(state.winner!==null||state.drawn||state.eliminated.includes(seat))return state
   const votes=Array.from(new Set([seat,...automaticSeats]))
