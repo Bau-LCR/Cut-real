@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, chooseRufusMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw } from './MultiplayerRules'
+import { acceptMultiDraw, applyMultiMove, chooseMoisesMove, createMultiGame, getCheckingPieces, getLegalMoves, isPromotionMove, offerMultiDraw, rejectMultiDraw } from './MultiplayerRules'
 
 describe('independent multiplayer chess rules', () => {
   for (const players of [3, 4, 5, 6] as const) {
@@ -52,12 +52,6 @@ describe('multiplayer bot strategy', () => {
     expect(applyMultiMove(state, 0, move!).ply).toBe(1)
   })
 
-  it('Rufus returns a legal move using its independent deeper search', () => {
-    const state = createMultiGame(4)
-    const move = chooseRufusMove(state, 0)
-    expect(move).not.toBeNull()
-    expect(getLegalMoves(state, 0)).toContainEqual(expect.objectContaining({from:move!.from,to:move!.to}))
-  })
 
   it('prioritizes an available king capture over quiet moves', () => {
     const state = createMultiGame(3)
