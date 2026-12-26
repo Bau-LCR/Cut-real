@@ -43,7 +43,7 @@ export class MoisesEngine {
     // Hash is a RAM cache, not a thinking-depth or time limit. Avoid WebAssembly
     // allocation failures on phones while retaining Skill 20 and depth 26.
     this.hashSizeMb = mobile
-      ? (reportedMemory >= 4 ? 64 : 32)
+      ? (reportedMemory >= 6 ? 128 : reportedMemory >= 3 ? 64 : reportedMemory > 0 ? 32 : 64)
       : (reportedMemory > 0 && reportedMemory <= 4 ? 64 : 128)
     this.searchDepth = 26
   }
@@ -82,10 +82,15 @@ export class MoisesEngine {
           const line = typeof data === 'string' ? data.trim() :
             (data && typeof data === 'object' ? String((data as any).data ?? (data as any).line ?? '').trim() : '')
           if (line === 'uciok' && this.state === 'starting') {
+            // Keep the same maximum-strength profile on every device. The only
+            // device-adaptive setting is the RAM cache; no clock, movetime,
+            // node cap, or reduced search depth is applied on mobile.
+            worker.postMessage('setoption name Threads value 1')
             worker.postMessage('setoption name Skill Level value 20')
             worker.postMessage('setoption name UCI_LimitStrength value false')
             worker.postMessage('setoption name Hash value ' + this.hashSizeMb)
             worker.postMessage('setoption name MultiPV value 1')
+            worker.postMessage('setoption name Ponder value false')
             worker.postMessage('isready')
             return
           }

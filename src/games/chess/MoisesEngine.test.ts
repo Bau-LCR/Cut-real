@@ -25,6 +25,7 @@ describe('MoisesEngine', () => {
     expect(engine.isReady).toBe(true)
     expect(worker.commands).toContain('uci')
     expect(worker.commands).toContain('setoption name Hash value 128')
+    expect(worker.commands).toContain('setoption name Threads value 1')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
     expect(worker.commands).toContain('isready')
@@ -61,7 +62,7 @@ describe('MoisesEngine', () => {
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true })
 
     await engine.start()
-    expect(worker.commands).toContain('setoption name Hash value 32')
+    expect(worker.commands).toContain('setoption name Hash value 64')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('setoption name UCI_LimitStrength value false')
 
@@ -85,9 +86,20 @@ describe('MoisesEngine', () => {
     const worker = new FakeWorker()
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true, deviceMemoryGb: 4 })
     await engine.search('startpos')
-    expect(worker.commands).toContain('setoption name Hash value 32')
+    expect(worker.commands).toContain('setoption name Hash value 64')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
     expect(worker.commands).toContain('go depth 26')
     expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
     engine.destroy()
+  })
+
+  it('allocates a larger mobile hash only when device memory allows it', async () => {
+    for (const [memory, expected] of [[2,32],[4,64],[8,128]] as const) {
+      const worker = new FakeWorker()
+      const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { mobile: true, deviceMemoryGb: memory })
+      await engine.start()
+      expect(worker.commands).toContain('setoption name Hash value ' + expected)
+      expect(worker.commands).toContain('go depth 26')
+      engine.destroy()
+    }
   })

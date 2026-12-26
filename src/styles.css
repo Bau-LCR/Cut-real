@@ -3918,33 +3918,35 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .chess-setup>.chess-check{display:flex!important;align-items:center!important;gap:10px!important;min-height:58px!important}
 .chess-setup>button.primary{min-height:48px!important;font-weight:800!important}
 @media(max-width:700px){.chess-setup-screen>.chess-hero{padding:14px!important;gap:12px!important;min-height:110px!important}.chess-setup-screen>.chess-hero .moises-avatar{width:74px!important;height:88px!important;flex:0 0 74px!important}.chess-setup>.chess-global-stats{grid-template-columns:1fr!important}.chess-setup>.chess-global-stats>b{grid-column:1!important}}
-/* Three-player board: every square has the same fixed size on every row. */
+/* Three-player chess: a centered triangular footprint made from true square cells. */
 .multi-three-square-board{
- --three-cell:max(10px,min(44px,calc((100vw - 48px)/21),calc((100dvh - 300px)/21)));
- display:flex!important;flex-direction:column!important;align-items:center!important;
- width:max-content!important;max-width:100%!important;min-width:0!important;
- padding:clamp(6px,1vw,12px)!important;gap:0!important;
- border:4px solid #344454!important;border-radius:14px!important;
- background:linear-gradient(145deg,#182432,#101820)!important;
- box-shadow:0 14px 36px #0007!important;overflow:visible!important;
+  width:min(100%,min(78vw,calc(100dvh - 260px),760px))!important;
+  max-width:100%!important;min-width:0!important;aspect-ratio:1/1!important;
+  height:auto!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:0!important;
+  padding:clamp(5px,1vw,12px)!important;box-sizing:border-box!important;
+  border:4px solid #344454!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#182432,#101820)!important;
+  box-shadow:0 14px 36px #0007!important;overflow:hidden!important;
 }
-.multi-three-square-board .hex-board-row{
- display:flex!important;justify-content:center!important;align-items:stretch!important;
- width:max-content!important;height:var(--three-cell)!important;
- flex:0 0 var(--three-cell)!important;margin:0!important;gap:0!important;
+.multi-three-square-board .three-square-row{
+  display:flex!important;justify-content:center!important;align-items:stretch!important;
+  flex:1 1 0!important;min-height:0!important;height:calc(100% / 21)!important;
+  margin:0!important;gap:0!important;max-width:100%!important;
 }
-.multi-three-square-board .hex-board-cell{
- flex:0 0 var(--three-cell)!important;width:var(--three-cell)!important;
- height:var(--three-cell)!important;min-width:var(--three-cell)!important;
- aspect-ratio:1!important;margin:0!important;padding:0!important;
- clip-path:none!important;border:1px solid rgba(45,57,70,.7)!important;
- display:grid!important;place-items:center!important;
- font-size:clamp(10px,calc(var(--three-cell)*.68),30px)!important;
- line-height:1!important;font-weight:800!important;filter:none!important;
+.multi-three-square-board .three-square-cell{
+  flex:1 1 0!important;width:auto!important;min-width:0!important;
+  height:100%!important;min-height:0!important;aspect-ratio:1/1!important;
+  margin:0!important;padding:0!important;clip-path:none!important;
+  border:1px solid rgba(45,57,70,.7)!important;box-sizing:border-box!important;
+  display:grid!important;place-items:center!important;font-size:clamp(10px,2.1vw,30px)!important;
+  line-height:1!important;font-weight:800!important;filter:none!important;
 }
-.multi-three-square-board .hex-board-cell:focus-visible{outline:2px solid #fff!important;outline-offset:-3px!important;z-index:2!important}
-@media(max-width:700px){.multi-three-square-board{padding:4px!important;border-width:3px!important}.multi-three-square-board .hex-board-cell{font-size:clamp(10px,calc(var(--three-cell)*.68),22px)!important}}
-
+.multi-three-square-board .three-square-cell:focus-visible{outline:2px solid #fff!important;outline-offset:-3px!important;z-index:2!important}
+@media(max-width:700px){
+  .multi-three-square-board{width:min(100%,min(calc(100vw - 36px),calc(100dvh - 330px),620px))!important;padding:3px!important;border-width:3px!important}
+  .multi-three-square-board .three-square-cell{font-size:clamp(9px,4vw,22px)!important}
+}
 
 /* Multiplayer Moises laser: bright beam with a short impact flash. */
 .multi-board-stage{position:relative!important;overflow:visible!important}
