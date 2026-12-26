@@ -3824,3 +3824,5 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th 
 .multi-chat-compose input{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:9px 10px;background:var(--input,rgba(0,0,0,.2));color:var(--text);}
 .multi-board-caption{display:none!important;}
 @media(max-width:700px){.multi-game-panel{padding:10px!important;}.multi-board-stage{max-height:none!important;overflow:visible!important;}.multi-square-board,.multi-hex-board{width:min(100%,calc(100vw - 36px))!important;max-width:100%!important;}.multi-chat{width:100%;}.multi-chat-messages{max-height:160px;}.multi-turn-banner{padding:10px!important;}}
+
+.multi-ranking{margin-top:12px;}.multi-ranking-row{display:grid;grid-template-columns:24px 30px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}.multi-ranking-row img{width:28px;height:28px;border-radius:50%;object-fit:cover;}.multi-ranking-row small{opacity:.7;text-align:right;}@media(max-width:600px){.multi-ranking-row{grid-template-columns:22px 28px minmax(0,1fr);}.multi-ranking-row small{grid-column:3;text-align:left;}}
