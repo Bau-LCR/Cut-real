@@ -6,7 +6,7 @@ type PlantDef = { id: PlantId; name: string; emoji: string; cost: number; hp: nu
 type Plant = { id:number; type:PlantId; row:number; col:number; hp:number; timer:number }
 type Zombie = { id:number; kind:number; row:number; x:number; hp:number; max:number; speed:number; bite:number; attack:number; slow:number }
 type Shot = { id:number; row:number; x:number; damage:number; slow:number; color:string }
-type Sun = { id:number; x:number; y:number; life:number }
+type Sun = { id:number; x:number; y:number; life:number; value?:number }
 type State = { plants:Plant[]; zombies:Zombie[]; shots:Shot[]; suns:Sun[]; sun:number; elapsed:number; spawned:number; kills:number; mowers:boolean[]; status:'ready'|'playing'|'won'|'lost'; message:string }
 const PLANTS:PlantDef[] = [
  {id:'sunflower',name:'Girasol',emoji:'🌻',cost:50,hp:100,rate:6000,damage:0,role:'Produce soles',unlock:1},
