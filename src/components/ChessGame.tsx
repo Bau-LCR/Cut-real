@@ -267,11 +267,16 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
    setStatus('El asistente se está deteniendo. La partida sigue disponible.');return;
   }
   if(!row||row.status!=='active'||!chess.current)return;
-  const client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`);
+  let client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`,undefined,{profile:'assistant'});
   adminEngine.current=client;autoPilotRef.current=true;setAutoPilot(true);setBotMoves([]);
   setStatus('El asistente está iniciando su motor local…');setBusy(true);
   try{
-   if(!chaosMode)await client.start();
+   if(!chaosMode){
+    try{await client.start()}catch(startError){
+     console.warn('[Asistente de ajedrez] Reiniciando motor tras un fallo de inicio:',startError);
+     client.destroy();client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`,undefined,{profile:'assistant',searchDepth:30,hashSizeMb:128});adminEngine.current=client;await client.start();
+    }
+   }
    let localMoves:Move[]=[...(row.moves??[])],guard=0;
    setStatus('El asistente está jugando por vos. '+opponentName+' espera su turno…');
    while(autoPilotRef.current&&chess.current&&(chaosMode||!chess.current.isGameOver())&&guard++<(chaosMode?20:240)){
@@ -294,11 +299,30 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
      if(guard>=20){setStatus('El asistente completó 20 rondas en Modo Locura.');break}
      continue;
     }
-    const best=await client.search(current.fen());
+    // Cada bando conserva su propia inteligencia: el asistente juega blancas
+    // con profundidad superior; Moisés responde con su motor original sin cambios.
+    let best='(none)';
+    if(current.turn()==='w'){
+     client.onInfo(info=>{if(info.depth)setStatus('El asistente calcula… profundidad '+info.depth)});
+     try{best=await client.search(current.fen())}catch(searchError){
+      if(!autoPilotRef.current)break;
+      console.warn('[Asistente de ajedrez] Búsqueda fallida; reintentando con motor recuperado:',searchError);
+      client.destroy();client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`,undefined,{profile:'assistant',searchDepth:30,hashSizeMb:128});adminEngine.current=client;await client.start();
+      client.onInfo(info=>{if(info.depth)setStatus('El asistente recuperado calcula… profundidad '+info.depth)});
+      best=await client.search(current.fen());
+     }
+    }else{
+     const moises=await getEngine();
+     moises.onInfo(info=>{if(info.depth)setStatus('Moisés está calculando… profundidad '+info.depth)});
+     best=await moises.search(current.fen());
+     moises.onInfo(undefined);
+    }
     if(!autoPilotRef.current)break;
-    if(!best||best==='(none)')break;
-    const mv=current.move({from:best.slice(0,2),to:best.slice(2,4),promotion:best[4]??'q'});
-    if(!mv)throw new Error('stockfish-returned-illegal-move');
+    if(!best||best==='(none)')throw new Error('assistant-engine-returned-no-move');
+    const legalMove=current.moves({verbose:true}).find((candidate:any)=>candidate.from===best.slice(0,2)&&candidate.to===best.slice(2,4)&&(candidate.promotion??'')===(best[4]??''));
+    if(!legalMove)throw new Error('assistant-engine-returned-illegal-move');
+    const mv=current.move(legalMove);
+    client.onInfo(undefined);
     animatePiece(mv.from,mv.to,mv.color,mv.piece);playChessSound(mv.captured?'capture':'move');
     if(mv.color==='b'&&mv.captured)fireLaser(mv.to);
     localMoves=[...localMoves,{from:mv.from,to:mv.to,san:mv.san,fen:current.fen(),color:mv.color}];
