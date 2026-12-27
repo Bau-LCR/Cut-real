@@ -1,7 +1,7 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
-type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void }
+type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void; timer?: ReturnType<typeof setTimeout> }
 type WorkerFactory = (url: string) => Worker
-type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number }
+type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number; profile?: 'moises' | 'assistant'; searchDepth?: number; hashSizeMb?: number }
 
 function detectMobileClient() {
   if (typeof navigator === 'undefined') return false
@@ -28,6 +28,7 @@ export class MoisesEngine {
   private readonly hashSizeMb: number
   // Search depth and UCI strength remain unchanged; only RAM reserved for the transposition table adapts to the device.
   private readonly searchDepth: number
+  private readonly searchTimeoutMs: number
 
   constructor(
     workerUrl: string,
@@ -45,7 +46,10 @@ export class MoisesEngine {
     this.hashSizeMb = mobile
       ? (reportedMemory >= 6 ? 128 : reportedMemory >= 3 ? 64 : reportedMemory > 0 ? 32 : 64)
       : (reportedMemory > 0 && reportedMemory <= 4 ? 64 : 128)
-    this.searchDepth = 26
+    const assistant = options.profile === 'assistant'
+    this.hashSizeMb = options.hashSizeMb ?? (assistant ? (mobile ? 64 : 256) : this.hashSizeMb)
+    this.searchDepth = options.searchDepth ?? (assistant ? (mobile ? 30 : 34) : 26)
+    this.searchTimeoutMs = assistant ? 180000 : 0
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
@@ -107,6 +111,7 @@ export class MoisesEngine {
           if (line.startsWith('bestmove ')) {
             const pending = this.pending
             if (!pending) return
+            if (pending.timer) clearTimeout(pending.timer)
             this.pending = null
             const bestMove = line.split(/\s+/)[1] ?? '(none)'
             this.state = 'ready'
@@ -142,7 +147,13 @@ export class MoisesEngine {
     if (this.pending) throw new Error('engine-search-already-running')
     this.state = 'searching'
     return new Promise<string>((resolve, reject) => {
-      this.pending = { resolve, reject }
+      const pending: PendingSearch = { resolve, reject }
+      if (this.searchTimeoutMs > 0) pending.timer = setTimeout(() => {
+        if (this.pending !== pending) return
+        this.worker?.postMessage('stop')
+        this.failSearch(new Error('stockfish-search-timeout'))
+      }, this.searchTimeoutMs)
+      this.pending = pending
       try {
         this.worker!.postMessage('position fen ' + fen)
         this.worker!.postMessage('go depth ' + this.searchDepth)
@@ -156,12 +167,12 @@ export class MoisesEngine {
   destroy() {
     if (this.startupTimer !== null) clearTimeout(this.startupTimer)
     this.startupTimer = null
-    if (this.pending) { this.pending.reject(new Error('engine-destroyed')); this.pending = null }
+    if (this.pending) { if (this.pending.timer) clearTimeout(this.pending.timer); this.pending.reject(new Error('engine-destroyed')); this.pending = null }
     this.worker?.terminate(); this.worker = null; this.startup = null; this.state = 'destroyed'
   }
   private failSearch(error: Error) {
     if (!this.pending) return
-    const pending = this.pending; this.pending = null; this.state = 'failed'
+    const pending = this.pending; if (pending.timer) clearTimeout(pending.timer); this.pending = null; this.state = 'failed'
     this.worker?.terminate(); this.worker = null; this.startup = null; pending.reject(error)
   }
 }
