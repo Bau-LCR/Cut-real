@@ -89,7 +89,6 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
     const hp = selected === 'barkwall' ? 620 : 220
     setGame(g => ({ ...g, sun: g.sun - card.cost, plants: [...g.plants, { id: nextId++, kind: selected, row, col, hp, timer: 0 }] }))
   }
-  const collectSun = () => { if (game.status === 'playing') setGame(g => ({ ...g, sun: g.sun + 25 })) }
 
   return <main className="garden-web">
     <header className="garden-web-head">
@@ -98,7 +97,7 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
     </header>
     <section className="garden-web-panel">
       <div className="garden-web-toolbar">
-        <div className="garden-web-sun" onClick={collectSun} role="button" tabIndex={0} title="Tocá para recoger energía">☀ <b>{game.sun}</b><small>ENERGÍA</small></div>
+        <div className="garden-web-sun">☀ <b>{game.sun}</b><small>ENERGÍA</small></div>
         <div className="garden-web-cards">{CARDS.map(card => <button key={card.id} className={'garden-web-card ' + (selected === card.id ? 'active' : '')} onClick={() => setSelected(card.id)} disabled={game.status !== 'playing' || game.sun < card.cost}><span>{card.icon}</span><b>{card.name}</b><small>{card.cost} ☀</small><em>{card.desc}</em></button>)}</div>
         <div className="garden-web-progress"><b>{Math.min(game.spawned, TOTAL)} / {TOTAL}</b><small>ENEMIGOS</small><b>{game.kills}</b><small>DETENIDOS</small></div>
       </div>
