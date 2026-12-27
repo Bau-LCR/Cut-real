@@ -126,7 +126,7 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
       <div className="garden-web-campaign"><div><b>CAMPAÑA</b><span>Nivel {level} · {LEVEL_NAMES[level - 1]}</span></div><div className="garden-web-levels">{LEVEL_NAMES.map((name, i) => <button key={name} className={level === i + 1 ? 'current' : ''} disabled={i + 1 > unlocked} onClick={() => chooseLevel(i + 1)} title={name}>{i + 1}</button>)}</div></div>
       <div className="garden-web-toolbar">
         <div className="garden-web-sun">☀ <b>{game.sun}</b><small>SOLES</small></div>
-        <div className="garden-web-cards">{PLANTS.map(card => <button key={card.id} className={'garden-web-card ' + (selected === card.id ? 'active' : '')} onClick={() => setSelected(card.id)} disabled={game.phase !== 'playing' || game.sun < card.cost || cooldowns[card.id] > 0}><span>{card.icon}</span><b>{card.name}</b><small>{card.cost} ☀</small><em>{cooldowns[card.id] > 0 ? 'Recarga…' : card.description}</em></button>)}</div>
+        <div className="garden-web-cards">{PLANTS.map(card => <button key={card.id} className={'garden-web-card ' + (selected === card.id ? 'active' : '') + (game.sun < card.cost || cooldowns[card.id] > 0 ? ' unavailable' : '')} onClick={() => setSelected(card.id)} disabled={game.phase !== 'playing'}><span>{card.icon}</span><b>{card.name}</b><small>{card.cost} ☀</small><em>{cooldowns[card.id] > 0 ? 'Recarga…' : card.description}</em></button>)}</div>
         <div className="garden-web-progress"><b>{game.spawned}/{total}</b><small>OLEADA</small><b>{game.defeated}</b><small>VENCIDOS</small></div>
       </div>
       <div className="garden-web-board-wrap"><div className="garden-web-lawn">
@@ -138,7 +138,7 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
               {plant && <span className={'garden-web-plant ' + plant.kind}>{PLANTS.find(p => p.id === plant.kind)?.icon}<i style={{ width: Math.max(5, plant.hp / (PLANTS.find(p => p.id === plant.kind)?.hp || 1) * 100) + '%' }} /></span>}
             </button>
           })}
-          <div className="garden-web-enemy-lane">{game.zombies.filter(z => z.row === row).map(z => <span key={z.id} className={'garden-web-zombie ' + z.kind} style={{ left: ((9.1 - z.x) / 9.1 * 100) + '%' }} title={z.kind}><span>{z.kind === 'bucket' ? '🪣' : z.kind === 'cone' ? '🔺' : ''}</span>🧟<i style={{ width: Math.max(0, z.hp / z.maxHp * 100) + '%' }} /></span>)}</div>
+          <div className="garden-web-enemy-lane">{game.zombies.filter(z => z.row === row).map(z => <span key={z.id} className={'garden-web-zombie ' + z.kind} style={{ left: (z.x / 9.1 * 100) + '%' }} title={z.kind}><span>{z.kind === 'bucket' ? '🪣' : z.kind === 'cone' ? '🔺' : ''}</span>🧟<i style={{ width: Math.max(0, z.hp / z.maxHp * 100) + '%' }} /></span>)}</div>
           {game.shots.filter(s => s.row === row).map(s => <span key={s.id} className={'garden-web-shot ' + s.kind} style={{ left: ((s.x / 9.1) * 100) + '%' }} />)}
           {game.suns.filter(s => s.row === row).map(s => <button key={s.id} className="garden-web-sun-drop" style={{ left: (s.col / 9 * 100) + '%' }} onClick={() => collect(s.id)}>☀</button>)}
         </div>)}
