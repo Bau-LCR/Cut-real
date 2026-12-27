@@ -1,4 +1,4 @@
-import './GardenCard.css'
+import '../games/garden-defense/GardenCard.css'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChessGame } from '../components/ChessGame'
