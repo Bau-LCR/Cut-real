@@ -103,3 +103,26 @@ describe('MoisesEngine', () => {
       engine.destroy()
     }
   })
+
+
+describe('AssistantEngine profile', () => {
+  it('uses a stronger independent desktop search profile than Moisés', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { profile: 'assistant', mobile: false })
+    await engine.search('startpos')
+    expect(worker.commands).toContain('setoption name Hash value 256')
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+    expect(worker.commands).toContain('go depth 34')
+    expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
+    engine.destroy()
+  })
+
+  it('keeps the assistant stronger than Moisés on mobile without excessive hash allocation', async () => {
+    const worker = new FakeWorker()
+    const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { profile: 'assistant', mobile: true })
+    await engine.search('startpos')
+    expect(worker.commands).toContain('setoption name Hash value 64')
+    expect(worker.commands).toContain('go depth 30')
+    engine.destroy()
+  })
+})
