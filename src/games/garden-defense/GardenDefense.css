@@ -9,3 +9,14 @@
 @keyframes garden-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes garden-walk{from{margin-top:0}to{margin-top:3px}}@keyframes garden-plant-in{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}@keyframes garden-sun-pulse{to{transform:translate(-50%,-50%) scale(1.12)}}@keyframes garden-mist{to{opacity:.3}}
 @media(max-width:700px){.garden-header{gap:8px;height:68px}.garden-header h1{font-size:18px}.garden-back{font-size:11px;padding:8px}.garden-play{width:100%;padding:8px}.garden-hud{gap:6px;padding:7px}.garden-hud>button{font-size:9px;padding:7px 6px}.garden-sun{min-width:60px;padding:7px;font-size:15px}.garden-lane{height:clamp(64px,15vw,88px)}.garden-house{font-size:16px}.garden-seedbar button{min-width:70px}.garden-seedbar button b{font-size:8px}.garden-prep-foot{align-items:stretch;flex-direction:column}.garden-prep-foot button{width:100%}.garden-levels{align-items:flex-start;flex-direction:column}.garden-levels>div{justify-content:flex-start}.garden-seed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.garden-shell *{animation:none!important;transition:none!important}}
+
+/* Sprites vectoriales originales: cada criatura se dibuja en SVG y escala sin pixelarse. */
+.garden-art-sprite{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 3px #203b1e88);transform-origin:50% 85%}
+.garden-seed-grid button>span:has(.garden-art-sprite){width:54px;height:54px;display:grid;place-items:center;filter:none;animation:garden-bob 2.5s ease-in-out infinite}
+.garden-plant .garden-art-sprite{width:100%;height:100%}
+.garden-zombie{width:clamp(39px,5.6vw,62px);height:clamp(58px,8vw,88px);white-space:normal}
+.garden-zombie-art{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 3px #1c2a1c88)}
+.garden-mower-art{width:34px;height:25px;display:block;filter:drop-shadow(0 2px 2px #0008)}
+.garden-mower{width:38px;height:30px;display:flex;align-items:center}
+.garden-seedbar button>span:has(.garden-art-sprite){width:34px;height:34px;display:block}
+@media(max-width:700px){.garden-zombie{width:clamp(32px,8vw,48px);height:clamp(49px,12vw,67px)}.garden-mower-art{width:29px;height:21px}}
