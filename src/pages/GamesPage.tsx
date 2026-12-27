@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChessGame } from '../components/ChessGame'
 import { MinesweeperGame } from '../components/MinesweeperGame'
 import { LastZoneGame } from '../games/last-zone'
-import { GardenWeb } from '../games/garden-defense/GardenWeb'
+import { GardenOpenSource } from '../games/garden-defense/GardenOpenSource'
 import { MultiplayerChess } from '../games/chess/MultiplayerChess'
 
 type Game = 'chess' | 'minesweeper' | 'lastzone' | 'garden' | null
@@ -31,6 +31,6 @@ export function GamesPage() {
       <button className="games-page-card" onClick={() => setChessMode('single')}><span className="games-page-art chess-art">♟</span><span><b>Single Player</b><small>Jugá contra Moisés con Stockfish 19. Tu historial y dificultad permanecen sin cambios.</small></span><i>→</i></button>
       <button className="games-page-card" onClick={() => setChessMode('multi')}><span className="games-page-art chess-art">♟♟</span><span><b>Multiplayer</b><small>Creá salas de 3 a 6 participantes y jugá con amigos.</small></span><i>→</i></button>
       <button className="btn" onClick={back}>← Todos los juegos</button>
-    </section> : chessMode === 'single' ? <ChessGame key={instance} conversationId="" onExit={backChessMode} onNewGame={newChess} onBackToChats={() => navigate('/')}/> : <MultiplayerChess onExit={backChessMode}/> : selected === 'minesweeper' ? <MinesweeperGame onExit={back}/> : selected === 'garden' ? <GardenWeb onExit={back}/> : <LastZoneGame onExit={back}/>}
+    </section> : chessMode === 'single' ? <ChessGame key={instance} conversationId="" onExit={backChessMode} onNewGame={newChess} onBackToChats={() => navigate('/')}/> : <MultiplayerChess onExit={backChessMode}/> : selected === 'minesweeper' ? <MinesweeperGame onExit={back}/> : selected === 'garden' ? <GardenOpenSource onExit={back}/> : <LastZoneGame onExit={back}/>}
   </main>
 }
