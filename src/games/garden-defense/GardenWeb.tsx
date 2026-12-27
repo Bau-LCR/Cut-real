@@ -1,128 +1,155 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './GardenWeb.css'
 
-type PlantKind = 'sunbud' | 'peashoot' | 'barkwall'
-type Plant = { id: number; kind: PlantKind; row: number; col: number; hp: number; timer: number }
-type Zombie = { id: number; row: number; x: number; hp: number; bite: number; speed: number; kind: 'walker' | 'cone' }
-type Shot = { id: number; row: number; x: number; damage: number }
-type GameState = { plants: Plant[]; zombies: Zombie[]; shots: Shot[]; sun: number; spawned: number; kills: number; tick: number; mowers: boolean[]; status: 'ready' | 'playing' | 'won' | 'lost' }
-const ROWS = 5, COLS = 9, TOTAL = 12
-const CARDS: { id: PlantKind; name: string; cost: number; icon: string; desc: string }[] = [
-  { id: 'sunbud', name: 'Brotesol', cost: 50, icon: '☀️', desc: 'Genera energía solar' },
-  { id: 'peashoot', name: 'Lanzabrote', cost: 100, icon: '🌱', desc: 'Dispara semillas' },
-  { id: 'barkwall', name: 'Troncomuro', cost: 50, icon: '🪵', desc: 'Detiene a los caminantes' },
+type PlantKind = 'sunflower' | 'pea' | 'wall' | 'cherry' | 'snow'
+type Plant = { id: number; kind: PlantKind; row: number; col: number; hp: number; cooldown: number; age: number }
+type ZombieKind = 'basic' | 'cone' | 'bucket' | 'runner'
+type Zombie = { id: number; kind: ZombieKind; row: number; x: number; hp: number; maxHp: number; bite: number; speed: number; attack: number }
+type Shot = { id: number; row: number; x: number; kind: 'pea' | 'snow' }
+type Sun = { id: number; row: number; col: number; value: number; ttl: number }
+type Phase = 'intro' | 'playing' | 'won' | 'lost'
+type State = { plants: Plant[]; zombies: Zombie[]; shots: Shot[]; suns: Sun[]; sun: number; tick: number; spawned: number; defeated: number; mowers: boolean[]; phase: Phase; level: number }
+const ROWS = 5, COLS = 9, LEVELS = 10
+const PLANTS: { id: PlantKind; name: string; icon: string; cost: number; hp: number; recharge: number; description: string }[] = [
+  { id: 'sunflower', name: 'Girasol', icon: '🌻', cost: 50, hp: 260, recharge: 35, description: 'Produce soles' },
+  { id: 'pea', name: 'Lanzaguisantes', icon: '🌱', cost: 100, hp: 220, recharge: 10, description: 'Dispara proyectiles' },
+  { id: 'wall', name: 'Nuez guardiana', icon: '🥔', cost: 50, hp: 950, recharge: 18, description: 'Resiste mordiscos' },
+  { id: 'cherry', name: 'Bomba cereza', icon: '🍒', cost: 150, hp: 1, recharge: 30, description: 'Explota en área' },
+  { id: 'snow', name: 'Hielaguisantes', icon: '🫛', cost: 175, hp: 220, recharge: 14, description: 'Disparo ralentizador' },
 ]
-const fresh = (): GameState => ({ plants: [], zombies: [], shots: [], sun: 150, spawned: 0, kills: 0, tick: 0, mowers: Array(ROWS).fill(true), status: 'ready' })
-let nextId = 1
+const LEVEL_NAMES = ['Un día tranquilo', 'Más visitantes', 'Cono de peligro', 'Jardín concurrido', 'La horda crece', 'Noche de caminantes', 'Casco resistente', 'Doble problema', 'Última defensa', 'El gran asedio']
+const fresh = (level: number, unlocked: number): State => ({ plants: [], zombies: [], shots: [], suns: [], sun: 150, tick: 0, spawned: 0, defeated: 0, mowers: Array(ROWS).fill(true), phase: 'intro', level })
+let uid = 1
 
 export function GardenWeb({ onExit }: { onExit: () => void }) {
-  const [game, setGame] = useState<GameState>(fresh)
-  const [selected, setSelected] = useState<PlantKind>('peashoot')
-  const [notice, setNotice] = useState('Elegí una planta y colocala en el jardín.')
+  const [unlocked, setUnlocked] = useState(() => {
+    try { return Math.max(1, Math.min(LEVELS, Number(localStorage.getItem('cutreal-garden-level') || 1))) } catch { return 1 }
+  })
+  const [level, setLevel] = useState(1)
+  const [game, setGame] = useState<State>(() => fresh(1, 1))
+  const [selected, setSelected] = useState<PlantKind>('pea')
+  const [message, setMessage] = useState('Prepará tu defensa: elegí plantas y empezá el nivel.')
+  const [cooldowns, setCooldowns] = useState<Record<PlantKind, number>>({ sunflower: 0, pea: 0, wall: 0, cherry: 0, snow: 0 })
+  const total = 8 + level * 3
+  const selectedCard = PLANTS.find(p => p.id === selected)!
+  const progress = Math.min(100, Math.round(game.spawned / total * 100))
 
   useEffect(() => {
-    if (game.status !== 'playing') return
+    if (game.phase !== 'playing') return
     const timer = window.setInterval(() => {
       setGame(prev => {
-        if (prev.status !== 'playing') return prev
+        if (prev.phase !== 'playing') return prev
         const tick = prev.tick + 1
         let sun = prev.sun
         let spawned = prev.spawned
-        let kills = prev.kills
-        let plants = prev.plants.map(p => ({ ...p, timer: p.timer + 1 }))
-        let zombies = prev.zombies.map(z => ({ ...z }))
-        let shots = prev.shots.map(s => ({ ...s, x: s.x + 0.075 }))
+        let defeated = prev.defeated
+        let plants = prev.plants.map(p => ({ ...p, age: p.age + 1, cooldown: Math.max(0, p.cooldown - 1) }))
+        let zombies = prev.zombies.map(z => ({ ...z, attack: Math.max(0, z.attack - 1) }))
+        let shots = prev.shots.map(s => ({ ...s, x: s.x + 0.12 }))
+        let suns = prev.suns.map(s => ({ ...s, ttl: s.ttl - 1 }))
         const mowers = [...prev.mowers]
 
         plants.forEach(p => {
-          if (p.kind === 'sunbud' && p.timer >= 55) { sun += 25; p.timer = 0 }
-          if (p.kind === 'peashoot' && p.timer >= 13 && zombies.some(z => z.row === p.row && z.x > p.col + 0.45)) {
-            shots.push({ id: nextId++, row: p.row, x: p.col + 0.72, damage: 25 }); p.timer = 0
+          if (p.kind === 'sunflower' && p.age > 0 && p.age % 90 === 0) suns.push({ id: uid++, row: p.row, col: p.col, value: 25, ttl: 120 })
+          if ((p.kind === 'pea' || p.kind === 'snow') && p.cooldown === 0 && zombies.some(z => z.row === p.row && z.x > p.col + 0.25)) {
+            shots.push({ id: uid++, row: p.row, x: p.col + 0.8, kind: p.kind }); p.cooldown = p.kind === 'pea' ? 22 : 28
+          }
+          if (p.kind === 'cherry' && p.age >= 5) {
+            zombies.forEach(z => { if (z.row >= p.row - 1 && z.row <= p.row + 1 && Math.abs(z.x - p.col) < 1.8) z.hp = 0 })
+            p.hp = 0
           }
         })
-
-        if (spawned < TOTAL && tick % 34 === 0) {
+        if (tick % Math.max(16, 56 - level * 3) === 0 && spawned < total) {
           const row = Math.floor(Math.random() * ROWS)
-          const cone = spawned > 5 && spawned % 3 === 0
-          zombies.push({ id: nextId++, row, x: 9.15, hp: cone ? 145 : 80, bite: cone ? 18 : 12, speed: cone ? 0.008 : 0.011, kind: cone ? 'cone' : 'walker' })
+          const n = spawned
+          const kind: ZombieKind = level >= 7 && n % 7 === 6 ? 'bucket' : level >= 3 && n % 4 === 2 ? 'cone' : level >= 5 && n % 6 === 4 ? 'runner' : 'basic'
+          const hp = kind === 'bucket' ? 520 : kind === 'cone' ? 260 : kind === 'runner' ? 95 : 150
+          zombies.push({ id: uid++, kind, row, x: 9.2, hp, maxHp: hp, bite: kind === 'runner' ? 24 : 14, speed: (kind === 'runner' ? 0.018 : 0.009) * (1 + level * 0.035), attack: 0 })
           spawned++
         }
-
         shots = shots.filter(s => {
-          const target = zombies.find(z => z.row === s.row && Math.abs(z.x - s.x) < 0.24)
-          if (target) { target.hp -= s.damage; return false }
-          return s.x < 9.6
+          const target = zombies.find(z => z.row === s.row && Math.abs(z.x - s.x) < 0.28 && z.hp > 0)
+          if (target) { target.hp -= s.kind === 'snow' ? 24 : 30; if (s.kind === 'snow') target.speed = Math.max(0.004, target.speed * 0.72); return false }
+          return s.x < 9.5
         })
-        const before = zombies.length
+        const before = zombies.filter(z => z.hp > 0).length
         zombies = zombies.filter(z => z.hp > 0)
-        kills += before - zombies.length
-
+        defeated += before - zombies.length
         zombies.forEach(z => {
           const col = Math.floor(z.x)
-          const blocker = plants.find(p => p.row === z.row && p.col === col)
+          const blocker = plants.find(p => p.row === z.row && p.col === col && p.hp > 0)
           if (blocker) {
-            blocker.hp -= z.bite * 0.1
-          } else {
-            z.x -= z.speed * 10
-          }
-          if (z.x < 0.12 && mowers[z.row]) {
-            mowers[z.row] = false
-            z.x = -3
-          }
+            if (z.attack <= 0) { blocker.hp -= z.bite; z.attack = 8 }
+          } else z.x -= z.speed
+          if (z.x <= 0.15 && mowers[z.row]) { mowers[z.row] = false; z.x = -2 }
         })
         plants = plants.filter(p => p.hp > 0)
         zombies = zombies.filter(z => z.x > -2.5)
-        const lost = zombies.some(z => z.x <= 0.12 && !mowers[z.row])
-        const won = spawned >= TOTAL && zombies.length === 0
-        return { ...prev, plants, zombies, shots, sun, spawned, kills, tick, mowers, status: lost ? 'lost' : won ? 'won' : 'playing' }
+        suns = suns.filter(s => s.ttl > 0)
+        const lost = zombies.some(z => z.x <= 0.15 && !mowers[z.row])
+        const won = spawned >= total && zombies.length === 0
+        return { ...prev, plants, zombies, shots, suns, sun, tick, spawned, defeated, mowers, phase: lost ? 'lost' : won ? 'won' : 'playing' }
       })
+      setCooldowns(old => Object.fromEntries(Object.entries(old).map(([k, v]) => [k, Math.max(0, v - 1)])) as Record<PlantKind, number>)
     }, 100)
     return () => window.clearInterval(timer)
-  }, [game.status])
+  }, [game.phase, level])
 
-  const start = () => { nextId = 1; setGame({ ...fresh(), status: 'playing' }); setNotice('¡Que no crucen el jardín!') }
-  const plantAt = (row: number, col: number) => {
-    if (game.status !== 'playing') return
-    if (game.plants.some(p => p.row === row && p.col === col)) { setNotice('Ese espacio ya está ocupado.'); return }
-    const card = CARDS.find(c => c.id === selected)!
-    if (game.sun < card.cost) { setNotice('Necesitás más energía solar.'); return }
-    const hp = selected === 'barkwall' ? 620 : 220
-    setGame(g => ({ ...g, sun: g.sun - card.cost, plants: [...g.plants, { id: nextId++, kind: selected, row, col, hp, timer: 0 }] }))
+  const start = () => { uid = 1; setCooldowns({ sunflower: 0, pea: 0, wall: 0, cherry: 0, snow: 0 }); setGame({ ...fresh(level, unlocked), phase: 'playing' }); setMessage('¡Que no lleguen a la casa!') }
+  const place = (row: number, col: number) => {
+    if (game.phase !== 'playing') return
+    if (game.plants.some(p => p.row === row && p.col === col)) { setMessage('Ese lugar ya tiene una planta.'); return }
+    const card = PLANTS.find(p => p.id === selected)!
+    if (game.sun < card.cost || cooldowns[selected] > 0) return
+    setGame(g => ({ ...g, sun: g.sun - card.cost, plants: [...g.plants, { id: uid++, kind: selected, row, col, hp: card.hp, cooldown: 0, age: 0 }] }))
+    setCooldowns(old => ({ ...old, [selected]: card.recharge }))
+    setMessage(card.name + ' plantado.')
   }
+  const collect = (id: number) => setGame(g => {
+    const sun = g.suns.find(s => s.id === id)
+    return sun ? { ...g, sun: g.sun + sun.value, suns: g.suns.filter(s => s.id !== id) } : g
+  })
+  const nextLevel = () => {
+    const next = Math.min(LEVELS, level + 1)
+    setLevel(next); setUnlocked(old => {
+      const value = Math.max(old, next)
+      try { localStorage.setItem('cutreal-garden-level', String(value)) } catch {}
+      return value
+    })
+    setGame(fresh(next, next)); setMessage('Nuevo nivel desbloqueado. ¡Prepará tu jardín!')
+  }
+  const chooseLevel = (n: number) => { setLevel(n); setGame(fresh(n, unlocked)); setMessage('Nivel ' + n + ': ' + LEVEL_NAMES[n - 1]) }
 
   return <main className="garden-web">
-    <header className="garden-web-head">
-      <div><span className="garden-web-kicker">CUT-REAL ARCADE · DEFENSA DEL JARDÍN</span><h1>El jardín contraataca</h1><p>Una aventura de estrategia original, jugable directamente en tu navegador.</p></div>
-      <button className="garden-web-back" onClick={onExit}>← Volver a juegos</button>
-    </header>
+    <header className="garden-web-head"><div><span className="garden-web-kicker">CUT-REAL ARCADE · CAMPAÑA DE ESTRATEGIA</span><h1>El jardín contraataca</h1><p>Defendé tu casa en una campaña de diez niveles, directamente en el navegador.</p></div><button className="garden-web-back" onClick={onExit}>← Volver a juegos</button></header>
     <section className="garden-web-panel">
+      <div className="garden-web-campaign"><div><b>CAMPAÑA</b><span>Nivel {level} · {LEVEL_NAMES[level - 1]}</span></div><div className="garden-web-levels">{LEVEL_NAMES.map((name, i) => <button key={name} className={level === i + 1 ? 'current' : ''} disabled={i + 1 > unlocked} onClick={() => chooseLevel(i + 1)} title={name}>{i + 1}</button>)}</div></div>
       <div className="garden-web-toolbar">
-        <div className="garden-web-sun">☀ <b>{game.sun}</b><small>ENERGÍA</small></div>
-        <div className="garden-web-cards">{CARDS.map(card => <button key={card.id} className={'garden-web-card ' + (selected === card.id ? 'active' : '')} onClick={() => setSelected(card.id)} disabled={game.status !== 'playing' || game.sun < card.cost}><span>{card.icon}</span><b>{card.name}</b><small>{card.cost} ☀</small><em>{card.desc}</em></button>)}</div>
-        <div className="garden-web-progress"><b>{Math.min(game.spawned, TOTAL)} / {TOTAL}</b><small>ENEMIGOS</small><b>{game.kills}</b><small>DETENIDOS</small></div>
+        <div className="garden-web-sun">☀ <b>{game.sun}</b><small>SOLES</small></div>
+        <div className="garden-web-cards">{PLANTS.map(card => <button key={card.id} className={'garden-web-card ' + (selected === card.id ? 'active' : '')} onClick={() => setSelected(card.id)} disabled={game.phase !== 'playing' || game.sun < card.cost || cooldowns[card.id] > 0}><span>{card.icon}</span><b>{card.name}</b><small>{card.cost} ☀</small><em>{cooldowns[card.id] > 0 ? 'Recarga…' : card.description}</em></button>)}</div>
+        <div className="garden-web-progress"><b>{game.spawned}/{total}</b><small>OLEADA</small><b>{game.defeated}</b><small>VENCIDOS</small></div>
       </div>
-      <div className="garden-web-board-wrap">
-        <div className="garden-web-lawn">
-          {Array.from({ length: ROWS }, (_, row) => <div className="garden-web-row" key={row}>
-            <div className="garden-web-mower">{game.mowers[row] ? '🚜' : ' '}</div>
-            {Array.from({ length: COLS }, (_, col) => {
-              const plant = game.plants.find(p => p.row === row && p.col === col)
-              return <button key={col} className="garden-web-cell" onClick={() => plantAt(row, col)} aria-label={'Fila ' + (row + 1) + ', casilla ' + (col + 1)}>
-                {plant && <span className={'garden-web-plant ' + plant.kind}>{plant.kind === 'sunbud' ? '🌻' : plant.kind === 'peashoot' ? '🌿' : '🪵'}<i style={{ width: Math.max(8, plant.hp / (plant.kind === 'barkwall' ? 620 : 220) * 100) + '%' }} /></span>}
-              </button>
-            })}
-            <div className="garden-web-enemy-lane">{game.zombies.filter(z => z.row === row).map(z => <span key={z.id} className={'garden-web-zombie ' + z.kind} style={{ left: (100 - (z.x / 9.2) * 100) + '%' }}>{z.kind === 'cone' ? '🧟‍♂️' : '🧟'}</span>)}</div>
-            {game.shots.filter(s => s.row === row).map(s => <span key={s.id} className="garden-web-shot" style={{ left: (s.x / 9.2) * 100 + '%' }} />)}
-          </div>)}
-        </div>
-      </div>
-      <div className="garden-web-footer">
-        <p>{notice}</p>
-        {game.status === 'ready' && <button onClick={start}>▶ Comenzar partida</button>}
-        {game.status === 'playing' && <span className="garden-web-live">● PARTIDA EN CURSO</span>}
-        {(game.status === 'won' || game.status === 'lost') && <><strong>{game.status === 'won' ? '¡Jardín protegido!' : '¡Los caminantes llegaron al final!'}</strong><button onClick={start}>↻ Volver a jugar</button></>}
+      <div className="garden-web-board-wrap"><div className="garden-web-lawn">
+        {Array.from({ length: ROWS }, (_, row) => <div className="garden-web-row" key={row}>
+          <div className="garden-web-mower">{game.mowers[row] ? '🚜' : ''}</div>
+          {Array.from({ length: COLS }, (_, col) => {
+            const plant = game.plants.find(p => p.row === row && p.col === col)
+            return <button key={col} className="garden-web-cell" onClick={() => place(row, col)} aria-label={'Fila ' + (row + 1) + ', casilla ' + (col + 1)}>
+              {plant && <span className={'garden-web-plant ' + plant.kind}>{PLANTS.find(p => p.id === plant.kind)?.icon}<i style={{ width: Math.max(5, plant.hp / (PLANTS.find(p => p.id === plant.kind)?.hp || 1) * 100) + '%' }} /></span>}
+            </button>
+          })}
+          <div className="garden-web-enemy-lane">{game.zombies.filter(z => z.row === row).map(z => <span key={z.id} className={'garden-web-zombie ' + z.kind} style={{ left: ((9.1 - z.x) / 9.1 * 100) + '%' }} title={z.kind}><span>{z.kind === 'bucket' ? '🪣' : z.kind === 'cone' ? '🔺' : ''}</span>🧟<i style={{ width: Math.max(0, z.hp / z.maxHp * 100) + '%' }} /></span>)}</div>
+          {game.shots.filter(s => s.row === row).map(s => <span key={s.id} className={'garden-web-shot ' + s.kind} style={{ left: ((s.x / 9.1) * 100) + '%' }} />)}
+          {game.suns.filter(s => s.row === row).map(s => <button key={s.id} className="garden-web-sun-drop" style={{ left: (s.col / 9 * 100) + '%' }} onClick={() => collect(s.id)}>☀</button>)}
+        </div>)}
+      </div></div>
+      <div className="garden-web-footer"><p>{message}</p>
+        {game.phase === 'intro' && <button onClick={start}>▶ Jugar nivel {level}</button>}
+        {game.phase === 'playing' && <><div className="garden-web-wave"><span style={{ width: progress + '%' }} /></div><span className="garden-web-live">● EN PARTIDA</span></>}
+        {game.phase === 'won' && <><strong>¡Nivel superado!</strong>{level < LEVELS ? <button onClick={nextLevel}>Siguiente nivel →</button> : <button onClick={() => chooseLevel(1)}>Volver al inicio</button>}</>}
+        {game.phase === 'lost' && <><strong>¡La casa está en peligro!</strong><button onClick={start}>↻ Reintentar nivel</button></>}
       </div>
     </section>
-    <p className="garden-web-note">Juego original de Cut-real. No utiliza archivos, música ni ilustraciones del videojuego Plants vs. Zombies.</p>
+    <p className="garden-web-note">Juego independiente creado para Cut-real. Usa personajes, nombres y gráficos originales; no incluye archivos del juego comercial de PopCap/EA.</p>
   </main>
 }
