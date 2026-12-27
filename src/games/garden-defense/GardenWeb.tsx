@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './GardenWeb.css'
 
 type PlantKind = 'sunflower' | 'pea' | 'wall' | 'cherry' | 'snow'
@@ -18,7 +18,7 @@ const PLANTS: { id: PlantKind; name: string; icon: string; cost: number; hp: num
   { id: 'snow', name: 'Hielaguisantes', icon: '🫛', cost: 175, hp: 220, recharge: 14, description: 'Disparo ralentizador' },
 ]
 const LEVEL_NAMES = ['Un día tranquilo', 'Más visitantes', 'Cono de peligro', 'Jardín concurrido', 'La horda crece', 'Noche de caminantes', 'Casco resistente', 'Doble problema', 'Última defensa', 'El gran asedio']
-const fresh = (level: number, unlocked: number): State => ({ plants: [], zombies: [], shots: [], suns: [], sun: 150, tick: 0, spawned: 0, defeated: 0, mowers: Array(ROWS).fill(true), phase: 'intro', level })
+const fresh = (level: number): State => ({ plants: [], zombies: [], shots: [], suns: [], sun: 150, tick: 0, spawned: 0, defeated: 0, mowers: Array(ROWS).fill(true), phase: 'intro', level })
 let uid = 1
 
 export function GardenWeb({ onExit }: { onExit: () => void }) {
@@ -26,7 +26,7 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
     try { return Math.max(1, Math.min(LEVELS, Number(localStorage.getItem('cutreal-garden-level') || 1))) } catch { return 1 }
   })
   const [level, setLevel] = useState(1)
-  const [game, setGame] = useState<State>(() => fresh(1, 1))
+  const [game, setGame] = useState<State>(() => fresh(1))
   const [selected, setSelected] = useState<PlantKind>('pea')
   const [message, setMessage] = useState('Prepará tu defensa: elegí plantas y empezá el nivel.')
   const [cooldowns, setCooldowns] = useState<Record<PlantKind, number>>({ sunflower: 0, pea: 0, wall: 0, cherry: 0, snow: 0 })
@@ -95,7 +95,7 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
     return () => window.clearInterval(timer)
   }, [game.phase, level])
 
-  const start = () => { uid = 1; setCooldowns({ sunflower: 0, pea: 0, wall: 0, cherry: 0, snow: 0 }); setGame({ ...fresh(level, unlocked), phase: 'playing' }); setMessage('¡Que no lleguen a la casa!') }
+  const start = () => { uid = 1; setCooldowns({ sunflower: 0, pea: 0, wall: 0, cherry: 0, snow: 0 }); setGame({ ...fresh(level), phase: 'playing' }); setMessage('¡Que no lleguen a la casa!') }
   const place = (row: number, col: number) => {
     if (game.phase !== 'playing') return
     if (game.plants.some(p => p.row === row && p.col === col)) { setMessage('Ese lugar ya tiene una planta.'); return }
@@ -116,9 +116,9 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
       try { localStorage.setItem('cutreal-garden-level', String(value)) } catch {}
       return value
     })
-    setGame(fresh(next, next)); setMessage('Nuevo nivel desbloqueado. ¡Prepará tu jardín!')
+    setGame(fresh(next)); setMessage('Nuevo nivel desbloqueado. ¡Prepará tu jardín!')
   }
-  const chooseLevel = (n: number) => { setLevel(n); setGame(fresh(n, unlocked)); setMessage('Nivel ' + n + ': ' + LEVEL_NAMES[n - 1]) }
+  const chooseLevel = (n: number) => { setLevel(n); setGame(fresh(n)); setMessage('Nivel ' + n + ': ' + LEVEL_NAMES[n - 1]) }
 
   return <main className="garden-web">
     <header className="garden-web-head"><div><span className="garden-web-kicker">CUT-REAL ARCADE · CAMPAÑA DE ESTRATEGIA</span><h1>El jardín contraataca</h1><p>Defendé tu casa en una campaña de diez niveles, directamente en el navegador.</p></div><button className="garden-web-back" onClick={onExit}>← Volver a juegos</button></header>
