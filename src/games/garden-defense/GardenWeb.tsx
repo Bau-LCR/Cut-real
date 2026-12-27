@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './GardenWeb.css'
 
 type PlantKind = 'sunbud' | 'peashoot' | 'barkwall'
@@ -19,8 +19,6 @@ export function GardenWeb({ onExit }: { onExit: () => void }) {
   const [game, setGame] = useState<GameState>(fresh)
   const [selected, setSelected] = useState<PlantKind>('peashoot')
   const [notice, setNotice] = useState('Elegí una planta y colocala en el jardín.')
-  const gameRef = useRef(game)
-  gameRef.current = game
 
   useEffect(() => {
     if (game.status !== 'playing') return
