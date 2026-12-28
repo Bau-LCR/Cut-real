@@ -55,7 +55,7 @@ export function MoisesChatPanel() {
 
   const visibleMessages = messages.filter(message => {
     if (message.role === 'assistant' && message.status !== 'done') return false
-    if (message.role === 'assistant' && /(?:sin tokens|tokens? agotad|insufficient tokens|quota exceeded|no se puede responder|unable to respond|rate.?limit|provider error)/i.test(message.content)) return false
+    if (message.role === 'assistant' && /(?:sin tokens|tokens? agotad|out of tokens|token limit|insufficient[_ ](?:tokens|quota)|quota exceeded|no se puede responder|no se pudo responder|no puedo responder|unable to respond|could not respond|rate.?limit|provider error|no se pudo generar|no se puede generar)/i.test(message.content)) return false
     return message.role === 'user' || (message.role === 'assistant' && !!message.content.trim())
   })
 
