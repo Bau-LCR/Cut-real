@@ -53,7 +53,7 @@ export class MoisesEngine {
     this.searchDepth = options.searchDepth ?? (assistant ? (mobile ? 28 : 30) : 26)
     this.searchTimeMs = assistant ? (options.searchTimeMs ?? 0) : 0
     // A node ceiling makes Stockfish finish naturally; a wall-clock guard is only a last resort.
-    this.searchNodes = assistant ? (options.searchNodes ?? 1000000) : 0
+    this.searchNodes = assistant ? (options.searchNodes ?? (mobile ? 1000000 : 3000000)) : 0
     this.searchTimeoutMs = assistant ? (options.searchTimeoutMs ?? 25000) : 0
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
