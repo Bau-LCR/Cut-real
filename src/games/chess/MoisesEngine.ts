@@ -1,7 +1,7 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void; timer?: ReturnType<typeof setTimeout> }
 type WorkerFactory = (url: string) => Worker
-type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number; profile?: 'moises' | 'assistant'; searchDepth?: number; hashSizeMb?: number }
+type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number; profile?: 'moises' | 'assistant'; searchDepth?: number; hashSizeMb?: number; searchTimeMs?: number }
 
 function detectMobileClient() {
   if (typeof navigator === 'undefined') return false
@@ -29,6 +29,7 @@ export class MoisesEngine {
   // Search depth and UCI strength remain unchanged; only RAM reserved for the transposition table adapts to the device.
   private readonly searchDepth: number
   private readonly searchTimeoutMs: number
+  private readonly searchTimeMs: number
 
   constructor(
     workerUrl: string,
@@ -48,8 +49,10 @@ export class MoisesEngine {
       : (reportedMemory > 0 && reportedMemory <= 4 ? 64 : 128)
     const assistant = options.profile === 'assistant'
     this.hashSizeMb = options.hashSizeMb ?? (assistant ? (mobile ? 64 : 256) : this.hashSizeMb)
-    this.searchDepth = options.searchDepth ?? (assistant ? (mobile ? 30 : 34) : 26)
-    this.searchTimeoutMs = assistant ? 180000 : 0
+    this.searchDepth = options.searchDepth ?? (assistant ? (mobile ? 28 : 30) : 26)
+    this.searchTimeMs = assistant ? (options.searchTimeMs ?? 15000) : 0
+    // The assistant gets a bounded, deeper-than-Moisés time budget so every move resolves.
+    this.searchTimeoutMs = assistant ? this.searchTimeMs + 3500 : 0
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
@@ -151,12 +154,15 @@ export class MoisesEngine {
       if (this.searchTimeoutMs > 0) pending.timer = setTimeout(() => {
         if (this.pending !== pending) return
         this.worker?.postMessage('stop')
-        this.failSearch(new Error('stockfish-search-timeout'))
+        // Stockfish emits bestmove after stop. Give it a short grace period before failing.
+        pending.timer = setTimeout(() => {
+          if (this.pending === pending) this.failSearch(new Error('stockfish-search-timeout'))
+        }, 1200)
       }, this.searchTimeoutMs)
       this.pending = pending
       try {
         this.worker!.postMessage('position fen ' + fen)
-        this.worker!.postMessage('go depth ' + this.searchDepth)
+        this.worker!.postMessage(this.searchTimeMs > 0 ? 'go movetime ' + this.searchTimeMs : 'go depth ' + this.searchDepth)
       } catch (error) {
         this.pending = null; this.state = 'failed'; this.startup = null
         reject(error instanceof Error ? error : new Error(String(error)))
