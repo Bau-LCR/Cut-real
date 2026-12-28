@@ -11,7 +11,7 @@ class FakeWorker {
     this.commands.push(command)
     if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
     if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
-    if (command.startsWith('go depth ') || command.startsWith('go movetime ')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+    if (command.startsWith('go depth ') || command.startsWith('go movetime ') || command.startsWith('go nodes ')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
   }
   terminate() { this.terminated = true }
 }
@@ -106,13 +106,13 @@ describe('MoisesEngine', () => {
 
 
 describe('AssistantEngine profile', () => {
-  it('uses a stronger independent desktop search profile than Moisés', async () => {
+  it('uses a bounded node search for the stronger independent desktop profile', async () => {
     const worker = new FakeWorker()
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { profile: 'assistant', mobile: false })
     await engine.search('startpos')
     expect(worker.commands).toContain('setoption name Hash value 256')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
-    expect(worker.commands).toContain('go movetime 15000')
+    expect(worker.commands).toContain('go nodes 1000000')
     expect(worker.commands.some(command => command.startsWith('go depth '))).toBe(false)
     engine.destroy()
   })
