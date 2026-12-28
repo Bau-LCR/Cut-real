@@ -322,7 +322,7 @@ export function ChessGame({conversationId: _conversationId,onExit,onNewGame,onBa
      try{best=await client.search(current.fen())}catch(searchError){
       if(!autoPilotRef.current)break;
       console.warn('[Asistente de ajedrez] Búsqueda fallida; reintentando con motor recuperado:',searchError);
-      client.destroy();client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`,undefined,{profile:'assistant',searchDepth:28,hashSizeMb:256,searchTimeMs:15000});adminEngine.current=client;await client.start();
+      client.destroy();client=new MoisesEngine(`${import.meta.env.BASE_URL}engine/stockfish-19-single.js`,undefined,{profile:'assistant',searchDepth:22,hashSizeMb:256,searchNodes:150000,searchTimeoutMs:10000});adminEngine.current=client;await client.start();
       client.onInfo(info=>{if(info.depth)setStatus('El asistente recuperado calcula… profundidad '+info.depth)});
       best=await client.search(current.fen());
      }
