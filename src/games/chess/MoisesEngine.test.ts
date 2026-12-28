@@ -122,7 +122,7 @@ describe('AssistantEngine profile', () => {
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { profile: 'assistant', mobile: true })
     await engine.search('startpos')
     expect(worker.commands).toContain('setoption name Hash value 64')
-    expect(worker.commands).toContain('go movetime 15000')
+    expect(worker.commands).toContain('go nodes 1000000')
     engine.destroy()
   })
 })
