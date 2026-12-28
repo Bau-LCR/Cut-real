@@ -15,7 +15,7 @@ function detectMobileClient() {
   return mobileAgent || touchMac || coarsePointer
 }
 
-/** Stockfish 19 UCI worker. No movetime, clock, or search deadline is used. */
+/** Stockfish 19 UCI worker. Moisés keeps its depth-based profile; the stronger assistant uses a bounded movetime search. */
 export class MoisesEngine {
   private worker: Worker | null = null
   private startup: Promise<void> | null = null
@@ -89,9 +89,8 @@ export class MoisesEngine {
           const line = typeof data === 'string' ? data.trim() :
             (data && typeof data === 'object' ? String((data as any).data ?? (data as any).line ?? '').trim() : '')
           if (line === 'uciok' && this.state === 'starting') {
-            // Keep the same maximum-strength profile on every device. The only
-            // device-adaptive setting is the RAM cache; no clock, movetime,
-            // node cap, or reduced search depth is applied on mobile.
+            // Both profiles retain Skill 20. Moisés uses its original fixed depth;
+            // the assistant uses a bounded movetime budget to guarantee completion.
             worker.postMessage('setoption name Threads value 1')
             worker.postMessage('setoption name Skill Level value 20')
             worker.postMessage('setoption name UCI_LimitStrength value false')
