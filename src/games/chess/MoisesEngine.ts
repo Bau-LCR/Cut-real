@@ -1,7 +1,7 @@
 export type EngineInfo = { depth?: number; nodes?: number; score?: string }
 type PendingSearch = { resolve: (bestMove: string) => void; reject: (error: Error) => void; timer?: ReturnType<typeof setTimeout> }
 type WorkerFactory = (url: string) => Worker
-type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number; profile?: 'moises' | 'assistant'; searchDepth?: number; hashSizeMb?: number; searchTimeMs?: number }
+type EngineOptions = { mobile?: boolean; deviceMemoryGb?: number; profile?: 'moises' | 'assistant'; searchDepth?: number; hashSizeMb?: number; searchTimeMs?: number; searchNodes?: number; searchTimeoutMs?: number }
 
 function detectMobileClient() {
   if (typeof navigator === 'undefined') return false
@@ -30,6 +30,7 @@ export class MoisesEngine {
   private readonly searchDepth: number
   private readonly searchTimeoutMs: number
   private readonly searchTimeMs: number
+  private readonly searchNodes: number
 
   constructor(
     workerUrl: string,
@@ -50,9 +51,10 @@ export class MoisesEngine {
     const assistant = options.profile === 'assistant'
     this.hashSizeMb = options.hashSizeMb ?? (assistant ? (mobile ? 64 : 256) : this.hashSizeMb)
     this.searchDepth = options.searchDepth ?? (assistant ? (mobile ? 28 : 30) : 26)
-    this.searchTimeMs = assistant ? (options.searchTimeMs ?? 15000) : 0
-    // The assistant gets a bounded, deeper-than-Moisés time budget so every move resolves.
-    this.searchTimeoutMs = assistant ? this.searchTimeMs + 3500 : 0
+    this.searchTimeMs = assistant ? (options.searchTimeMs ?? 0) : 0
+    // A node ceiling makes Stockfish finish naturally; a wall-clock guard is only a last resort.
+    this.searchNodes = assistant ? (options.searchNodes ?? 1000000) : 0
+    this.searchTimeoutMs = assistant ? (options.searchTimeoutMs ?? 25000) : 0
   }
   get isReady() { return this.state === 'ready' || this.state === 'searching' }
   onInfo(listener?: (info: EngineInfo) => void) { this.infoListener = listener }
@@ -161,7 +163,7 @@ export class MoisesEngine {
       this.pending = pending
       try {
         this.worker!.postMessage('position fen ' + fen)
-        this.worker!.postMessage(this.searchTimeMs > 0 ? 'go movetime ' + this.searchTimeMs : 'go depth ' + this.searchDepth)
+        this.worker!.postMessage(this.searchNodes > 0 ? 'go nodes ' + this.searchNodes : this.searchTimeMs > 0 ? 'go movetime ' + this.searchTimeMs : 'go depth ' + this.searchDepth)
       } catch (error) {
         this.pending = null; this.state = 'failed'; this.startup = null
         reject(error instanceof Error ? error : new Error(String(error)))
