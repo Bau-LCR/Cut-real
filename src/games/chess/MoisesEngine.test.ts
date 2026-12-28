@@ -11,7 +11,7 @@ class FakeWorker {
     this.commands.push(command)
     if (command === 'uci') setTimeout(() => this.onmessage?.({ data: 'uciok' } as MessageEvent), 0)
     if (command === 'isready') setTimeout(() => this.onmessage?.({ data: 'readyok' } as MessageEvent), 0)
-    if (command.startsWith('go depth ')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
+    if (command.startsWith('go depth ') || command.startsWith('go movetime ')) setTimeout(() => this.onmessage?.({ data: this.answer } as MessageEvent), 0)
   }
   terminate() { this.terminated = true }
 }
@@ -112,8 +112,8 @@ describe('AssistantEngine profile', () => {
     await engine.search('startpos')
     expect(worker.commands).toContain('setoption name Hash value 256')
     expect(worker.commands).toContain('setoption name Skill Level value 20')
-    expect(worker.commands).toContain('go depth 34')
-    expect(worker.commands.some(command => command.startsWith('go movetime'))).toBe(false)
+    expect(worker.commands).toContain('go movetime 15000')
+    expect(worker.commands.some(command => command.startsWith('go depth '))).toBe(false)
     engine.destroy()
   })
 
@@ -122,7 +122,7 @@ describe('AssistantEngine profile', () => {
     const engine = new MoisesEngine('/engine/stockfish-19-single.js', () => worker as unknown as Worker, { profile: 'assistant', mobile: true })
     await engine.search('startpos')
     expect(worker.commands).toContain('setoption name Hash value 64')
-    expect(worker.commands).toContain('go depth 30')
+    expect(worker.commands).toContain('go movetime 15000')
     engine.destroy()
   })
 })
